@@ -37,7 +37,18 @@ export const quiz = z.strictObject({
     .min(1)
     .max(20),
 });
+// A simulator gets numbers only. Its behavior and grading always stay in app code.
+export const minimax = z.strictObject({
+  scores: z.array(z.int().min(-9).max(9)).length(4),
+});
+/** Each pair belongs to one MIN node. A tie makes both moves optimal. */
+export function evaluateMoves(scores: number[]) {
+  const left = Math.min(scores[0], scores[1]),
+    right = Math.min(scores[2], scores[3]);
+  return { left, right, best: Math.max(left, right) };
+}
 export const activity = z.discriminatedUnion('type', [
+  z.strictObject({ key, title, type: z.literal('minimax'), config: minimax }),
   z.strictObject({ key, title, type: z.literal('overview'), config: overview }),
   z.strictObject({
     key,
@@ -73,7 +84,10 @@ export const payload = z
   });
 export type Activity = z.infer<typeof activity>;
 export type Payload = z.infer<typeof payload>;
-export const request = z.strictObject({ prompt: text });
+export const request = z.strictObject({
+  prompt: text,
+  path: z.enum(['full', 'quick']).default('full'),
+});
 const point = z.object({ x: z.number(), y: z.number() });
 const progress = z.object({
   done: z.boolean(),
@@ -122,16 +136,37 @@ export const saved = z
   );
 export type World = z.infer<typeof saved>;
 export const library = z.array(saved).max(200);
+/** Reconnect the short path in catalog order. Never keep edges to hidden nodes. */
+export function planPath(data: Payload, keys: string[]): Payload {
+  return payload.parse({
+    ...data,
+    modules: keys.map((k) => data.modules.find((m) => m.key === k)),
+    connections: keys
+      .slice(1)
+      .map((target, i) => ({
+        source: keys[i],
+        target,
+        relationship: 'practice',
+      })),
+  });
+}
 export function create(data: Payload, prompt: string): World {
   const now = Date.now();
   // Keys are namespaced by the world ID. Layout is independent of provider content.
-  const slots = [
-    [0, -160],
-    [-225, 0],
-    [225, 0],
-    [-225, 160],
-    [225, 160],
-  ];
+  const slots =
+    data.modules.length === 3
+      ? [
+          [0, -150],
+          [-222, 110],
+          [222, 110],
+        ]
+      : [
+          [0, -160],
+          [-225, 0],
+          [225, 0],
+          [-225, 160],
+          [225, 160],
+        ];
   return saved.parse({
     id: 'w' + now.toString(36) + Math.random().toString(36).slice(2, 8),
     created: now,
@@ -165,19 +200,36 @@ export function rate(
 export function score(config: z.infer<typeof quiz>, p: Progress) {
   return p.answers.filter((a, i) => config.questions[i].answer === a).length;
 }
-export function expand(w: World, bonus: Activity): World {
+/** Expansion preserves the original graph and all existing progress. */
+export function expand(
+  w: World,
+  bonus: Activity,
+  source = w.data.modules[w.data.modules.length - 1].key,
+): World {
   if (w.data.modules.some((m) => m.key === bonus.key)) return w;
+  // Sweep down until a full card fits, including space around the topic.
+  const x = 0;
+  let y = 160;
+  while (
+    Object.values(w.positions).some(
+      (p) => Math.abs(p.x - x) < 202 && Math.abs(p.y - y) < 105,
+    )
+  )
+    y += 160;
+  // Refit the expanded map. Omit the optional key so JSON reloads are identical.
+  const expanded = { ...w };
+  delete expanded.camera;
   return saved.parse({
-    ...w,
+    ...expanded,
     data: {
       ...w.data,
       modules: [...w.data.modules, bonus],
       connections: [
         ...w.data.connections,
-        { source: 'flow', target: bonus.key, relationship: 'related' },
+        { source, target: bonus.key, relationship: 'related' },
       ],
     },
-    positions: { ...w.positions, [bonus.key]: { x: 0, y: 160 } },
+    positions: { ...w.positions, [bonus.key]: { x, y } },
     progress: { ...w.progress, [bonus.key]: blank() },
   });
 }

@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useWorlds } from '@/worlds/store';
+import { AddDeck } from '@/modules/AddDeck';
 import { registry } from '@/modules/registry';
 import { Page, T, Button, Missing, c } from '@/ui';
 export default function Focus() {
@@ -33,6 +34,24 @@ export default function Focus() {
           save({ ...w, progress: { ...w.progress, [mid]: next } })
         }
       />
+      <AddDeck key={'deck-' + mid} w={w} source={mid} save={save} />
+      {w.data.connections
+        .filter((edge) => edge.source === mid)
+        .map((edge) => (
+          <Button
+            key={edge.target}
+            label={
+              'Next \u00b7 ' +
+              w.data.modules.find((node) => node.key === edge.target)?.title
+            }
+            on={() =>
+              router.replace({
+                pathname: '/worlds/[id]/modules/[mid]',
+                params: { id, mid: edge.target },
+              })
+            }
+          />
+        ))}
     </Page>
   );
 }

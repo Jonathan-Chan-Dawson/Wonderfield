@@ -11,3 +11,7 @@ For a new template such as matching
 5. Add a shared fixture and tests for malformed pairs, restart, completion and reload. Verify on a small screen.
 
 Overview completes manually. Decks require every card known. Quizzes grade locally by zero-based index and complete on Finish. Use quiz for both practice and assessment.
+
+## Worked extension
+
+Follow Minimax.tsx for a bounded simulation. Register its schema, metadata and renderer in registry.ts. The app owns scoring. Progress stores completion and keeps trial scores local. AddDeck.tsx demonstrates manual expansion. It validates a deck, then attaches it to the current module without rebuilding other activities.

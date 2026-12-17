@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 from .contracts import Request, World
-from .generation import generate
+from .generation import UnknownTopic, generate
 
 app = FastAPI(title="Wonderfield demo")
 app.add_middleware(
@@ -22,12 +22,16 @@ def health() -> dict[str, str]:
 
 @app.get("/api/v1/module-types")
 def module_types() -> list[str]:
-    return ["overview", "flashcards", "quiz"]
+    return ["overview", "flashcards", "quiz", "minimax"]
 
 
 @app.post("/api/v1/worlds/generate")
 def create_world(request: Request) -> World:
     try:
+        # To enable a model, inject structured_provider(complete) here after adding
+        # server-side access controls. Never pass a provider name from the browser.
         return generate(request)
+    except UnknownTopic as error:
+        raise HTTPException(422, str(error)) from error
     except (ValidationError, OSError) as error:
         raise HTTPException(502, "Invalid or unavailable demo world") from error

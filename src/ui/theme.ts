@@ -2,6 +2,9 @@
 import { StyleSheet } from 'react-native';
 export const c = {
   bg: '#0D1018',
+  sky: '#83C9FF',
+  accentPanel: '#201E36',
+  accentBorder: '#554D85',
   panel: '#171C27',
   raised: '#202635',
   line: '#30374A',

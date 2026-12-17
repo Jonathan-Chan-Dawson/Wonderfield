@@ -1,15 +1,7 @@
-# Editing the demo world
+# Demo catalog
 
-[python.json](python.json) supplies the five starting discoveries. The offline app imports it and FastAPI reads the same file. [bonus.json](bonus.json) supplies one additional overview when a learner expands the map.
+topics.json is ordered. The first keyword match wins, so keep minimax ahead of Python. The quick list references three keys in traversal order. The full path uses all five modules from the selected JSON file. The optional bonus.json lesson branches from Python control flow.
 
-## Example edit
+To add a subject, add its reviewed JSON, register its prompt and keys in topics.json and import its file into the catalog in src/worlds/generate.ts and tests/demo.mjs. Python reads the catalog automatically. Update the topic hints on Home and the server error message. Test both path lengths.
 
-To change the first flashcard, open python.json and find the module with key `words`. Edit the first front and back strings in config.cards. Run `npm test`, then generate a fresh world. Existing saved worlds keep their original content.
-
-## Keep these relationships intact
-
-- Give each module a unique lowercase key. Connection source and target values must reference different existing keys. The first module anchors the topic connection.
-- The optional expansion links from `flow` to `loops`. Keep that key available or update expand in [model.ts](../src/worlds/model.ts).
-- A quiz answer is the zero-based index into options. When reordering choices, update both the answer and explanation.
-- Adding a starting node may require changing the initial layout in create and the module count on Home. Check for overlap after expansion.
-- When the data shape changes, update [Pydantic](../backend/contracts.py), [Zod](../src/worlds/model.ts) and both test suites together. See [the API guide](../docs/AI_PIPELINE.md).
+Use unique lowercase keys. Quiz answers are zero-based. Minimax takes four integers from −9 to 9 in left-pair, right-pair order. New templates require both validators and an entry in src/modules/registry.ts. Existing saves retain their content.

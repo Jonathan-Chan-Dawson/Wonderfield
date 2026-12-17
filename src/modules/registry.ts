@@ -1,11 +1,28 @@
 /** Add trusted activity renderers here. Keep config schemas paired with the server. */
+import { Minimax } from './Minimax';
 import { c } from '@/ui/theme';
-import { type Activity, overview, flashcards, quiz } from '@/worlds/model';
+import {
+  type Activity,
+  overview,
+  flashcards,
+  quiz,
+  minimax,
+} from '@/worlds/model';
 import type { Props } from './types';
 import { Overview } from './Overview';
 import { Flashcards } from './Flashcards';
 import { Quiz } from './Quiz';
 export const registry = {
+  minimax: {
+    name: 'Simulation',
+    icon: '\u2442',
+    color: c.sky,
+    description: 'Predict the best move',
+    schema: minimax,
+    render: Minimax,
+    completion: 'Find an optimal move',
+    defaults: { scores: [8, 2, 4, 6] },
+  },
   overview: {
     name: 'Overview',
     icon: '≡',
@@ -55,7 +72,7 @@ export const registry = {
     icon: string;
     color: string;
     description: string;
-    schema: unknown;
+    schema: { parse: (value: unknown) => unknown };
     render: (props: Props) => React.ReactNode;
     completion: string;
     defaults: unknown;
