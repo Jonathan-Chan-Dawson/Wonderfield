@@ -1,0 +1,157 @@
+{
+  "title": "Python Fundamentals",
+  "description": "Follow a tiny program from its first line to its first decision.",
+  "difficulty": "beginner",
+  "objective": "Predict the output of short Python programs.",
+  "modules": [
+    {
+      "key": "intro",
+      "title": "Meet Python",
+      "type": "overview",
+      "config": {
+        "introduction": "Python turns written instructions into actions. Let’s give a tiny robot a voice.",
+        "sections": [
+          {
+            "heading": "Display a message",
+            "body": "The print function shows a value. Quotes mark the boundaries of text and stay out of the output.",
+            "example": "print(\"Hello, BYTE!\")"
+          },
+          {
+            "heading": "Predict the output",
+            "body": "Python evaluates the arithmetic first. This prints 7, then 14 on the next line.",
+            "example": "print(3 + 4)\nprint(7 * 2)"
+          }
+        ]
+      }
+    },
+    {
+      "key": "variables",
+      "title": "Names & values",
+      "type": "overview",
+      "config": {
+        "introduction": "Trace how a program remembers a score.",
+        "sections": [
+          {
+            "heading": "Bind a name",
+            "body": "Assignment evaluates the right side, then binds the name on the left to that value.",
+            "example": "score = 5"
+          },
+          {
+            "heading": "Update the score",
+            "body": "The old score is 5. After adding two, the name refers to 7.",
+            "example": "score = score + 2\nprint(score)"
+          }
+        ]
+      }
+    },
+    {
+      "key": "words",
+      "title": "Python vocabulary",
+      "type": "flashcards",
+      "config": {
+        "cards": [
+          {
+            "front": "Variable",
+            "back": "A name that refers to a value."
+          },
+          {
+            "front": "String",
+            "back": "Text, such as '42'."
+          },
+          {
+            "front": "Integer",
+            "back": "A whole number, such as -3 or 42."
+          },
+          {
+            "front": "Boolean",
+            "back": "A truth value, either True or False."
+          },
+          {
+            "front": "Conditional",
+            "back": "An instruction that chooses a path based on a condition."
+          }
+        ]
+      }
+    },
+    {
+      "key": "types",
+      "title": "Data types",
+      "type": "quiz",
+      "config": {
+        "questions": [
+          {
+            "prompt": "What type is \"42\"?",
+            "options": [
+              "Integer",
+              "String",
+              "Boolean"
+            ],
+            "answer": 1,
+            "explanation": "The quotes make this text, even though it contains digits."
+          },
+          {
+            "prompt": "What does 3 < 5 produce?",
+            "options": [
+              "True",
+              "3",
+              "False"
+            ],
+            "answer": 0,
+            "explanation": "Comparisons produce Boolean values. Three is less than five."
+          }
+        ]
+      }
+    },
+    {
+      "key": "flow",
+      "title": "Control flow",
+      "type": "quiz",
+      "config": {
+        "questions": [
+          {
+            "prompt": "What is printed?\nx = 4\nif x > 5:\n    print(\"high\")\nelse:\n    print(\"low\")",
+            "options": [
+              "high",
+              "low",
+              "Both"
+            ],
+            "answer": 1,
+            "explanation": "Four is less than five, so the else branch runs."
+          },
+          {
+            "prompt": "How many lines appear?\nfor i in range(3):\n    print(i)",
+            "options": [
+              "2",
+              "4",
+              "3"
+            ],
+            "answer": 2,
+            "explanation": "The loop visits 0, 1 and 2. The stop value is excluded."
+          }
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "source": "intro",
+      "target": "variables",
+      "relationship": "prerequisite"
+    },
+    {
+      "source": "intro",
+      "target": "words",
+      "relationship": "related"
+    },
+    {
+      "source": "variables",
+      "target": "types",
+      "relationship": "practice"
+    },
+    {
+      "source": "words",
+      "target": "flow",
+      "relationship": "practice"
+    }
+  ]
+}

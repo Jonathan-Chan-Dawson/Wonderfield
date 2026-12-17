@@ -1,0 +1,15 @@
+{
+  "key": "loops",
+  "title": "Loop explorer",
+  "type": "overview",
+  "config": {
+    "introduction": "Trace one step at a time.",
+    "sections": [
+      {
+        "heading": "Count backwards",
+        "body": "A negative step counts down. This prints 3, 2, 1 and stops before zero.",
+        "example": "for n in range(3, 0, -1):\n    print(n)"
+      }
+    ]
+  }
+}
