@@ -1,0 +1,47 @@
+export type ModuleKind = 'root' | 'region' | 'lesson' | 'project';
+export type ActivityType = 'flashcards' | 'quiz' | 'matching' | 'pomodoro' | 'completed' | 'created';
+export type Status = 'completed' | 'current' | 'locked';
+
+export interface Term { term: string; definition: string }
+export interface Point { x: number; y: number }
+
+export interface LearningModule {
+  id: string;
+  title: string;
+  description: string;
+  objectives: string[];
+  minutes: number;
+  kind: ModuleKind;
+  region: string;
+  color: string;
+  terms: Term[];
+  completed: boolean;
+  /** Centre of the node on the canvas. */
+  position: Point;
+}
+
+export interface WorldEdge { id: string; source: string; target: string }
+
+export interface HistoryEntry {
+  id: string;
+  moduleId: string;
+  moduleTitle: string;
+  type: ActivityType;
+  detail: string;
+  at: string;
+  /** XP awarded; older saved data may not have it. */
+  xp?: number;
+  /** Quiz score as a percentage. */
+  score?: number;
+}
+
+export interface World {
+  id: string;
+  title: string;
+  prompt: string;
+  createdAt: string;
+  lastOpenedAt: string;
+  modules: LearningModule[];
+  edges: WorldEdge[];
+  history: HistoryEntry[];
+}
