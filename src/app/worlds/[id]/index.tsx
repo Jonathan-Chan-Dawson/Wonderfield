@@ -10,6 +10,10 @@ export default function WorldScreen() {
   const { worlds, save } = useWorlds();
   const w = worlds.find((x) => x.id === id);
   if (!w) return <Missing />;
+  const canExpand =
+    w.data.modules.some((m) => m.key === 'flow') &&
+    w.data.modules.length < 20 &&
+    w.data.connections.length < 60;
   const added = w.data.modules.some((m) => m.key === bonus.key);
   return (
     <Page canvas>
@@ -18,11 +22,11 @@ export default function WorldScreen() {
           {w.data.title}
         </T>
         <T color={c.muted} size={14}>
-          Demo · Drag the map or a card. Select a card to explore.
+          {w.data.objective}
         </T>
       </View>
       <Canvas
-        key={id}
+        key={id + w.data.modules.length}
         w={w}
         save={save}
         open={(mid) =>
@@ -32,13 +36,15 @@ export default function WorldScreen() {
           })
         }
       />
-      <View style={[s.row, { padding: 14 }]}>
-        <Button
-          label={added ? 'Loop explorer added ✓' : '+ Expand demo · Loops'}
-          disabled={added}
-          on={() => save(expand(w, activity.parse(bonus)))}
-        />
-      </View>
+      {canExpand && (
+        <View style={[s.row, { padding: 14 }]}>
+          <Button
+            label={added ? 'Loop explorer added ✓' : '+ Expand demo · Loops'}
+            disabled={added}
+            on={() => save(expand(w, activity.parse(bonus), 'flow'))}
+          />
+        </View>
+      )}
     </Page>
   );
 }

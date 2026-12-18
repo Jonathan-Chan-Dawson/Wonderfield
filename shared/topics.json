@@ -1,0 +1,39 @@
+[
+  {
+    "id": "minimax",
+    "keywords": [
+      "minimax",
+      "mini-max",
+      "min max",
+      "min-max",
+      "mini max",
+      "tic tac toe",
+      "tic-tac-toe",
+      "game tree"
+    ],
+    "prompt": "Teach me minimax in Python",
+    "quick": [
+      "root",
+      "lab",
+      "final"
+    ]
+  },
+  {
+    "id": "python",
+    "keywords": [
+      "python",
+      "variable",
+      "loop",
+      "programming",
+      "coding",
+      "data type",
+      "control flow"
+    ],
+    "prompt": "Learn Python from scratch",
+    "quick": [
+      "intro",
+      "variables",
+      "types"
+    ]
+  }
+]

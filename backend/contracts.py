@@ -12,6 +12,7 @@ class Strict(BaseModel):
 
 class Request(Strict):
     prompt: Text
+    path: Literal['quick', 'full'] = 'full'
 
 
 class Section(Strict):
@@ -72,6 +73,16 @@ class Quiz(Node):
     config: TestConfig
 
 
+class TreeConfig(Strict):
+    """Two possible replies per branch. The renderer computes the answer."""
+    scores: list[Annotated[int, Field(ge=-9, le=9)]] = Field(min_length=4, max_length=4)
+
+
+class Minimax(Node):
+    type: Literal["minimax"]
+    config: TreeConfig
+
+
 class Edge(Strict):
     source: Key
     target: Key
@@ -83,7 +94,7 @@ class World(Strict):
     description: Text
     objective: Text
     difficulty: Literal["beginner"]
-    modules: list[Annotated[Overview | Flashcards | Quiz, Field(discriminator="type")]] = Field(min_length=1, max_length=20)
+    modules: list[Annotated[Overview | Flashcards | Quiz | Minimax, Field(discriminator="type")]] = Field(min_length=1, max_length=20)
     connections: list[Edge] = Field(max_length=60)
 
     @model_validator(mode="after")

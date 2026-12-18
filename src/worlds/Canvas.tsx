@@ -81,7 +81,7 @@ export default function Canvas({
     y: area.y,
     zoom: Math.max(
       0.1,
-      Math.min(1.25, size.width / area.width, size.height / area.height),
+      Math.min(1.25, size.width / area.width, (size.height - 30) / area.height),
     ),
   };
   const view = camera ?? fit,
@@ -127,6 +127,7 @@ export default function Canvas({
     move(v);
     save({ ...w, camera: v });
   }
+  const finished = w.data.modules.filter((m) => w.progress[m.key].done).length;
   const dots = Math.min(94 / area.width, 58 / area.height);
   const current = w.data.modules.find((m) => m.key === selected)!;
   return (
@@ -142,6 +143,9 @@ export default function Canvas({
           on={() => change({ ...view, zoom: Math.min(3, z * 1.3) })}
         />
         <Button label="Fit" on={() => change(fit)} />
+        <T color={c.mint} size={13} style={{ marginLeft: 'auto' }}>
+          {finished}/{w.data.modules.length} done
+        </T>
       </View>
       <View
         onLayout={(e) => resize(e.nativeEvent.layout)}
@@ -188,7 +192,7 @@ export default function Canvas({
             style={{ textAlign: 'center' }}
             color={c.bg}
           >
-            ✦ Python{'\n'}Fundamentals
+            {w.data.title}
           </T>
         </View>
         {w.data.modules.map((m) => {
@@ -237,6 +241,7 @@ export default function Canvas({
             position: 'absolute',
             bottom: 6,
             right: 6,
+            display: size.width < 540 ? 'none' : 'flex',
             width: 100,
             height: 64,
             overflow: 'hidden',

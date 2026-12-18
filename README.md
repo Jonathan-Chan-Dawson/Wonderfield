@@ -11,7 +11,15 @@ npm ci
 npm run web
 ```
 
-Open the local Expo URL. Enter a prompt, generate the curated world, select Meet Python and press Open. Mark it complete, return, drag a card, try the quiz and expand the demo. Reload My Worlds to check progress. All prompts lead to the same lesson. Browser storage is local to the origin and browser profile. Mobile sessions are temporary. No account, API key or cloud is required.
+Open the local Expo URL. Enter a prompt, generate the curated world, select Meet Python and press Open. Mark it complete, return, drag a card, try the quiz and expand the demo. Reload My Worlds to check progress. Try "Teach me minimax in Python" for a game tree simulation. Choose Quick start for three activities or Full path for five. Both topics use curated content. From any activity, connect a custom flashcard deck. Browser storage is local to the origin and browser profile. Mobile sessions are temporary. No account, API key or cloud is required.
+
+## Vercel demo
+
+Deploy from the repository root. `npm run build` creates `dist/index.html` and the browser bundles. Keep Expo web output set to `single`. The rewrite in `vercel.json` lets Expo Router handle direct links and refreshes such as `/library`.
+
+Leave `EXPO_PUBLIC_API_URL` unset for the bundled demo. The optional Python server runs separately. Saved worlds belong to the browser and domain where you created them, so a world URL alone does not transfer its data.
+
+After deploying, open the home page, create a world, refresh its URL, and reopen it from My Worlds. A successful build alone does not verify those routes.
 
 ## Optional server
 

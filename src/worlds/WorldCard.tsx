@@ -13,7 +13,10 @@ export function WorldCard({ w, edit = false }: { w: World; edit?: boolean }) {
   return (
     <View style={s.panel}>
       <T color={c.mint} bold size={12}>
-        ✦ PYTHON / DEMO
+        {w.data.difficulty.toUpperCase()} /{' '}
+        {w.data.modules.some((m) => m.type === 'minimax')
+          ? 'MINIMAX'
+          : 'STUDY MAP'}
       </T>
       <T bold size={22}>
         {w.data.title}

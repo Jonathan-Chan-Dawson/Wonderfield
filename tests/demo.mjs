@@ -1,9 +1,13 @@
+import minimax from '../shared/minimax.json' with { type: 'json' };
+import topics from '../shared/topics.json' with { type: 'json' };
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sample from '../shared/python.json' with { type: 'json' };
 import bonus from '../shared/bonus.json' with { type: 'json' };
 import {
   payload,
+  planPath,
+  evaluateMoves,
   activity,
   create,
   expand,
@@ -50,4 +54,42 @@ test('reject invalid references, duplicate keys, unknown types and malformed con
     assert.equal(payload.safeParse(copy).success, false);
   }
   assert.equal(request.safeParse({ prompt: ' ' }).success, false);
+});
+
+test('quick paths contain only connected, supported activities', () => {
+  for (const topic of topics) {
+    const full = payload.parse({ python: sample, minimax }[topic.id]);
+    assert.equal(full.modules.length, 5);
+    const short = planPath(full, topic.quick);
+    assert.deepEqual(
+      short.modules.map((m) => m.key),
+      topic.quick,
+    );
+    assert.equal(short.connections.length, 2);
+    const w = create(short, topic.prompt);
+    const deck = activity.parse({
+      key: 'deck',
+      type: 'flashcards',
+      title: 'Notes',
+      config: { cards: [{ front: 'Test', back: 'Answer' }] },
+    });
+    const next = expand(w, deck, topic.quick[0]);
+    assert.equal(next.data.connections.at(-1).source, topic.quick[0]);
+    assert.equal(library.parse([next])[0].data.modules.length, 4);
+  }
+});
+
+test('minimax computes both guarantees, handles ties and rejects invalid scores', () => {
+  assert.deepEqual(evaluateMoves([8, 2, 4, 6]), { left: 2, right: 4, best: 4 });
+  assert.deepEqual(evaluateMoves([-2, 3, 4, -2]), {
+    left: -2,
+    right: -2,
+    best: -2,
+  });
+  for (const scores of [[1], [0, 0, 0, 10], [1.5, 2, 3, 4]]) {
+    assert.equal(
+      activity.safeParse({ ...minimax.modules[3], config: { scores } }).success,
+      false,
+    );
+  }
 });
