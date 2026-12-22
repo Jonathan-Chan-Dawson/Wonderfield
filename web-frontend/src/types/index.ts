@@ -1,5 +1,5 @@
 export type ModuleKind = 'root' | 'region' | 'lesson' | 'project';
-export type ActivityType = 'flashcards' | 'quiz' | 'matching' | 'pomodoro' | 'completed' | 'created';
+export type ActivityType = 'flashcards' | 'quiz' | 'matching' | 'pomodoro' | 'assessment' | 'mastery' | 'completed' | 'created';
 export type Status = 'completed' | 'current' | 'locked';
 
 export interface Term { term: string; definition: string }

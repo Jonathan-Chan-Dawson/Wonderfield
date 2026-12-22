@@ -5,6 +5,7 @@ import type { LearningModule, World } from '../../types';
 import { childrenOf, prereqsOf, statusOf } from '../../utils/world';
 import Button from '../common/Button';
 import ProgressRing from '../common/ProgressRing';
+import { activityDone, masteryNeeded, masteryPool } from '../../services/content';
 import ModuleMiniCard from './ModuleMiniCard';
 
 interface Props {
@@ -29,6 +30,8 @@ export default function ModulePanel({ world, module: m, onClose, onSelect, onSta
   const pct = group.length ? Math.round((done / group.length) * 100) : 0;
   const label = status === 'completed' ? 'Completed' : status === 'locked' ? 'Locked' : 'Ready to learn';
 
+  const ready = masteryPool(world).length, need = masteryNeeded(world);
+  const mastered = world.history.some((h) => h.type === 'mastery' && (h.score ?? 0) >= 80);
   const tile = (Icon: typeof Clock, value: string, name: string) => (
     <div className="rounded-2xl bg-ivory-deep p-3 text-center"><Icon size={16} className="mx-auto mb-1 text-forest" /><p className="font-display text-lg font-bold leading-none">{value}</p><p className="mt-1 text-xs text-ink-500">{name}</p></div>
   );
@@ -53,6 +56,15 @@ export default function ModulePanel({ world, module: m, onClose, onSelect, onSta
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
         <p className="text-ink-700">{m.description}</p>
         {!isRoot && <div className="grid grid-cols-3 gap-3">{tile(Clock, `${m.minutes}m`, 'Duration')}{tile(Target, String(m.objectives.length), 'Objectives')}{tile(Layers, String(m.terms.length), 'Key terms')}</div>}
+        {!isRoot && (
+          <section>
+            <h3 className="mb-3 text-lg font-bold">Discovery trail</h3>
+            <ol className="stage grid grid-cols-4 gap-2 !p-4 text-center text-xs">{[['flashcards', 'Cards'], ['quiz', 'Quiz'], ['matching', 'Match'], ['assessment', 'Assess']].map(([t, name], k) => {
+              const ok = activityDone(world, m.id, t);
+              return <li key={t}><span className={`mx-auto mb-1 grid h-9 w-9 place-items-center rounded-full font-bold ${ok ? 'bg-lime text-forest' : 'border-2 border-dashed border-ivory/40'}`}>{ok ? <CheckCircle2 size={18} aria-label="Done" /> : k + 1}</span>{name}</li>;
+            })}</ol>
+          </section>
+        )}
         {!isRoot && (
           <section>
             <h3 className="mb-3 text-lg font-bold">What you’ll learn</h3>
@@ -81,6 +93,12 @@ export default function ModulePanel({ world, module: m, onClose, onSelect, onSta
             <Button className="flex-1" onClick={onStart} disabled={status === 'locked'}><Play size={16} /> Start learning</Button>
             <Button variant="lime" onClick={onToggle} disabled={status === 'locked'}>{m.completed ? <><Undo2 size={16} /> Undo</> : <><CheckCircle2 size={16} /> Done</>}</Button>
           </div>
+        )}
+        {isRoot && (
+          <>
+            <Button className="w-full" onClick={onStart} disabled={!need || ready < need}><Play size={16} /> {mastered ? 'Retake final mastery' : 'Start final mastery'}</Button>
+            <p className="text-center text-xs text-ink-500">{mastered ? 'Mastery earned.' : ready < need ? `Complete ${need - ready} more module${need - ready === 1 ? '' : 's'} to unlock.` : `Ready, using ${ready} completed modules.`}</p>
+          </>
         )}
         {status === 'locked' && blocker && <p className="text-center text-xs text-ink-500">Complete “{blocker.title}” first to unlock this module.</p>}
         <div className="flex gap-2">

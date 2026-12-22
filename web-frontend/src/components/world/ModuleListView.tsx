@@ -21,6 +21,12 @@ export default function ModuleListView({ world, onSelect }: { world: World; onSe
           </motion.section>
         );
       })}
+      {world.modules.filter((m) => m.kind === 'root').map((m) => (
+        <button key={m.id} onClick={() => onSelect(m.id)} className="w-full rounded-[28px] bg-forest p-5 text-left text-ivory shadow-card">
+          <span className="block font-display text-lg font-bold text-lime">Final mastery</span>
+          <span className="text-sm text-sage">Bring every concept together in one challenge.</span>
+        </button>
+      ))}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { progressOf } from './world';
 export const DAILY_GOAL_XP = 50;
 export const XP_PER_LEVEL = 120;
 export const XP = { completed: 30, pomodoro: 25, created: 10 } as const;
-const LEGACY_XP: Record<ActivityType, number> = { flashcards: 15, quiz: 25, matching: 20, pomodoro: 25, completed: 30, created: 10 };
+const LEGACY_XP: Record<ActivityType, number> = { flashcards: 15, quiz: 25, matching: 20, pomodoro: 25, assessment: 25, mastery: 40, completed: 30, created: 10 };
 
 export const dayKey = (d: string | Date) => {
   const x = new Date(d);
