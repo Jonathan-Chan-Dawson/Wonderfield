@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BookCheck, CheckCircle2, Layers, Puzzle, Sparkles, Timer, Zap } from 'lucide-react';
+import { Award, BookCheck, CheckCircle2, ClipboardCheck, Layers, Puzzle, Sparkles, Timer, Zap } from 'lucide-react';
 import type { ActivityType, HistoryEntry } from '../../types';
 import { fmtDateTime } from '../../utils/format';
 import { xpOf } from '../../utils/stats';
@@ -9,6 +9,8 @@ const ICONS: Record<ActivityType, { icon: typeof Layers; bg: string; label: stri
   quiz: { icon: BookCheck, bg: '#F2C66D', label: 'Quiz' },
   matching: { icon: Puzzle, bg: '#FF795D', label: 'Matching' },
   pomodoro: { icon: Timer, bg: '#A8B9A0', label: 'Focus session' },
+  assessment: { icon: ClipboardCheck, bg: '#A8B9A0', label: 'Assessment' },
+  mastery: { icon: Award, bg: '#F2C66D', label: 'Final mastery' },
   completed: { icon: CheckCircle2, bg: '#C7F36B', label: 'Completed' },
   created: { icon: Sparkles, bg: '#F2C66D', label: 'World created' },
 };
