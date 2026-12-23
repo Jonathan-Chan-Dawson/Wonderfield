@@ -39,10 +39,18 @@ yarn-error.*
 example
 
 # generated native folders
-/ios
-/android
+/expo/ios
+/expo/android
 
 .env
 .venv/
 __pycache__/
 .pytest_cache/
+
+.vercel/
+.env.*
+!.env.example
+*.log
+.vite/
+coverage/
+*.local

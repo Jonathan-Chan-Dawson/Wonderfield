@@ -9,18 +9,18 @@ import { addConnectedModule, addModules, deleteModule, logHistory, patchModule, 
 import { nextModule, progressOf, statusOf } from '../utils/world';
 import { XP } from '../utils/stats';
 import type { ActivityType, LearningModule, Point } from '../types';
-import KnowledgeMap from '../components/knowledge-map/KnowledgeMap';
-import ModulePanel from '../components/modules/ModulePanel';
-import EditModuleDialog from '../components/modules/EditModuleDialog';
-import AddModuleDialog from '../components/modules/AddModuleDialog';
-import ActivityModal, { type LogExtra } from '../components/activities/ActivityModal';
-import ActivityList from '../components/world/ActivityList';
-import ModuleListView from '../components/world/ModuleListView';
-import Modal from '../components/common/Modal';
-import ConfirmDialog from '../components/common/ConfirmDialog';
-import ProgressBar from '../components/common/ProgressBar';
-import EmptyState from '../components/common/EmptyState';
-import Button from '../components/common/Button';
+import KnowledgeMap from '../map/KnowledgeMap';
+import ModulePanel from '../modules/ModulePanel';
+import EditModuleDialog from '../modules/EditModuleDialog';
+import AddModuleDialog from '../modules/AddModuleDialog';
+import ActivityModal, { type LogExtra } from '../activities/ActivityModal';
+import ActivityList from '../world/ActivityList';
+import ModuleListView from '../world/ModuleListView';
+import Modal from '../common/Modal';
+import ConfirmDialog from '../common/ConfirmDialog';
+import ProgressBar from '../common/ProgressBar';
+import EmptyState from '../common/EmptyState';
+import Button from '../common/Button';
 
 export default function WorldPage() {
   const { id } = useParams();

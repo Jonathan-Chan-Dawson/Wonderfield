@@ -7,15 +7,15 @@ import { useCreateWorld } from '../hooks/useCreateWorld';
 import { useProfileName } from '../hooks/useProfile';
 import { ACHIEVEMENTS, computeStats } from '../utils/stats';
 import { DISCOVERIES } from '../data/discover';
-import StatsHero from '../components/dashboard/StatsHero';
-import ContinueCard from '../components/dashboard/ContinueCard';
-import WorldCard from '../components/dashboard/WorldCard';
-import DiscoveryCard from '../components/dashboard/DiscoveryCard';
-import DailyChallengeCard from '../components/dashboard/DailyChallengeCard';
-import AchievementBadge from '../components/common/AchievementBadge';
-import EmptyState from '../components/common/EmptyState';
-import Button from '../components/common/Button';
-import GeneratingOverlay from '../components/world/GeneratingOverlay';
+import StatsHero from '../dashboard/StatsHero';
+import ContinueCard from '../dashboard/ContinueCard';
+import WorldCard from '../dashboard/WorldCard';
+import DiscoveryCard from '../dashboard/DiscoveryCard';
+import DailyChallengeCard from '../dashboard/DailyChallengeCard';
+import AchievementBadge from '../common/AchievementBadge';
+import EmptyState from '../common/EmptyState';
+import Button from '../common/Button';
+import GeneratingOverlay from '../world/GeneratingOverlay';
 
 const list = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
 const item = { hidden: { opacity: 0, y: 22 }, show: { opacity: 1, y: 0, transition: { duration: 0.4 } } };
@@ -31,7 +31,7 @@ function Section({ title, hint, children, action }: { title: string; hint?: stri
 
 export default function DashboardPage() {
   const { worlds, deleteWorld } = useWorlds();
-  const { create, loading } = useCreateWorld();
+  const { create, loading, creationError } = useCreateWorld();
   const { name, save } = useProfileName();
   const [query, setQuery] = useState('');
   const stats = useMemo(() => computeStats(worlds), [worlds]);
@@ -44,6 +44,7 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-10">
       {loading && <GeneratingOverlay />}
+      {creationError && <p role="alert" className="my-3 text-coral-deep">{creationError}</p>}
       <StatsHero stats={stats} name={name} onName={save} />
 
       <label className="relative mt-6 block">

@@ -3,15 +3,15 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { useCreateWorld } from '../hooks/useCreateWorld';
 import { CATEGORIES, FEATURED, type TopicCard } from '../data/discover';
-import Button from '../components/common/Button';
-import DiscoveryCard from '../components/dashboard/DiscoveryCard';
-import TopicIcon from '../components/common/TopicIcon';
-import GeneratingOverlay from '../components/world/GeneratingOverlay';
+import Button from '../common/Button';
+import DiscoveryCard from '../dashboard/DiscoveryCard';
+import TopicIcon from '../common/TopicIcon';
+import GeneratingOverlay from '../world/GeneratingOverlay';
 
 const PLACEHOLDERS = ['Teach me Python from zero…', 'Explore the human brain…', 'Help me understand black holes…', 'Learn music theory…'];
 
 export default function CreateWorldPage() {
-  const { create, loading } = useCreateWorld();
+  const { create, loading, creationError } = useCreateWorld();
   const [prompt, setPrompt] = useState('');
   const [error, setError] = useState('');
   const [cat, setCat] = useState(0);
@@ -29,10 +29,11 @@ export default function CreateWorldPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 md:px-10 md:py-12">
       {loading && <GeneratingOverlay />}
+      {creationError && <p role="alert" className="my-3 text-coral-deep">{creationError}</p>}
       <section className="grain relative overflow-hidden rounded-[36px] bg-forest p-6 text-ivory md:p-10">
         <span className="animate-floaty absolute right-10 top-8 h-4 w-4 rounded-full bg-lime" /><span className="animate-floaty absolute bottom-16 right-1/3 h-3 w-3 rounded-full bg-coral [animation-delay:1.5s]" />
         <h1 className="relative text-4xl font-bold leading-tight md:text-6xl">What do you want to <span className="italic text-lime">learn</span>?</h1>
-        <p className="relative mt-3 max-w-xl text-lg text-sage">Describe a topic. Wonderfield grows it into a world of connected modules you can explore, edit and expand.</p>
+        <p className="relative mt-3 max-w-xl text-lg text-sage">Choose a topic, then open a module to start exploring. This demo uses local sample content.</p>
 
         <div className="relative mt-7 rounded-[28px] bg-ivory p-3 text-charcoal shadow-lift focus-within:ring-4 focus-within:ring-lime/60">
           <div className="relative">

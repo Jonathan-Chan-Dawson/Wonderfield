@@ -9,7 +9,7 @@ from .generation import UnknownTopic, generate
 app = FastAPI(title="Wonderfield demo")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("WEB_ORIGIN", "http://localhost:8081")],
+    allow_origins=os.getenv("WEB_ORIGIN", "http://localhost:5173,http://localhost:8081").split(","),
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
@@ -25,7 +25,8 @@ def module_types() -> list[str]:
     return ["overview", "flashcards", "quiz", "minimax"]
 
 
-@app.post("/api/v1/worlds/generate")
+# Omit absent explanations so optional fields match the reviewed client fixtures.
+@app.post("/api/v1/worlds/generate", response_model_exclude_none=True)
 def create_world(request: Request) -> World:
     try:
         # To enable a model, inject structured_provider(complete) here after adding

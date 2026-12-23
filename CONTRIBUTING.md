@@ -1,12 +1,12 @@
 # Working together
 
-Start from a fresh branch for one small change. Use the README commands. Preserve other contributors’ work and avoid unrelated refactors.
+Start from current main. Use one branch per change and link its Trello card. Coordinate before moving paths or changing the world format. Preserve other contributors’ edits.
 
-- Lead coordinates contracts, reviews integration and owns the demo walkthrough.
-- Frontend owns routes, controls, responsive layout, canvas and activity interaction.
-- Backend owns endpoints, storage design, authorization and migration review.
-- AI owns provider behavior, prompts, content quality and validation with backend.
+- Frontend owns pages, the map and interactions in web-frontend/src. Keep route setup in App.tsx. Put shared controls in common/ and activity behavior in activities/.
+- Backend owns FastAPI, validation, access controls and migrations. AI owns provider behavior and prompt quality. Agree on sample inputs and responses together before connecting clients.
+- Expo is a secondary reference. Keep its routes thin. Change its registry, both validators and reviewed fixtures together when changing its contract.
+- Lead coordinates integration and the demo. Ask a teammate to try the main journey before merging.
 
-Agree on contract changes before coding. Update both validators, shared samples and tests together. Explain invariants in comments. Include purpose, screenshots for UI, checks run, limitations and security or schema implications in each pull request. Ask a teammate to review the main journey before merging.
+Use the [README checks](README.md) for the areas touched. Include purpose, screenshots for UI, checks run, known limitations and schema or privacy implications in the PR. Flag deployment changes for both projects.
 
-See [frontend ownership](docs/FRONTEND.md), [content editing](shared/README.md) and [API contracts](docs/AI_PIPELINE.md) before changing shared files.
+Comment on constraints that could surprise a teammate. Use Python docstrings for public behavior. Do not commit secrets, local environments, node_modules or builds. Treat model responses as untrusted data. Render only known components and never execute model output.

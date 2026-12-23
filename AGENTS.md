@@ -1,3 +1,7 @@
+# Wonderfield team workflow
+
+Use web-frontend/ for product work and backend/ for FastAPI. Read README.md and docs/ROADMAP.md. Preserve the two deployment roots. Only apply the Expo-specific guidance below inside expo/, with all paths relative to that directory.
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data

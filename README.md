@@ -1,58 +1,58 @@
 # Wonderfield
 
-Turn curiosity into discovery. Milestone 1 is a local, interactive Python Fundamentals demo built with Expo SDK 58, React Native, Expo Router, TypeScript, Zod and an optional FastAPI server.
+Turn a question into a map of lessons and activities. Start in **[web-frontend](web-frontend)** for the product demo. Vite uses local sample generation and saves progress in this browser. The API is a separate prototype.
 
-## First run
+[Open Wonderfield](https://wonderfield-web.vercel.app) · [Next phases](docs/ROADMAP.md) · [Team workflow](CONTRIBUTING.md)
 
-Use Node 24 and npm. From the project root run
+## Run the web app
+
+Use Node 24 and npm. From the repository root run
 
 ```sh
+cd web-frontend
 npm ci
-npm run web
+npm run dev
 ```
 
-Open the local Expo URL. Enter a prompt, generate the curated world, select Meet Python and press Open. Mark it complete, return, drag a card, try the quiz and expand the demo. Reload My Worlds to check progress. Try "Teach me minimax in Python" for a game tree simulation. Choose Quick start for three activities or Full path for five. Both topics use curated content. From any activity, connect a custom flashcard deck. Browser storage is local to the origin and browser profile. Mobile sessions are temporary. No account, API key or cloud is required.
+Open the URL printed by Vite. Try a sample world, open a node, complete an activity and reload. Run `npm run typecheck` and `npm run build` here before sharing changes. Build runs TypeScript first.
 
-## Vercel demo
+## Where to edit
 
-Deploy from the repository root. `npm run build` creates `dist/index.html` and the browser bundles. Keep Expo web output set to `single`. The rewrite in `vercel.json` lets Expo Router handle direct links and refreshes such as `/library`.
+| Task | Start here |
+| --- | --- |
+| Navigation and screens | web-frontend/src/App.tsx, AppShell.tsx and pages/ |
+| Map layout and node cards | web-frontend/src/map/ |
+| Selected module and mobile list | web-frontend/src/modules/ and world/ |
+| Quiz, cards, matching, timer and challenges | web-frontend/src/activities/ |
+| Colors and shared controls | web-frontend/tailwind.config.js, src/index.css and src/common/ |
+| Web world shape and generation | web-frontend/src/types.ts and src/services/ai.ts |
+| Progress and persistence | web-frontend/src/hooks/ and src/utils/storage.ts |
+| Python API and validation | backend/main.py, generation.py and contracts.py |
+| Secondary Expo prototype | [expo/README.md](expo/README.md) |
 
-Leave `EXPO_PUBLIC_API_URL` unset for the bundled demo. The optional Python server runs separately. Saved worlds belong to the browser and domain where you created them, so a world URL alone does not transfer its data.
+Each app installs its own ignored node_modules. There is no root npm workspace. Keep both lockfiles so the React versions stay independent.
 
-After deploying, open the home page, create a world, refresh its URL, and reopen it from My Worlds. A successful build alone does not verify those routes.
+## Optional FastAPI demo
 
-## Optional server
+From the repository root use Python 3.12+ in a virtual environment.
 
-Use Python 3.12+ in a virtual environment. From the project root on Windows run
-
-```powershell
+```sh
 python -m venv .venv
+# Windows PowerShell
 .venv/Scripts/Activate.ps1
+# macOS or Linux users run source .venv/bin/activate instead
 python -m pip install -r backend/requirements.txt
+python -m pytest backend
 python -m uvicorn backend.main:app --reload
 ```
 
-On macOS or Linux activate with `source .venv/bin/activate`. Visit http://127.0.0.1:8000/docs. To exercise HTTP, set EXPO_PUBLIC_API_URL in .env.local as shown in .env.example and restart Expo. WEB_ORIGIN is a server process variable. Set it to the exact frontend origin if different from http://localhost:8081. Never place secrets in EXPO_PUBLIC variables.
+Open http://127.0.0.1:8000/docs and try POST /api/v1/worlds/generate with `{"prompt":"minimax in Python","path":"quick"}`. The demo reads reviewed fixtures from expo/shared. Run with the repository available. WEB_ORIGIN accepts comma-separated origins. Set it explicitly for a hosted API. Keep provider keys server-side.
 
-## Where to work
+## Deployment roots
 
-Read the [frontend guide](docs/FRONTEND.md) for styling, assets and navigation. Follow the [demo content guide](shared/README.md) to edit lessons without changing the UI.
+| Vercel project | Root | Build and output |
+| --- | --- | --- |
+| wonderfield-web (primary) | web-frontend | npm run build → dist, Vite with hash routes |
+| wonderfield (legacy) | repository root | vercel.json runs npm in expo and exports to root dist, with SPA fallback |
 
-| Goal | Start here |
-|---|---|
-| Colors, text, buttons, BYTE, header | src/ui/ |
-| Home, library, settings, dynamic pages | src/app/ |
-| World preview and actions | src/worlds/WorldCard.tsx |
-| Prompt validation and HTTP requests | src/worlds/generate.ts |
-| Camera and drag behavior | src/worlds/Canvas.tsx |
-| Activity registration and defaults | src/modules/registry.ts |
-| Validation and progress rules | src/worlds/model.ts |
-| Library state and browser storage | src/worlds/store.tsx |
-| Python routes, contracts and provider | backend/ |
-| Content used by both runtimes | shared/ |
-
-## Verify a change
-
-Run `npm test`, `npm run typecheck`, `npx expo lint`, `npx expo export --platform web --max-workers 2` and `python -m pytest backend`. Expo lint may offer to install ESLint and the SDK preset on first use. Use `npx expo install eslint@9 eslint-config-expo -- --save-dev` if needed.
-
-See [contributing](CONTRIBUTING.md), [product](docs/PRODUCT.md), [architecture](docs/ARCHITECTURE.md), [modules](docs/MODULE_SYSTEM.md), [BYTE](docs/AI_PIPELINE.md), [database](docs/DATABASE.md) and [roadmap](docs/ROADMAP.md).
+After a move, check both preview deployments. Try the web sample and refresh a world. On the [legacy demo](https://wonderfield-ten.vercel.app/library), reload /library directly. Storage is separate per domain.

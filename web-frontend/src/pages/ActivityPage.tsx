@@ -4,11 +4,11 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, Flame, History, Trophy, Zap } from 'lucide-react';
 import { useWorlds } from '../hooks/useWorlds';
 import { ACHIEVEMENTS, DAILY_GOAL_XP, computeStats } from '../utils/stats';
-import EmptyState from '../components/common/EmptyState';
-import ActivityList from '../components/world/ActivityList';
-import AchievementBadge from '../components/common/AchievementBadge';
-import ProgressRing from '../components/common/ProgressRing';
-import Button from '../components/common/Button';
+import EmptyState from '../common/EmptyState';
+import ActivityList from '../world/ActivityList';
+import AchievementBadge from '../common/AchievementBadge';
+import ProgressRing from '../common/ProgressRing';
+import Button from '../common/Button';
 
 export default function ActivityPage() {
   const { worlds } = useWorlds();

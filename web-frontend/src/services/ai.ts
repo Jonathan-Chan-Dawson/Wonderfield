@@ -1,6 +1,5 @@
-// The single seam between the UI and "AI". Today every method is served by the
-// local mock in ./generator.ts. To use a real backend, implement this interface
-// with fetch() calls and export it as `ai` below — no UI code needs to change.
+// Vite owns learner progress. Map validated API content into the web World type here.
+// Preserve existing module IDs when refining a branch so completed activities stay linked.
 import type { LearningModule, World, WorldEdge } from '../types';
 import * as mock from './generator';
 

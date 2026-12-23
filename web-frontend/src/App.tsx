@@ -2,7 +2,7 @@ import { MotionConfig } from 'framer-motion';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { WorldsProvider } from './hooks/useWorlds';
 import { RewardsProvider } from './hooks/useRewards';
-import AppShell from './components/layout/AppShell';
+import AppShell from './AppShell';
 import DashboardPage from './pages/DashboardPage';
 import CreateWorldPage from './pages/CreateWorldPage';
 import ActivityPage from './pages/ActivityPage';

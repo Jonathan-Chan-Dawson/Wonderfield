@@ -4,9 +4,9 @@ import { PartyPopper, Unlock } from 'lucide-react';
 import { useWorlds } from './useWorlds';
 import { ACHIEVEMENTS, computeStats, type Achievement } from '../utils/stats';
 import { uid } from '../utils/format';
-import Confetti from '../components/common/Confetti';
-import { BadgeIcon } from '../components/common/AchievementBadge';
-import Button from '../components/common/Button';
+import Confetti from '../common/Confetti';
+import { BadgeIcon } from '../common/AchievementBadge';
+import Button from '../common/Button';
 
 export interface Celebration { title: string; subtitle: string; xp?: number; unlocked?: string[]; badge?: Achievement }
 interface Toast { id: string; xp: number; label: string }

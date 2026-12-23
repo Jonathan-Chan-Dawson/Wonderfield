@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Callable, Protocol
 from .contracts import Request, World
 
-SHARED = Path(__file__).resolve().parents[1] / "shared"
+SHARED = Path(__file__).resolve().parents[1] / "expo" / "shared"
 SAMPLE = SHARED / "python.json"
 TOPICS = json.loads((SHARED / "topics.json").read_text(encoding="utf-8"))
 
@@ -22,7 +22,7 @@ def demo(request: Request) -> str:
         raise UnknownTopic("Choose Python or minimax for the offline demo.")
     world = json.loads((SHARED / (topic["id"] + ".json")).read_text(encoding="utf-8"))
     if request.path == "quick":
-        # Match planPath in src/worlds/model.ts. Subsetting old edges leaves dangling IDs.
+        # Match planPath in expo/src/worlds/model.ts. Subsetting old edges leaves dangling IDs.
         keys = topic["quick"]
         nodes = {m["key"]: m for m in world["modules"]}
         world["modules"] = [nodes[key] for key in keys]
