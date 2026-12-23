@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm ci --prefix expo",
-  "buildCommand": "npm --prefix expo run build -- --output-dir ../dist",
+  "installCommand": "if [ -f expo/package.json ]; then npm ci --prefix expo; else npm ci; fi",
+  "buildCommand": "if [ -f expo/package.json ]; then npm --prefix expo run build -- --output-dir ../dist; else npm run build; fi",
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
