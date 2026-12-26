@@ -4,17 +4,13 @@ from collections.abc import Mapping
 
 import httpx
 
-from .generation import Completion, InvalidProposal
+from .generation import Completion, IncompleteProposal, InvalidProposal, ProviderBusy, ProviderConfigurationError
 
 RESPONSES_URL = "https://api.openai.com/v1/responses"
 DEFAULT_MODEL = "gpt-5.4-mini"
 SUPPORTED_SCHEMA_KEYS = {
     "type", "$ref", "enum", "pattern", "minItems", "maxItems", "minimum", "maximum",
 }
-
-
-class ProviderBusy(RuntimeError):
-    """The upstream provider has temporarily refused more requests."""
 
 
 def _strict_schema(schema: Mapping) -> dict:
@@ -39,6 +35,8 @@ def _strict_schema(schema: Mapping) -> dict:
 
 
 def _output_text(result: dict) -> str:
+    if result.get("status") == "incomplete" and (result.get("incomplete_details") or {}).get("reason") == "max_output_tokens":
+        raise IncompleteProposal
     if result.get("status") != "completed":
         raise InvalidProposal("OpenAI did not complete the proposal")
     messages = [
@@ -85,6 +83,8 @@ def openai_completion(
                 raise TimeoutError from None
             if response.status_code == 429:
                 raise ProviderBusy
+            if response.status_code in {401, 403, 404}:
+                raise ProviderConfigurationError
             response.raise_for_status()
         return _output_text(response.json())
 

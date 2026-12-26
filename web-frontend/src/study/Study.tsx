@@ -1,137 +1,283 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, Check, Eye, RotateCcw } from 'lucide-react'
+import {
+  advanceRecall, checkQuizAnswer, compareBranches, nextQuizQuestion, startQuiz, startRecall,
+  type Branch, type Scores,
+} from '../activities/studySessions'
+import InfinityBot from '../common/InfinityBot'
 import type { ExpeditionModule } from '../services/expedition'
-type Scores = [number, number, number, number]
-type Side = 'West' | 'East'
 import './study.css'
 
 type Config<T extends ExpeditionModule['type']> = Extract<ExpeditionModule, { type: T }>['config']
 type ActivityProps<T extends ExpeditionModule['type']> = { config: Config<T>; complete: () => void; done: boolean }
+type Mood = ComponentProps<typeof InfinityBot>['mood']
+
+function StudyGuide({ mood, children }: { mood: Mood; children: ReactNode }) {
+  return (
+    <div className="lg-study-guide">
+      <div aria-hidden="true"><InfinityBot mood={mood} size={48} /></div>
+      <p>{children}</p>
+    </div>
+  )
+}
+
+function StudyProgress({ label, text, value, total }: { label: string; text: string; value: number; total: number }) {
+  return (
+    <div className="lg-study-progress">
+      <p>{text}</p>
+      <progress aria-label={label} value={value} max={total} />
+    </div>
+  )
+}
 
 function Lesson({ config, complete, done }: ActivityProps<'overview'>) {
+  const [index, setIndex] = useState(0)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const { introduction, sections } = config
+  const section = sections[index]
+  const last = index === sections.length - 1
+
+  function go(next: number) {
+    setIndex(next)
+    requestAnimationFrame(() => heading.current?.focus())
+  }
+
   return <>
-    <p>{config.introduction}</p>
-    {config.sections.map((section, index) => (
-      <section className="lg-study-lesson" key={index}>
-        <h3>{section.heading}</h3>
-        <p>{section.body}</p>
+    <StudyGuide mood="curious">{introduction}</StudyGuide>
+    {sections.length > 1 && (
+      <StudyProgress label="Lesson progress" text={'Idea ' + (index + 1) + ' of ' + sections.length} value={index + 1} total={sections.length} />
+    )}
+    <section className="lg-study-lesson">
+      <h3 tabIndex={-1} ref={heading} key={index}>{section.heading}</h3>
+      <p>{section.body}</p>
+      <div className="lg-study-example">
+        <h4>Example</h4>
         <pre>{section.example}</pre>
-      </section>
-    ))}
-    <button type="button" className="lg-study-primary" onClick={complete} disabled={done}>
-      {done ? 'Read' : 'Mark as read'}
-    </button>
+      </div>
+    </section>
+    <div className="lg-study-actions">
+      {index > 0 && <button type="button" onClick={() => go(index - 1)}><ArrowLeft size={17} aria-hidden="true" /> Previous idea</button>}
+      {last ? done ? <p className="lg-study-saved"><Check size={18} aria-hidden="true" /> Lesson complete</p>
+        : <button type="button" className="lg-study-primary" onClick={complete}>Finish lesson <Check size={18} aria-hidden="true" /></button>
+        : <button type="button" className="lg-study-primary" onClick={() => go(index + 1)}>Next idea <ArrowRight size={17} aria-hidden="true" /></button>}
+    </div>
   </>
 }
 
 function Cards({ config, complete, done }: ActivityProps<'flashcards'>) {
-  const [index, setIndex] = useState(0)
-  const [revealed, setRevealed] = useState(false)
-  const card = config.cards[index]
-  const last = index === config.cards.length - 1
-  const go = (next: number) => {
-    setIndex(next)
-    setRevealed(false)
+  const { cards } = config
+  const [session, setSession] = useState(() => startRecall(cards.length))
+  const prompt = useRef<HTMLHeadingElement>(null)
+  const answer = useRef<HTMLDivElement>(null)
+  const answerHeading = useId()
+  const answerBody = useId()
+  const next = session.pending[0]
+
+  function recall(action: Parameters<typeof advanceRecall>[1]) {
+    setSession(current => advanceRecall(current, action))
+    requestAnimationFrame(() => (action === 'reveal' ? answer : prompt).current?.focus())
   }
 
-  return <>
-    <p className="lg-study-count">Card {index + 1} of {config.cards.length}</p>
-    <div className="lg-study-feedback">
-      <h3 aria-live="polite">{card.front}</h3>
-      <div aria-live="polite">
-        {revealed && <><p>{card.back}</p>{card.explanation && <p>{card.explanation}</p>}</>}
-      </div>
+  if (!next) return <>
+    <StudyGuide mood="proud">You can revisit these cards whenever you want to practice.</StudyGuide>
+    <div className="lg-study-summary">
+      <h3 tabIndex={-1} ref={prompt}>Review complete</h3>
+      <p><strong>{cards.length} of {cards.length}</strong> remembered.</p>
     </div>
     <div className="lg-study-actions">
-      {index > 0 && <button type="button" onClick={() => go(index - 1)}>Previous</button>}
-      {revealed
-        ? <button type="button" className="lg-study-primary" onClick={last ? complete : () => go(index + 1)} disabled={last && done}>
-            {last ? done ? 'Reviewed' : 'Finish review' : 'Next card'}
-          </button>
-        : <button type="button" className="lg-study-primary" onClick={() => setRevealed(true)}>Reveal answer</button>}
+      {done ? <p className="lg-study-saved"><Check size={18} aria-hidden="true" /> Stop complete</p>
+        : <button type="button" className="lg-study-primary" onClick={complete}>Finish flashcards <Check size={18} aria-hidden="true" /></button>}
+      <button type="button" onClick={() => {
+        setSession(startRecall(cards.length))
+        requestAnimationFrame(() => prompt.current?.focus())
+      }}><RotateCcw size={16} aria-hidden="true" /> Practice again</button>
+    </div>
+  </>
+
+  const card = cards[next.index]
+  const remembered = cards.length - session.pending.length
+
+  return <>
+    <StudyGuide mood={next.returning ? 'determined' : 'thinking'}>
+      {next.returning ? 'This card is back for another try. Can you recall it now?' : 'Say or think of an answer before you turn the card over.'}
+    </StudyGuide>
+    <StudyProgress label="Cards remembered" text={remembered + ' of ' + cards.length + ' remembered'} value={remembered} total={cards.length} />
+    <section className="lg-study-card">
+      <p className="lg-study-card-side">{next.returning ? 'Try again' : 'Prompt'}</p>
+      <h3 tabIndex={-1} ref={prompt} key={next.index}>{card.front}</h3>
+      {session.revealed && (
+        <div className="lg-study-card-answer" role="group" tabIndex={-1} ref={answer} aria-labelledby={answerHeading} aria-describedby={answerBody}>
+          <h4 id={answerHeading}>Answer</h4>
+          <p id={answerBody}>{card.back}</p>
+          {card.explanation && <p>{card.explanation}</p>}
+        </div>
+      )}
+    </section>
+    <div className="lg-study-actions">
+      {session.revealed ? <>
+        <button type="button" onClick={() => recall('again')}><RotateCcw size={16} aria-hidden="true" /> Practice this card again</button>
+        <button type="button" className="lg-study-primary" onClick={() => recall('remembered')}><Check size={18} aria-hidden="true" /> I remembered</button>
+      </> : <button type="button" className="lg-study-primary" onClick={() => recall('reveal')}><Eye size={18} aria-hidden="true" /> Reveal answer</button>}
     </div>
   </>
 }
 
 function Quiz({ config, complete, done }: ActivityProps<'quiz'>) {
-  const [index, setIndex] = useState(0)
-  const [choice, setChoice] = useState<number | null>(null)
-  const [checked, setChecked] = useState(false)
-  const question = config.questions[index]
-  const correct = choice === question.answer
-  const last = index === config.questions.length - 1
+  const { questions } = config
+  const [session, setSession] = useState(() => startQuiz(questions.length))
   const name = useId()
-  const answers = useRef<HTMLFieldSetElement>(null)
+  const title = useRef<HTMLLegendElement>(null)
+  const summary = useRef<HTMLHeadingElement>(null)
+  const question = questions[session.questions[session.position]]
+  const { correct, choice, position, round } = session
 
   function advance() {
-    if (correct && last) {
-      complete()
-      return
-    }
-    if (correct) setIndex(index + 1)
-    setChoice(null)
-    setChecked(false)
-    requestAnimationFrame(() => answers.current?.querySelector('input')?.focus())
+    setSession(nextQuizQuestion)
+    requestAnimationFrame(() => (title.current ?? summary.current)?.focus())
   }
 
+  if (!question) {
+    const reviewed = questions.length - session.firstPassCorrect
+    return <>
+      <StudyGuide mood="proud">{reviewed > 0 ? 'You worked through every question you missed.' : 'You got every answer on your first pass.'}</StudyGuide>
+      <div className="lg-study-summary">
+        <h3 tabIndex={-1} ref={summary}>Quiz complete</h3>
+        <p><strong>{session.firstPassCorrect} of {questions.length}</strong> correct on the first pass.</p>
+      </div>
+      <div className="lg-study-actions">
+        {done ? <p className="lg-study-saved"><Check size={18} aria-hidden="true" /> Stop complete</p>
+          : <button type="button" className="lg-study-primary" onClick={complete}>Finish quiz <Check size={18} aria-hidden="true" /></button>}
+        <button type="button" onClick={() => {
+          setSession(startQuiz(questions.length))
+          requestAnimationFrame(() => title.current?.focus())
+        }}><RotateCcw size={16} aria-hidden="true" /> Practice again</button>
+      </div>
+    </>
+  }
+
+  const checked = correct !== null
+  const total = session.questions.length
+  const last = position === total - 1
+  // Move the choices on each review pass while keeping the answer tied to its original index.
+  const optionIndexes = question.options.map((_, index) => (index + round) % question.options.length)
+
   return <>
-    <p className="lg-study-count">Question {index + 1} of {config.questions.length}</p>
-    <fieldset className="lg-study-quiz" ref={answers}>
-      <legend>{question.prompt}</legend>
-      {question.options.map((option, number) => (
-        <label key={option}>
-          <input type="radio" name={name} checked={choice === number} disabled={checked} onChange={() => setChoice(number)} />
-          <span>{option}</span>
-        </label>
-      ))}
+    <StudyGuide mood={round > 0 ? 'determined' : 'curious'}>
+      {round > 0 ? 'Take another look at the questions you missed.' : 'Check your answer to see the reasoning.'}
+    </StudyGuide>
+    <StudyProgress label={round > 0 ? 'Quiz review progress' : 'Quiz progress'}
+      text={(round > 0 ? 'Review ' : 'Question ') + (position + 1) + ' of ' + total} value={position + Number(checked)} total={total} />
+    <fieldset className="lg-study-quiz" disabled={checked}>
+      <legend tabIndex={-1} ref={title}>{question.prompt}</legend>
+      {optionIndexes.map(number => {
+        const answer = checked && number === question.answer
+        const missed = checked && number === choice && !answer
+        return (
+          <label key={number} className={answer ? 'lg-study-option-correct' : missed ? 'lg-study-option-missed' : undefined}>
+            <input type="radio" name={name} checked={choice === number} onChange={() => setSession({ ...session, choice: number })} />
+            <span>
+              {question.options[number]}
+              {answer && <small>Correct answer</small>}
+              {missed && <small>Your answer</small>}
+            </span>
+          </label>
+        )
+      })}
     </fieldset>
-    <div aria-live="polite">
-      {checked && <p className="lg-study-feedback"><strong>{correct ? 'Correct.' : 'Try that again.'}</strong> {question.explanation}</p>}
+    <div aria-live="polite" className="lg-study-live">
+      {checked && (
+        <div className={'lg-study-feedback' + (correct ? ' lg-study-feedback-success' : '')}>
+          <p><strong>{correct ? 'Correct!' : 'This question will come back in review.'}</strong></p>
+          {!correct && <p>The answer is <strong>{question.options[question.answer]}</strong>.</p>}
+          <p>{question.explanation}</p>
+        </div>
+      )}
     </div>
-    {checked
-      ? <button type="button" className="lg-study-primary" onClick={advance} disabled={correct && last && done}>
-          {correct ? last ? done ? 'Quiz complete' : 'Finish quiz' : 'Next question' : 'Try again'}
-        </button>
-      : <button type="button" className="lg-study-primary" onClick={() => setChecked(true)} disabled={choice === null}>Check answer</button>}
+    <div className="lg-study-actions">
+      {checked
+        ? <button type="button" className="lg-study-primary" onClick={advance}>
+            {last ? session.missed.length > 0 ? 'Review missed questions' : 'See results' : 'Next question'}
+            <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        : <button type="button" className="lg-study-primary" disabled={choice === null}
+            onClick={() => setSession(current => checkQuizAnswer(current, question.answer))}>Check answer <Check size={18} aria-hidden="true" /></button>}
+    </div>
   </>
 }
 
 function Minimax({ config, complete, done }: ActivityProps<'minimax'>) {
   const [scores, setScores] = useState<Scores>(config.scores)
-  const [pick, setPick] = useState<Side | null>(null)
-  const left = Math.min(scores[0], scores[1])
-  const right = Math.min(scores[2], scores[3])
-  const best = Math.max(left, right)
-  const winner = left === right ? 'Either' : left > right ? 'West' : 'East'
+  const [pick, setPick] = useState<Branch | null>(null)
+  const [checked, setChecked] = useState(false)
+  const name = useId()
   const secondScore = useId()
-  const optimal = pick !== null && (winner === 'Either' || pick === winner)
+  const scoreInput = useRef<HTMLInputElement>(null)
+  const leftChoice = useRef<HTMLInputElement>(null)
+  const { left, right, best, winner } = compareBranches(scores)
+  const optimal = checked && (winner === 'either' || pick === winner)
+
+  function changeScore(value: number) {
+    setScores([scores[0], value, scores[2], scores[3]])
+    setPick(null)
+    setChecked(false)
+  }
+
+  function act() {
+    if (!checked) {
+      setChecked(true)
+    } else if (optimal && !done) {
+      complete()
+    } else {
+      setPick(null)
+      setChecked(false)
+      requestAnimationFrame(() => leftChoice.current?.focus())
+    }
+  }
 
   return <>
-    <p>You choose a branch. Your opponent then picks its smaller score. Which branch gives you the best guarantee?</p>
-    <div className="lg-study-tree">
-      <button type="button" onClick={() => setPick('West')} aria-pressed={pick === 'West'}>
-        <strong>Left</strong><span>{scores[0]} or {scores[1]}</span>
-      </button>
-      <button type="button" onClick={() => setPick('East')} aria-pressed={pick === 'East'}>
-        <strong>Right</strong><span>{scores[2]} or {scores[3]}</span>
-      </button>
+    <StudyGuide mood="thinking">Your opponent will choose the lower score on your branch. Predict which branch gives you the highest guaranteed score.</StudyGuide>
+    <fieldset className="lg-study-branches">
+      <legend>Which branch would you choose?</legend>
+      <div className="lg-study-tree">
+        {(['left', 'right'] as const).map(branch => {
+          const values = branch === 'left' ? scores.slice(0, 2) : scores.slice(2)
+          const guarantee = branch === 'left' ? left : right
+          return (
+            <label key={branch}>
+              <input type="radio" name={name} value={branch} checked={pick === branch} ref={branch === 'left' ? leftChoice : undefined}
+                onChange={() => { setPick(branch); setChecked(false) }} />
+              <span className="lg-study-branch-name">{branch === 'left' ? 'Left' : 'Right'}</span>
+              <span className="lg-study-leaves"><span>{values[0]}</span> or <span>{values[1]}</span></span>
+              {checked && <span className="lg-study-guarantee">Guarantees <strong>{guarantee}</strong></span>}
+            </label>
+          )
+        })}
+      </div>
+    </fieldset>
+    <div className="lg-study-experiment">
+      <label htmlFor={secondScore}>Change the second score on the left <span aria-hidden="true">{scores[1]}</span></label>
+      <input id={secondScore} ref={scoreInput} type="range" min={-9} max={9} value={scores[1]} onChange={event => changeScore(event.currentTarget.valueAsNumber)} />
+      {scores[1] !== config.scores[1] && <button type="button" onClick={() => {
+        changeScore(config.scores[1])
+        requestAnimationFrame(() => scoreInput.current?.focus())
+      }}><RotateCcw size={16} aria-hidden="true" /> Reset score</button>}
     </div>
-    <label className="lg-study-dial" htmlFor={secondScore}>Second score on the left <output>{scores[1]}</output></label>
-    <input className="lg-study-range" id={secondScore} type="range" min={-9} max={9} value={scores[1]} onChange={event => {
-      setScores([scores[0], event.currentTarget.valueAsNumber, scores[2], scores[3]])
-      setPick(null)
-    }} />
-    <div aria-live="polite">
-      {pick && <div className="lg-study-feedback">
-        <p>The opponent chooses <strong>{pick === 'West' ? left : right}</strong> on your branch.</p>
-        <p>Left guarantees <strong>{left}</strong>. Right guarantees <strong>{right}</strong>.</p>
-        <p>{winner === 'Either' ? 'The branches tie. Either choice is optimal.'
-          : 'The ' + (winner === 'West' ? 'left' : 'right') + ' branch guarantees more.'}</p>
-        <p className="lg-study-expression">max(min({scores[0]}, {scores[1]}), min({scores[2]}, {scores[3]})) = {best}</p>
-      </div>}
+    <div aria-live="polite" className="lg-study-live">
+      {checked && pick && (
+        <div className={'lg-study-feedback' + (optimal ? ' lg-study-feedback-success' : '')}>
+          <p><strong>{winner === 'either' ? 'Either branch works.' : optimal ? 'Your prediction works!' : 'The ' + winner + ' branch guarantees a higher score.'}</strong></p>
+          <p>Your opponent chooses <strong>{pick === 'left' ? left : right}</strong> on the {pick}. The best guaranteed score is <strong>{best}</strong>.</p>
+          <p className="lg-study-expression">max(min({scores[0]}, {scores[1]}), min({scores[2]}, {scores[3]})) = {best}</p>
+        </div>
+      )}
     </div>
-    <button type="button" className="lg-study-primary" onClick={complete} disabled={!optimal || done}>
-      {done ? 'Result recorded' : 'Record result'}
-    </button>
+    <div className="lg-study-actions">
+      <button type="button" className="lg-study-primary" onClick={act} disabled={!pick}>
+        {checked ? optimal && !done ? 'Finish challenge' : 'Make another prediction' : 'Check prediction'}
+        {optimal && !done ? <Check size={18} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}
+      </button>
+      {done && <p className="lg-study-saved"><Check size={18} aria-hidden="true" /> Challenge complete</p>}
+    </div>
   </>
 }
 
@@ -148,15 +294,6 @@ function moduleActivity(module: ExpeditionModule, done: boolean, complete: () =>
   }
 }
 
-export default function Study({ module, done, onDone }: {
-  module: ExpeditionModule
-  done: boolean
-  onDone: () => void
-}) {
-  return (
-    <div className="lg-study">
-      {moduleActivity(module, done, onDone)}
-
-    </div>
-  )
+export default function Study({ module, done, onDone }: { module: ExpeditionModule; done: boolean; onDone: () => void }) {
+  return <div className="lg-study" key={module.key}>{moduleActivity(module, done, onDone)}</div>
 }

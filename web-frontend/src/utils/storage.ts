@@ -24,6 +24,7 @@ function isWorld(w: World): boolean {
   return !!w && [w.id, w.title, w.prompt, w.createdAt, w.lastOpenedAt].every(isText)
     && Array.isArray(w.modules) && w.modules.every((m) => m
       && [m.id, m.title, m.description, m.region, m.color].every(isText)
+      && (m.studyNote === undefined || isText(m.studyNote))
       && ['root', 'region', 'lesson', 'project'].includes(m.kind)
       && Number.isFinite(m.minutes) && typeof m.completed === 'boolean'
       && Number.isFinite(m.position?.x) && Number.isFinite(m.position?.y)

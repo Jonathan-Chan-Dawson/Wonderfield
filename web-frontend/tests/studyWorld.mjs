@@ -39,6 +39,14 @@ test('study maps restore semantic connections and preserve saved progress', asyn
   assert.equal(completed.history[0].xp, 30);
   assert.strictEqual(completeStudyModule(completed, 'root'), completed);
 
+  const {editStop} = await server.ssrLoadModule('/src/study/studyWorld.ts');
+  const edited = editStop(completed, 'root', 'My first prediction', 'Check the opponent');
+  assert.equal(edited.modules[0].studyNote,'Check the opponent');
+  assert.equal(edited.expedition.expedition.modules[0].title,'My first prediction');
+  assert.strictEqual(edited.modules[1],completed.modules[1]);
+  assert.strictEqual(edited.history, completed.history);
+  assert.strictEqual(editStop(edited,'root','  ',''),edited);
+
   const old = {
     ...completed,
     modules: completed.modules.map((module, index) => ({ ...module, position: { x: index * 240, y: index % 2 * 80 } })),

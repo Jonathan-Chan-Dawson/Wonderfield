@@ -120,7 +120,7 @@ def test_kiro_routes_to_isolated_cli_and_validates_the_result(monkeypatch, kiro_
 
         invalid = client.post(PATH, json={"prompt": public_prompt, "path": "quick"})
         assert invalid.status_code == 502
-        assert invalid.json()["detail"] == "The expedition could not be verified."
+        assert invalid.json()["detail"] == "The expedition could not be verified. Try again with one focused question."
         assert launched[1][0] != cwd
 
 
@@ -169,6 +169,20 @@ def test_kiro_refuses_a_stored_login_before_sending_the_key_or_prompt(monkeypatc
         assert "private identity" not in response.text
     assert len(calls) == 1
     assert calls[0].prompt == b""
+
+
+def test_kiro_reports_incompatible_agent_without_exposing_cli_output(monkeypatch, kiro_executable):
+    async def launch(*args, **kwargs):
+        if args[2] == "whoami":
+            return StubProcess(b"Not logged in", exit_code=1)
+        return StubProcess(b"agent unavailable: C:/private/profile", exit_code=4)
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", launch)
+    with TestClient(create_app(), base_url="http://localhost", client=("127.0.0.1", 50000)) as client:
+        response = client.post(PATH, json={"prompt": "minimax", "path": "quick"})
+    assert response.status_code == 502
+    assert "Kiro CLI version" in response.json()["detail"]
+    assert "C:/private/profile" not in response.text
 
 
 def test_kiro_requires_explicit_key_and_installed_executable(monkeypatch, kiro_executable):

@@ -2,7 +2,15 @@
 
 Read this before a new pass. Update it with evidence at each handoff. Latest direction from Jonathan on December 26, 2026 takes precedence over earlier planning prompts.
 
-## Foundation reset · December 26, 2026 · current direction
+## V3 handoff · active
+
+Jonathan chose feat/wonderfield-v3 for passes 2–4. It starts from V2 d6386a8. Leave V2 and main untouched. The protected C:/dev/Wonderfield checkout may show local changes because Git cannot advance its ref from this environment. The independent C:/workspace/Wonderfield-v2 working copy now uses the V3 branch. Check tree equality before future pushes.
+
+Keep the original dashboard, scrolling road, functional minimap and unobtrusive cartoon scenery. Infinity now has six expressive faces. Ruins, an old mill and a stream imply a history without requiring exposition. Fork only when a lesson and flashcards are independent. One activity per stop. Edits target a single title and personal note. Flashcards resurface misses. Quizzes keep first-attempt performance during review. Existing worlds retain IDs and progress.
+
+The requested provider is xKiro HTTPS, model qwen/qwen3.7-max:free. Its server-only key is separate from Kiro CLI credentials. No paid fallback. Local health passed. Network DNS blocked live output verification. Continue with a real quick-path quality check on a connected machine with permission. No secrets or private prompts in documentation. Hosted generation remains off. See V3-DEMO.md.
+
+## Foundation reset · December 26, 2026 · historical checkpoint
 
 Jonathan rejected the illustrated island, Lens, numerical puzzle focus and elaborate robot. Remove those experiences and assets. Vite is primary. Expo and its deployment root remain intact. Use the original cream and forest dashboard with the simple cartoon Infinity. A world is a scrollable 2D learning map. Each stop does one thing. Keep starter topics varied and visuals reusable. Test one small pass before expanding. No automatic merger into main.
 

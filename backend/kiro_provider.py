@@ -9,10 +9,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-from .generation import Completion, InvalidProposal
+from .generation import Completion, InvalidProposal, ProviderConfigurationError
 
 MAX_OUTPUT_BYTES = 128 * 1024
-JSON_FENCE = re.compile(r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n```", re.I | re.S)
 SIGNED_OUT = re.compile(rb"^(?:error:[ \t]*)?(?:you(?: are|'re)[ \t]+)?not logged in\b", re.I | re.M)
 
 
@@ -132,18 +131,22 @@ def kiro_completion(api_key: str, *, cli_path: str = "") -> Completion:
             })
             # A stored sign-in wins over KIRO_API_KEY. Confirm the isolated profile is signed out
             # before giving the CLI either the learner prompt or the API key.
-            _, auth = await _run_cli(executable, ("--v3", "whoami"), b"", workspace, env, stderr=asyncio.subprocess.STDOUT)
-            if SIGNED_OUT.search(auth) is None:
-                raise RuntimeError("Kiro could not confirm that its isolated profile is signed out")
+            status, auth = await _run_cli(executable, ("--v3", "whoami"), b"", workspace, env, stderr=asyncio.subprocess.STDOUT)
+            if status not in {0, 1} or SIGNED_OUT.search(auth) is None:
+                raise ProviderConfigurationError("Kiro could not confirm that its isolated profile is signed out")
             args = ("chat", "--v3", "--no-interactive", "--workspace-trust=untrusted", "--agent", agent)
             status, output = await _run_cli(executable, args, prompt.encode("utf-8"), workspace, {**env, "KIRO_API_KEY": api_key})
+            if status == 4:
+                raise ProviderConfigurationError("Kiro could not select its isolated agent")
             if status != 0:
                 raise RuntimeError("Kiro did not complete the proposal")
 
-        result = output.decode("utf-8").strip()
+        try:
+            result = output.decode("utf-8").strip()
+        except UnicodeDecodeError:
+            raise InvalidProposal("Kiro returned invalid UTF-8") from None
         if not result or api_key in result:
             raise InvalidProposal("Kiro did not return a usable proposal")
-        fenced = JSON_FENCE.fullmatch(result)
-        return fenced.group(1) if fenced else result
+        return result
 
     return complete

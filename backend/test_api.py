@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from backend.contracts import Overview, Request, World
 from backend.generation import SAMPLE, generate
-from backend.main import SOURCE_HEADER, app, create_app
+from backend.main import ERROR_HEADER, SOURCE_HEADER, app, create_app
 
 PATH = "/api/v1/worlds/generate"
 MINIMAX_PROMPT = "Teach me minimax in Python"
@@ -37,7 +37,7 @@ def test_demo():
             response = client.post(PATH, json={"prompt": prompt}, headers={"Origin": "http://127.0.0.1:5173"})
             assert response.json() == sample
             assert response.headers[SOURCE_HEADER] == "reviewed"
-            assert response.headers["Access-Control-Expose-Headers"] == SOURCE_HEADER
+            assert response.headers["Access-Control-Expose-Headers"] == f"{SOURCE_HEADER}, {ERROR_HEADER}"
             assert response.headers["Cache-Control"] == "no-store"
 
 
@@ -102,7 +102,7 @@ def test_rejects_untied_altered_and_invalid_tie_proposals(scores):
     with TestClient(create_app(complete=_fake(data))) as client:
         response = client.post(PATH, json={"prompt": TIE_PROMPT, "path": "quick"})
         assert response.status_code == 502
-        assert response.json()["detail"] == "The expedition could not be verified."
+        assert response.json()["detail"] == "The expedition could not be verified. Try again with one focused question."
         assert SOURCE_HEADER not in response.headers
 
 
@@ -124,6 +124,26 @@ def test_provider_supports_non_minimax_and_rejects_disconnected_or_locked_routes
         assert client.post(PATH, json={"prompt": "Python"}).status_code == 502
         data["connections"].clear()
         assert client.post(PATH, json={"prompt": "Python"}).status_code == 502
+
+
+@pytest.mark.parametrize("issue", ["repeated_edge", "repeated_title", "repeated_question", "one_question", "answer_only"])
+def test_provider_rejects_redundant_or_incomplete_learning_stops(issue):
+    data = _world()
+    questions = data["modules"][-1]["config"]["questions"]
+    if issue == "repeated_edge":
+        data["connections"].append({**data["connections"][0], "relationship": "related"})
+    elif issue == "repeated_title":
+        data["modules"][-1]["title"] = data["modules"][0]["title"].upper()
+    elif issue == "repeated_question":
+        questions[1]["prompt"] = questions[0]["prompt"]
+    elif issue == "one_question":
+        questions.pop()
+    elif issue == "answer_only":
+        questions[0]["explanation"] = questions[0]["options"][questions[0]["answer"]]
+    with TestClient(create_app(complete=_fake(data))) as client:
+        response = client.post(PATH, json={"prompt": MINIMAX_PROMPT, "path": "quick"})
+        assert response.status_code == 502
+        assert SOURCE_HEADER not in response.headers
 
 
 def test_malformed_unavailable_and_timeout_errors_are_safe_and_cancel_the_wait():

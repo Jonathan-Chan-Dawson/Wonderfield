@@ -1,4 +1,4 @@
-.trail { height:100%; position:relative; color:#173d32; background:#dceec6 url('./meadow.svg') repeat; }
+.trail { height:100%; position:relative; color:#173d32; background:#dceec6; overflow:hidden; }
 .trail .react-flow__handle { visibility:hidden; top:49px; bottom:auto; }
 .trail-stop { display:flex; width:180px; height:178px; align-items:center; flex-direction:column; cursor:pointer; }
 .trail-marker { position:relative; display:grid; place-items:center; width:98px; height:98px; transition:transform .16s; }
@@ -14,6 +14,15 @@
 .trail .react-flow__node:focus-visible { outline:3px solid #244936; border-radius:16px }
 .trail .react-flow__controls { border-radius:12px; overflow:hidden; margin:0 15px 22px 0 }
 .trail .react-flow__controls-button { background:#fffef4; width:36px; height:36px; color:#173d32 }
-.trail-hint { position:absolute; left:14px; bottom:15px; font-size:13px; pointer-events:none; padding:6px 12px; background:#fffef4df; border-radius:24px }
-@media (max-width:819px){ .trail .react-flow__controls { flex-direction:row; margin-right:8px } .trail-hint { left:8px; bottom:22px; font-size:11px } }
+.valley { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.trail .react-flow__minimap { margin:0 0 54px 16px; border-radius:16px; background:#fffeed; border:3px solid #fffef4; box-shadow:0 3px 10px #39573230; overflow:hidden }
+.trail-hint { position:absolute; z-index:5; left:16px; bottom:14px; font-size:13px; padding:6px 14px; background:#fffef4; border-radius:24px; font-weight:600; box-shadow:0 2px 0 #27564328 }
+.trail-guide {position:absolute; top:-29px; left:16px; z-index:2; transform:rotate(-12deg); filter:drop-shadow(0 2px 1px #205b3730)}
+.trail-sign {border:1px solid #2144351c}
+@media(max-width:819px){
+ .valley{width:100%;left:0}
+ .trail .react-flow__controls { flex-direction:row; margin-right:8px }
+ .trail .react-flow__minimap { margin:0 0 57px 9px; border-radius:12px }
+ .trail-hint { left:9px; bottom:22px; font-size:11px }
+}
 @media (prefers-reduced-motion:reduce){.trail-marker{transition:none}}

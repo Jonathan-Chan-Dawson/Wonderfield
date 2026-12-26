@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, List, Map as MapIcon, Play } from 'lucide-react';
+import InfinityBot from '../common/InfinityBot';
 import Button from '../common/Button';
 import ProgressBar from '../common/ProgressBar';
 import { useWorlds } from '../hooks/useWorlds';
@@ -11,12 +12,13 @@ import { nextModule, prereqsOf, progressOf, statusOf } from '../utils/world';
 import ModuleListView from '../world/ModuleListView';
 import Sheet from './Sheet';
 import Study from './Study';
-import { completeStudyModule, restoreStudyMap, sourceLabel } from './studyWorld';
+import { editStop, completeStudyModule, restoreStudyMap, sourceLabel } from './studyWorld';
 import './study.css';
 
 export default function StudyPage({ world }: { world: World }) {
   const { updateWorld } = useWorlds();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [finished, celebrate] = useState(false);
   const [view, setView] = useState<'map' | 'list'>('map');
   const { id } = world;
   const expedition = useMemo(() => {
@@ -84,14 +86,43 @@ export default function StudyPage({ world }: { world: World }) {
         )}
       </div>
 
+      {finished && done === total && (
+        <Sheet title="Path complete!" close={()=>celebrate(false)}>
+          <div className="flex items-center gap-4">
+            <InfinityBot mood="proud" size={84}/>
+            <div><strong>{world.title}</strong><p>You finished all {total} stops. Can you explain one idea from the trail without looking back?</p></div>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-4">
+            <Link className="rounded-xl bg-forest px-5 py-3 font-bold text-lime" to="/">Explore another topic</Link>
+            <button onClick={()=>celebrate(false)}>Review this map</button>
+          </div>
+        </Sheet>
+      )}
+
       {active && selected && (
         <Sheet key={selectedId} title={active.title} close={() => setSelectedId(null)}>
+          <details className="mb-4 rounded-xl bg-forest/5 px-3 py-2 text-sm text-forest">
+            <summary className="cursor-pointer font-semibold">{selected.studyNote ? 'View note or edit stop' : 'Edit stop or add a note'}</summary>
+            <form className="mt-3 grid gap-2" onSubmit={e=>{
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              const title = String(data.get('title')).trim();
+              if (!title) return;
+              updateWorld(id, prev=>editStop(prev,active.key,title,String(data.get('note'))));
+              e.currentTarget.closest('details')?.removeAttribute('open');
+            }}>
+              <label>Stop title<input required pattern=".*\S.*" className="mt-1 w-full rounded-lg p-2" name="title" maxLength={80} defaultValue={selected.title}/></label>
+              <label>Personal note<textarea className="mt-1 w-full rounded-lg p-2" name="note" maxLength={600} rows={3} defaultValue={selected.studyNote}/></label>
+              <Button type="submit" size="sm">Save on this device</Button>
+            </form>
+          </details>
           {missing.length > 0 ? (
             <p className="lg-study">Complete {missing.map(module => module.title).join(', ')} first to unlock this activity.</p>
           ) : (
             <Study module={active} done={selected.completed}
               onDone={() => {
                 updateWorld(id, previous => completeStudyModule(previous, active.key));
+                if (!selected.completed && done + 1 === total) celebrate(true);
                 setSelectedId(null);
               }} />
           )}

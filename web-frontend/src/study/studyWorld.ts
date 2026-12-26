@@ -68,3 +68,17 @@ export function makeWorld(result: ExpeditionResult, prompt: string): World {
     history: [],
   };
 }
+
+/** Update the display title in both local representations. Keep IDs, learning data and XP stable. */
+export function editStop(world: World, id: string, title: string, note: string): World {
+  const clean = title.trim();
+  if (!clean || clean.length > 80 || note.length > 600 || !world.expedition ||
+      !world.expedition.expedition.modules.some(m=>m.key===id)) return world;
+  const payload = world.expedition.expedition;
+  return {
+    ...world,
+    modules:world.modules.map(m=>m.id===id ? {...m,title:clean,studyNote:note.trim()} : m),
+    expedition:{...world.expedition, expedition:{...payload,
+      modules:payload.modules.map(m=>m.key===id ? {...m,title:clean} : m)}},
+  };
+}

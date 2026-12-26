@@ -1,3 +1,4 @@
+import InfinityBot from '../common/InfinityBot';
 import { readGuide } from '../services/guide';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
@@ -34,16 +35,16 @@ export default function CreateWorldPage() {
   const navigate = useNavigate();
   const { addWorld } = useWorlds();
   const [live, setLive] = useState<string | false>(false);
-  const [mode, setMode] = useState<'ai'|'catalog'|'sample'>('catalog');
+  const [mode, setMode] = useState<'ai'|'catalog'|'sample'>();
   const [path, setPath] = useState<ExpeditionPath>('full');
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
   const [preview, setPreview] = useState<ExpeditionResult>();
-  const source = mode;
+  const source = mode ?? 'catalog';
   useEffect(() => {
     const health = new AbortController();
     const timer = setTimeout(()=>health.abort(), 4000);
-    void providerAvailable(health.signal).then(ok=>{ if (!health.signal.aborted) setLive(ok); });
+    void providerAvailable(health.signal).then(ok=>{ if (!health.signal.aborted) { setLive(ok); } });
     return ()=>{ clearTimeout(timer); health.abort(); request.current?.abort(); };
   }, []);
   const submit = async () => {
@@ -55,9 +56,10 @@ export default function CreateWorldPage() {
     if (source === 'catalog') {
       const match = reviewed(question,path);
       if (match) { setMode('catalog'); setPreview(match); }
-      else setError('No saved path matches yet. Choose an editable outline or try one of the topics below.');
+      else setError(live ? 'Choose Live AI in Map source to generate a custom path.' : 'No starter path matches yet. Try one of the topics below or choose an editable outline.');
       return;
     }
+    setMode('ai');
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
@@ -77,16 +79,15 @@ export default function CreateWorldPage() {
     addWorld(world);
     navigate('/world/'+world.id);
   };
-  const pick = (t: TopicCard) => { if (busy) return; setPreview(undefined); setPrompt(t.prompt); if (mode!=='ai') setMode(reviewed(t.prompt,path) ? 'catalog' : 'sample'); setError(''); document.querySelector('main')?.scrollTo({top:0}); };
+  const pick = (t: TopicCard) => { if (busy) return; setPreview(undefined); setPrompt(t.prompt); if (source!=='ai') setMode(reviewed(t.prompt,path) ? 'catalog' : 'sample'); setError(''); document.querySelector('main')?.scrollTo({top:0}); };
 
   return (
     <div className="mx-auto max-w-5xl px-4 pt-8 pb-32 md:px-10 md:py-12">
 
       {creationError && <p role="alert" className="my-3 text-coral-deep">{creationError}</p>}
       <section className="grain relative overflow-hidden rounded-[36px] bg-forest p-6 text-ivory md:p-10">
-        <span className="animate-floaty absolute right-10 top-8 h-4 w-4 rounded-full bg-lime" /><span className="animate-floaty absolute bottom-16 right-1/3 h-3 w-3 rounded-full bg-coral [animation-delay:1.5s]" />
         <h1 className="relative text-4xl font-bold leading-tight md:text-6xl">What do you want to <span className="italic text-lime">learn</span>?</h1>
-        <p className="relative mt-3 max-w-xl text-lg text-sage">{source==='ai' ? 'Generate a map with '+live+'. This uses your API credits.' : source==='catalog' ? 'Choose a starter topic or enter a question about one.' : 'Open a local template or an editable outline for any topic.'}</p>
+        <p className="relative mt-3 max-w-xl text-lg text-sage">{source==='ai' ? 'Generate a map with '+live+'. Your question and teaching preferences go to the provider.' : source==='catalog' ? 'Choose a starter topic or enter a question about one.' : 'Open a local template or an editable outline for any topic.'}</p>
         <div className="relative mt-4 flex flex-wrap gap-3 text-forest">
           <select aria-label="Map source" className="rounded-xl bg-ivory p-2" disabled={busy || !!preview || loading} value={source} onChange={e=>{setMode(e.target.value as typeof source);setError('')}}>
             {live && <option value="ai">Live AI · {live}</option>}
@@ -96,7 +97,7 @@ export default function CreateWorldPage() {
             <option value="full">Full · 5 stops</option><option value="quick">Quick · 3 stops</option>
           </select>}
         </div>
-        <p className="relative mt-2 text-sm text-sage">{!live && 'Local mode · AI is offline.'}</p>
+        <p className="relative mt-2 text-sm text-sage">{live ? (source==='ai' ? 'Preview before saving.' : 'Choose Live AI in Map source for a custom answer.') : 'Local mode · AI is offline.'}</p>
 
         <div className="relative mt-7 rounded-[28px] bg-ivory p-3 text-charcoal shadow-lift focus-within:ring-4 focus-within:ring-lime/60">
           <div className="relative">
@@ -117,7 +118,7 @@ export default function CreateWorldPage() {
               <ol className="my-4 list-decimal pl-5">{preview.expedition.modules.map(m=><li key={m.key}>{m.title}</li>)}</ol>
               <Button onClick={open}>Open map</Button>
               <button className="ml-4" onClick={()=>setPreview(undefined)}>Edit question</button>
-            </div> : busy ? <><span role="status">Building your map…</span><button onClick={()=>request.current?.abort()}>Cancel</button></> :
+            </div> : busy ? <><span className="flex items-center gap-2" role="status"><InfinityBot mood="thinking" size={42}/>Building your map…</span><button onClick={()=>request.current?.abort()}>Cancel</button></> :
             <Button variant="coral" size="lg" disabled={loading} onClick={submit}><Sparkles size={18} /> {source==='ai'?'Generate with AI':source==='sample'?'Open outline':'Preview map'}</Button>}
           </div>
         </div>

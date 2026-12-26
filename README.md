@@ -1,6 +1,6 @@
-# Wonderfield
+# Wonderfield V3
 
-Start with a question or a topic. Pan the 2D learning map, open one activity, and return to the same path. See the [walkthrough](docs/V2-DEMO.md), [memory](docs/PROJECT_MEMORY.md) and [roadmap](docs/ROADMAP.md). Vite is the main app. Expo stays separate.
+Start with a question or a topic. Pan the 2D learning map, open one activity, and return to the same path. See the [walkthrough](docs/V3-DEMO.md), [memory](docs/PROJECT_MEMORY.md) and [roadmap](docs/ROADMAP.md). Vite is the main app. Expo stays separate.
 
 ## Optional local AI generation
 
@@ -9,16 +9,17 @@ Starter lessons work without a key. To use live generation, activate the Python 
 | WONDERFIELD_PROVIDER | Setup |
 | --- | --- |
 | reviewed | Default. No API credits required. |
+| xkiro | Set XKIRO_API_KEY and XKIRO_MODEL=qwen/qwen3.7-max:free. This uses the xKiro HTTPS API and needs no CLI. |
 | kiro | Install [Kiro CLI](https://kiro.dev/docs/cli/installation/) 3.11 or later. Set KIRO_API_KEY. If the executable is outside PATH, set KIRO_CLI_PATH to its absolute path. The CLI must support a clean signed-out profile and untrusted noninteractive chat. |
 | openai | Set OPENAI_API_KEY. OPENAI_MODEL is optional. |
 
-From the repository root run
+With Node 24 and the repository .venv, run `node backend/dev.mjs` from the root. It loads only the expected backend settings. Environment variables take precedence over backend/.env. Alternatively, with python-dotenv installed, run
 
 ```sh
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --env-file backend/.env
 ```
 
-Use Vite on port 5173. Create checks http://localhost:8000/health. Set VITE_API_URL=http://127.0.0.1:8000 in web-frontend/.env.local if needed. Open Create world and choose Live AI in Map source. Generate with AI sends your prompt and teaching preferences to the selected provider and can cost credits even if canceled. Preview before saving. Only validated activity data is rendered.
+Use Vite on port 5173. Create checks http://localhost:8000/health. Set VITE_API_URL=http://127.0.0.1:8000 in web-frontend/.env.local if needed. Open Create world and choose Live AI in Map source. Starting the server and checking its health never generate lessons. Generate with AI sends your prompt and teaching preferences to the selected provider and can cost credits even if canceled. Preview before saving. Only validated activity data is rendered.
 
 Run one loopback server without a public proxy. Limits are one simultaneous request, three attempts per minute and twenty attempts per process. Restarting resets the counters. Hosted live access needs shared spending limits and authentication.
 

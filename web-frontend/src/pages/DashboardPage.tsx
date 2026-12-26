@@ -5,7 +5,7 @@ import { ArrowRight, Plus, Search } from 'lucide-react';
 import { useWorlds } from '../hooks/useWorlds';
 import { reviewed } from '../services/reviewed';
 import { makeWorld } from '../study/studyWorld';
-import { Byte } from '../common/ByteGuide';
+import InfinityBot from '../common/InfinityBot';
 import { useProfileName } from '../hooks/useProfile';
 import { ACHIEVEMENTS, computeStats } from '../utils/stats';
 import { FEATURED } from '../data/discover';
@@ -54,7 +54,7 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-10">
       <section className="rounded-[28px] bg-forest p-5 text-ivory sm:p-9">
-        <div className="mb-5 flex items-center gap-3 text-lime"><Byte /><span className="font-semibold">Explore with Infinity</span></div>
+        <div className="mb-3 flex items-center gap-3 text-lime"><InfinityBot mood={question ? "thinking" : "curious"} size={68}/><span className="font-semibold">Explore with Infinity</span></div>
         <h1 className="text-4xl font-bold leading-tight sm:text-5xl">What do you <i className="text-lime">wonder?</i></h1>
         <form className="mt-6 flex gap-2 rounded-2xl bg-ivory p-2 text-forest" onSubmit={e=>{e.preventDefault();navigate('/create',{state:{bytePrompt:question.trim()}})}}>
           <input aria-label="Discovery question" className="min-w-0 flex-1 bg-transparent px-2 sm:px-4 sm:text-lg" value={question} maxLength={600} onChange={e=>ask(e.target.value)} placeholder="How does the brain learn?" />

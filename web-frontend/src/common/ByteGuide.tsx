@@ -5,22 +5,7 @@ import Modal from './Modal';
 import { nextModule } from '../utils/world';
 import type { World } from '../types';
 
-export function Byte() {
-  return (
-    <svg aria-hidden="true" width="44" height="42" viewBox="0 0 44 42">
-      <path d="M22 5v10" stroke="#F8F5EA" strokeWidth="2" />
-      <circle cx="22" cy="5" r="3.5" fill="#FF795D" />
-      <rect x="1" y="11" width="42" height="30" rx="12" fill="#0E2A21" />
-      <rect x="5" y="15" width="34" height="22" rx="9" fill="#C7F36B" />
-      <path
-        d="M17 23v6m10-6v6"
-        stroke="#173D32"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
+import InfinityBot from './InfinityBot';
 
 export default function ByteGuide({
   world,
@@ -45,7 +30,7 @@ export default function ByteGuide({
         onClick={() => show(true)}
         className="flex items-center gap-3 rounded-2xl text-left text-ivory hover:bg-forest-700 md:px-3 md:py-2"
       >
-        <Byte />
+        <InfinityBot mood={next ? "curious" : "happy"} size={46} />
         {!compact && (
           <span>
             <strong>Ask Infinity</strong>
@@ -57,7 +42,7 @@ export default function ByteGuide({
         <div className="space-y-3 text-forest">
           <div className="flex items-center gap-4 rounded-2xl bg-forest p-4 text-ivory">
             <div className="shrink-0">
-              <Byte />
+              <InfinityBot size={74} mood={guide.style==='rival'?'determined':guide.style==='clumsy'?'surprised':guide.humor?'playful':guide.style==='direct'?'thinking':'happy'} />
             </div>
             <p>
               {voice.greeting} {guide.humor && voice.joke}

@@ -80,6 +80,10 @@ test('Vite development requests use the v1 body, report provenance and keep serv
       error.code === code && !error.message.includes('private details'),
     )
   }
+  for (const code of ['quota','busy','invalid','setup','incomplete']) {
+    fetch.mock.mockImplementation(async () => new Response('private details',{status:502,headers:{'X-Wonderfield-Error':code}}))
+    await assert.rejects(service.requestExpedition('topic','full'), e=>e.code===code&&!e.message.includes('private details'))
+  }
   fetch.mock.mockImplementation(async () => new Response('not json'))
   await assert.rejects(service.requestExpedition('minimax', 'quick'), error => error.code === 'invalid')
   fetch.mock.mockImplementation(async () => { throw new TypeError('Network failure') })

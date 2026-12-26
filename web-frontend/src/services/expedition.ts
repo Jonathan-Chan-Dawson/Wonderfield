@@ -28,8 +28,12 @@ export type Expedition = {
   connections: Connection[]
 }
 
-type ErrorCode = 'unconfigured' | 'input' | 'unsupported' | 'timeout' | 'unavailable' | 'invalid'
+type ErrorCode = 'setup' | 'quota' | 'incomplete' | 'busy' | 'unconfigured' | 'input' | 'unsupported' | 'timeout' | 'unavailable' | 'invalid'
 const messages: Record<ErrorCode, string> = {
+  setup: 'Check the provider key and model in the backend settings.',
+  quota: 'Generation allowance reached. Open a starter lesson or try after the limit resets.',
+  incomplete: 'The answer was cut short. Try a quick path or a narrower question.',
+  busy: 'The provider is busy. Try again in a minute or use a starter lesson.',
   unconfigured: 'The expedition service is unavailable here.',
   input: 'Enter a question between 1 and 600 characters.',
   unsupported: 'The reviewed expedition catalog covers Python and minimax.',
@@ -166,7 +170,7 @@ export async function providerAvailable(signal: AbortSignal) {
     if (!response.ok) return false
     const health = await response.json()
     if (health.mode !== 'provider') return false
-    return health.provider === 'kiro' ? 'Kiro' : health.provider === 'openai' ? 'OpenAI' : 'AI'
+    return health.provider === 'xkiro' ? 'xKiro' : health.provider === 'kiro' ? 'Kiro' : health.provider === 'openai' ? 'OpenAI' : 'AI'
   } catch { return false }
 }
 
@@ -211,9 +215,13 @@ export async function requestExpeditionResult(
       redirect: 'error',
       signal: controller.signal,
     })
-    if (response.status === 422) throw new ExpeditionError('unsupported')
     if (response.status === 504) throw new ExpeditionError('timeout')
-    if (!response.ok) throw new ExpeditionError('unavailable')
+    if (!response.ok) {
+      // Never display arbitrary upstream error text.
+      const code = response.headers.get('X-Wonderfield-Error')
+      if (code==='setup'||code==='quota'||code==='incomplete'||code==='invalid'||code==='busy') throw new ExpeditionError(code)
+      throw new ExpeditionError(response.status===422 ? 'unsupported' : 'unavailable')
+    }
     const body: unknown = await response.json()
     signal?.throwIfAborted()
     const source = response.headers.get('X-Wonderfield-Source')
