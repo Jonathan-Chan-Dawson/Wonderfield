@@ -53,7 +53,7 @@ test('Vite development requests use the v1 body, report provenance and keep serv
     root: fileURLToPath(new URL('..', import.meta.url)),
     configFile: false,
     define: { 'import.meta.env.VITE_API_URL': JSON.stringify('') },
-    server: { middlewareMode: true, hmr: false },
+    server: { middlewareMode: true, hmr: false, ws: false },
   })
   t.after(() => server.close())
   const service = await server.ssrLoadModule('/src/services/expedition.ts')
@@ -90,7 +90,7 @@ test('Vite development requests use the v1 body, report provenance and keep serv
   t.mock.timers.enable({ apis: ['setTimeout'] })
   try {
     const slow = service.requestExpedition('minimax', 'quick')
-    t.mock.timers.tick(12_000)
+    t.mock.timers.tick(45_000)
     await assert.rejects(slow, error => error.code === 'timeout')
   } finally {
     t.mock.timers.reset()

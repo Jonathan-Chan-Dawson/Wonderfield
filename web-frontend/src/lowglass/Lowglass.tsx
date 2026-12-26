@@ -1,5 +1,5 @@
 import { useState, lazy, Suspense } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { BookOpen, Compass, Settings2, Telescope, Library, RotateCcw, Search, Plus, Minus, Sparkles, Waypoints, Check, ChevronRight } from 'lucide-react';
 import { choose, tune, evaluate, type Survey } from './model';
 import { useSurvey } from './useSurvey';
@@ -25,6 +25,8 @@ function lesson(s: Survey) {
 }
 
 export default function Lowglass() {
+  const [params] = useSearchParams();
+  const from = params.get('from');
   const { survey: s, discoveries, detour, save, warning } = useSurvey();
   const [panel, open] = useState<keyof typeof sheets | null>(null);
   const [name, setName] = useState(s.nickname);
@@ -42,7 +44,7 @@ export default function Lowglass() {
     <nav className="lg-nav" aria-label="Expedition navigation">
       <Link to="/" className="lg-brand"><Compass strokeWidth={1.4} />Wonderfield</Link>
       <button onClick={() => open('desk')} aria-label="Explore a question"><Search /> <span>Explore</span></button>
-      <Link to="/library" aria-label="My worlds"><Library /> <span>My worlds</span></Link>
+      <Link to={from ? '/world/'+encodeURIComponent(from) : '/'} aria-label="Back to map"><Library /> <span>Back to map</span></Link>
       <button onClick={() => open('journal')} aria-label={'Field journal, ' + count + ' of 3'}><BookOpen /><span>Journal</span><b>{count}/3</b></button>
       <button aria-label="Survey settings" onClick={() => { setName(s.nickname); open('options'); }}><Settings2 /></button>
     </nav>

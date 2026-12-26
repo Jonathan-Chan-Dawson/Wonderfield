@@ -1,20 +1,8 @@
 import { useId, useRef, useState } from 'react'
-import type { Expedition, ExpeditionModule } from '../services/expedition'
+import { Link } from 'react-router-dom'
+import type { ExpeditionModule } from '../services/expedition'
 import { evaluate, type Scores, type Side } from './model'
 import './study.css'
-
-const activityName: Record<ExpeditionModule['type'], string> = {
-  overview: 'Read',
-  flashcards: 'Flashcards',
-  quiz: 'Quiz',
-  minimax: 'Minimax lab',
-}
-
-type StudyProps = {
-  expedition: Expedition
-  done: string[]
-  onDone: (key: string) => void
-}
 
 type Config<T extends ExpeditionModule['type']> = Extract<ExpeditionModule, { type: T }>['config']
 type ActivityProps<T extends ExpeditionModule['type']> = { config: Config<T>; complete: () => void; done: boolean }
@@ -24,7 +12,7 @@ function Lesson({ config, complete, done }: ActivityProps<'overview'>) {
     <p>{config.introduction}</p>
     {config.sections.map((section, index) => (
       <section className="lg-study-lesson" key={index}>
-        <h4>{section.heading}</h4>
+        <h3>{section.heading}</h3>
         <p>{section.body}</p>
         <pre>{section.example}</pre>
       </section>
@@ -48,7 +36,7 @@ function Cards({ config, complete, done }: ActivityProps<'flashcards'>) {
   return <>
     <p className="lg-study-count">Card {index + 1} of {config.cards.length}</p>
     <div className="lg-study-feedback">
-      <h4 aria-live="polite">{card.front}</h4>
+      <h3 aria-live="polite">{card.front}</h3>
       <div aria-live="polite">
         {revealed && <><p>{card.back}</p>{card.explanation && <p>{card.explanation}</p>}</>}
       </div>
@@ -157,50 +145,20 @@ function moduleActivity(module: ExpeditionModule, done: boolean, complete: () =>
   }
 }
 
-export default function Study({ expedition, done, onDone }: StudyProps) {
-  const [selected, setSelected] = useState<string>()
-  const heading = useRef<HTMLHeadingElement>(null)
-  const route = useRef<HTMLDetailsElement>(null)
-  const complete = new Set(done)
-  const titles = new Map(expedition.modules.map(module => [module.key, module.title]))
-  const blocked = (key: string) => expedition.connections
-    .filter(edge => edge.relationship === 'prerequisite' && edge.target === key && !complete.has(edge.source))
-    .map(edge => titles.get(edge.source) ?? edge.source)
-  const next = expedition.modules.find(module => !complete.has(module.key) && !blocked(module.key).length)
-  const firstOpen = expedition.modules.find(module => !blocked(module.key).length)
-  const active = expedition.modules.find(module => module.key === selected && !blocked(module.key).length) ?? next ?? firstOpen
-  const completionCount = expedition.modules.filter(module => complete.has(module.key)).length
-
-  function select(key: string) {
-    setSelected(key)
-    if (route.current) route.current.open = false
-    requestAnimationFrame(() => heading.current?.focus())
-  }
-
-  return <div className="lg-study">
-    <details className="lg-study-route" ref={route}>
-      <summary><strong>Places</strong> <span>{completionCount} of {expedition.modules.length} complete</span></summary>
-      <ol>
-        {expedition.modules.map(module => {
-          const missing = blocked(module.key)
-          return <li key={module.key}>
-            <button type="button" onClick={() => select(module.key)} disabled={missing.length > 0}
-              aria-current={module.key === active?.key ? 'step' : undefined}>
-              <strong>{module.title}</strong>
-              <span>{missing.length ? 'Complete ' + missing.join(', ') + ' first' : complete.has(module.key) ? 'Complete' : activityName[module.type]}</span>
-            </button>
-          </li>
-        })}
-      </ol>
-    </details>
-    {active ? <section className="lg-study-activity" key={active.key}>
-      <h3 ref={heading} tabIndex={-1}>{active.title}</h3>
-      {moduleActivity(active, complete.has(active.key), () => {
-        // Hold the current feedback in view until the learner selects the next activity.
-        setSelected(active.key)
-        if (!complete.has(active.key)) onDone(active.key)
-      })}
-      {complete.has(active.key) && next && <button type="button" onClick={() => select(next.key)}>Next available place</button>}
-    </section> : <p>All places need an earlier place to be completed.</p>}
-  </div>
+export default function Study({ module, worldId, done, onDone }: {
+  module: ExpeditionModule
+  worldId: string
+  done: boolean
+  onDone: () => void
+}) {
+  return (
+    <div className="lg-study">
+      {moduleActivity(module, done, onDone)}
+      {module.type === 'minimax' && (
+        <Link className="lg-study-link" to={'/lowglass?from=' + encodeURIComponent(worldId)}>
+          Try minimax in Lowglass
+        </Link>
+      )}
+    </div>
+  )
 }

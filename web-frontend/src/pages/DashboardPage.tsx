@@ -47,14 +47,12 @@ export default function DashboardPage() {
       {creationError && <p role="alert" className="my-3 text-coral-deep">{creationError}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-4xl font-bold text-forest">My worlds</h1>
-        <Link to="/create"><Button><Plus size={16} /> New sample map</Button></Link>
+        <Link to="/create"><Button><Plus size={16} /> New world</Button></Link>
       </div>
-      <section aria-label="Illustrated worlds" className="my-6 grid gap-4 lg:grid-cols-2">
-        <Link to="/" className="lg-postcard" style={{backgroundImage:"linear-gradient(transparent 15%, #041b24ed),url('/lowglass/lowglass.webp')"}}>
-          <strong>Lowglass</strong>Minimax · Keep the beacon lit
-        </Link>
-        <Link to="/counter" className="lg-postcard"><strong>Midnight Counter</strong>CPU scheduling · Serve the night train</Link>
-      </section>
+      <nav aria-label="Simulations" className="my-5 flex flex-wrap gap-4 text-sm text-forest">
+        <Link className="underline" to="/lowglass">Lowglass · Minimax</Link>
+        <Link className="underline" to="/counter">Midnight Counter · CPU scheduling</Link>
+      </nav>
       {worlds.length > 0 && <details>
         <summary className="mb-3 cursor-pointer text-sm font-semibold text-forest">Profile and progress</summary>
         <StatsHero stats={stats} name={name} onName={save} />

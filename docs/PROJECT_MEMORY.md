@@ -1,12 +1,18 @@
 # Wonderfield project memory
 
-Read this before a new pass. Update it with evidence at each handoff. Latest direction from Jonathan on December 25, 2026 takes precedence over earlier planning prompts.
+Read this before a new pass. Update it with evidence at each handoff. Latest direction from Jonathan on December 26, 2026 takes precedence over earlier planning prompts.
 
 ## Continuation
 
 Work in C:\workspace\Wonderfield-v2 on feat/wonderfield-v2. The original C:\dev\Wonderfield checkout on chore/expo-layout has a read-only Git directory in this session. This independent local Git copy starts from 89829e5 and carries the unpublished layout, Expo, web and backend work. Its origin is a local bundle. Only the requested V2 branch push is approved. Do not merge, deploy, submit or alter other shared data. Provide review evidence at major milestones. Preserve both deployment roots and the reviewed Expo catalog. Read AGENTS.md, README, CONTRIBUTING and docs/ROADMAP before edits.
 
-## Decisions that survive a reset
+## December 26 correction · authoritative for V2
+
+Jonathan wants the original Vite learning app, a simple consistent background and a scrollable 2D map. Depth and custom scenery belong inside individual modules. Home opens a topic graph. Keep React Flow navigation, My worlds, editable samples, Infinity and progress. Lowglass and Midnight Counter are optional. No need to start over. All 53 tracked Expo files already match the layout checkout byte for byte. Keep Expo separate.
+
+The previous preview made Lowglass the landing page. The original Create used a local generator. V2 now supports optional local OpenAI through FastAPI, a bundled reviewed catalog and separately labeled samples. AI tests use mocked traffic. Never imply that a hosted preview has paid generation, that Infinity chat uses a model or that template expansion is AI. See README for setup. Verification includes 28 web tests, 26 backend tests and production Chromium desktop and mobile captures. Next prioritize a funded end-to-end test and first-time user feedback before additional scenery.
+
+## Earlier decisions and history
 
 - Pass 0 found a Vite/React web demo with local sample creation, React Flow, activities, rewards and browser saves. FastAPI serves reviewed Expo fixtures. It has no live provider. The quick minimax path connects root, lab and final. The lab has [8,2,4,6], distinct from the overview. Keep existing saves and IDs intact.
 - Pass 0.5 selected an illustrated wilderness with a miniature centerpiece, atlas navigation and mechanical cutaways. Source concepts include Lowglass, Infinity, the Lens, Floating Island Scenery Kit and Midnight Counter in Jonathan's saved files. Use real interactive controls over art. Keep the first screen playable without an account or model.

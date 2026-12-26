@@ -1,5 +1,5 @@
-import { useLocation } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { useCreateWorld } from '../hooks/useCreateWorld';
@@ -7,7 +7,10 @@ import { CATEGORIES, FEATURED, type TopicCard } from '../data/discover';
 import Button from '../common/Button';
 import DiscoveryCard from '../dashboard/DiscoveryCard';
 import TopicIcon from '../common/TopicIcon';
-import GeneratingOverlay from '../world/GeneratingOverlay';
+import { useWorlds } from '../hooks/useWorlds';
+import { reviewed } from '../services/reviewed';
+import { providerAvailable, requestExpeditionResult, type ExpeditionPath, type ExpeditionResult } from '../services/expedition';
+import { makeWorld, sourceLabel } from '../lowglass/studyWorld';
 
 const PLACEHOLDERS = ['Teach me Python from zero…', 'Explore the human brain…', 'Help me understand black holes…', 'Learn music theory…'];
 
@@ -27,25 +30,76 @@ export default function CreateWorldPage() {
 
   useEffect(() => { const t = setInterval(() => setPh((p) => (p + 1) % PLACEHOLDERS.length), 2800); return () => clearInterval(t); }, []);
 
-  const submit = () => {
-    if (prompt.trim().length < 3) return setError('Tell us what you’d like to learn — a few words is enough.');
+  const navigate = useNavigate();
+  const { addWorld } = useWorlds();
+  const [live, setLive] = useState(false);
+  const [mode, setMode] = useState<'ai'|'catalog'|'sample'>();
+  const [path, setPath] = useState<ExpeditionPath>('full');
+  const [busy, setBusy] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const [preview, setPreview] = useState<ExpeditionResult>();
+  const source = mode ?? (live ? 'ai' : prompt.trim() && !reviewed(prompt,path) ? 'sample' : 'catalog');
+  useEffect(() => {
+    const health = new AbortController();
+    const timer = setTimeout(()=>health.abort(), 4000);
+    void providerAvailable(health.signal).then(ok=>{ if (!health.signal.aborted) setLive(ok); });
+    return ()=>{ clearTimeout(timer); health.abort(); request.current?.abort(); };
+  }, []);
+  const submit = async () => {
+    const question = prompt.trim();
+    if (busy || loading || request.current || preview) return;
+    if (question.length < 2) return setError('Enter a topic or a question.');
     setError('');
-    create(prompt.trim());
+    if (source === 'sample') return create(question);
+    if (source === 'catalog') {
+      const match = reviewed(question,path);
+      if (match) { setMode('catalog'); setPreview(match); }
+      else setError('Choose Python or Minimax, or switch to Editable sample for other topics.');
+      return;
+    }
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    try {
+      const result = await requestExpeditionResult(question,path,controller.signal);
+      if (!controller.signal.aborted) setPreview(result);
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Try again.');
+    } finally {
+      request.current = null;
+      setBusy(false);
+    }
   };
-  const pick = (t: TopicCard) => { setPrompt(t.prompt); setError(''); window.scrollTo?.({ top: 0 }); };
+  const open = () => {
+    if (!preview) return;
+    const world = makeWorld(preview,prompt.trim());
+    addWorld(world);
+    navigate('/world/'+world.id);
+  };
+  const pick = (t: TopicCard) => { if (busy) return; setPreview(undefined); setPrompt(t.prompt); if (mode!=='ai') setMode(undefined); setError(''); window.scrollTo?.({ top: 0 }); };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 md:px-10 md:py-12">
-      {loading && <GeneratingOverlay />}
+    <div className="mx-auto max-w-5xl px-4 pt-8 pb-32 md:px-10 md:py-12">
+
       {creationError && <p role="alert" className="my-3 text-coral-deep">{creationError}</p>}
       <section className="grain relative overflow-hidden rounded-[36px] bg-forest p-6 text-ivory md:p-10">
         <span className="animate-floaty absolute right-10 top-8 h-4 w-4 rounded-full bg-lime" /><span className="animate-floaty absolute bottom-16 right-1/3 h-3 w-3 rounded-full bg-coral [animation-delay:1.5s]" />
         <h1 className="relative text-4xl font-bold leading-tight md:text-6xl">What do you want to <span className="italic text-lime">learn</span>?</h1>
-        <p className="relative mt-3 max-w-xl text-lg text-sage">Choose a topic, then open a module to start exploring. This demo uses local sample content.</p>
+        <p className="relative mt-3 max-w-xl text-lg text-sage">{source==='ai' ? 'Your question goes to OpenAI when you generate a map.' : source==='catalog' ? 'Explore a reviewed Python or Minimax map.' : 'Open a local template or an editable outline for any topic.'}</p>
+        <div className="relative mt-4 flex flex-wrap gap-3 text-forest">
+          <select aria-label="Map source" className="rounded-xl bg-ivory p-2" disabled={busy || !!preview || loading} value={source} onChange={e=>{setMode(e.target.value as typeof source);setError('')}}>
+            {live && <option value="ai">Live AI</option>}
+            <option value="catalog">Reviewed lessons</option><option value="sample">Editable sample</option>
+          </select>
+          {source!=='sample' && <select aria-label="Path length" className="rounded-xl bg-ivory p-2" disabled={busy || !!preview} value={path} onChange={e=>setPath(e.target.value as ExpeditionPath)}>
+            <option value="full">Full map</option><option value="quick">Quick path</option>
+          </select>}
+        </div>
+        <p className="relative mt-2 text-sm text-sage">{!live && 'Live AI is offline.'}</p>
 
         <div className="relative mt-7 rounded-[28px] bg-ivory p-3 text-charcoal shadow-lift focus-within:ring-4 focus-within:ring-lime/60">
           <div className="relative">
-            <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} aria-label="Learning prompt"
+            <textarea maxLength={600} disabled={busy || !!preview || loading} value={prompt} onChange={(e) => {setPrompt(e.target.value);setError('');}} rows={3} aria-label="Learning prompt"
               onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && submit()}
               className="w-full resize-none rounded-2xl bg-transparent p-4 text-xl outline-none" />
             {!prompt && (
@@ -55,8 +109,15 @@ export default function CreateWorldPage() {
             )}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 px-2 pb-1">
-            <span className="text-sm text-ink-500">{error ? <span className="font-medium text-coral-deep">{error}</span> : 'Press Ctrl/⌘ + Enter to generate'}</span>
-            <motion.div whileHover={{ scale: 1.03 }}><Button variant="coral" size="lg" onClick={submit}><Sparkles size={18} /> Generate world</Button></motion.div>
+            {error && <span role="alert" className="font-medium text-coral-deep">{error}</span>}
+            {preview ? <div className="w-full p-2">
+              <p>{sourceLabel(preview.origin)}</p>
+              <h2 className="text-2xl font-bold">{preview.expedition.title}</h2>
+              <ol className="my-4 list-decimal pl-5">{preview.expedition.modules.map(m=><li key={m.key}>{m.title}</li>)}</ol>
+              <Button onClick={open}>Open map</Button>
+              <button className="ml-4" onClick={()=>setPreview(undefined)}>Edit question</button>
+            </div> : busy ? <><span role="status">Building your map…</span><button onClick={()=>request.current?.abort()}>Cancel</button></> :
+            <Button variant="coral" size="lg" disabled={loading} onClick={submit}><Sparkles size={18} /> {source==='ai'?'Generate with AI':source==='sample'?'Open sample':'Preview map'}</Button>}
           </div>
         </div>
       </section>
@@ -82,7 +143,6 @@ export default function CreateWorldPage() {
           ))}
         </motion.div>
       </AnimatePresence>
-      <p className="mt-10 text-sm text-ink-500">Worlds are generated locally in your browser by a built-in mock. Five topics have hand-written curricula (Python, AI, the brain, space, the Internet); anything else gets a general outline you can edit.</p>
     </div>
   );
 }

@@ -154,7 +154,16 @@ export function parseExpedition(value: unknown): Expedition {
 export type ExpeditionOrigin = 'reviewed' | 'provider' | 'unknown'
 export type ExpeditionResult = { expedition: Expedition; origin: ExpeditionOrigin }
 
-const timeoutMs = 12_000
+const timeoutMs = 45_000
+
+export async function providerAvailable(signal: AbortSignal) {
+  try {
+    const url = apiEndpoint()
+    url.pathname = url.pathname.slice(0, -'/api/v1/worlds/generate'.length) + '/health'
+    const response = await fetch(url, { signal, redirect: 'error', cache: 'no-store' })
+    return response.ok && (await response.json()).mode === 'provider'
+  } catch { return false }
+}
 
 function apiEndpoint(): URL {
   const base = import.meta.env?.VITE_API_URL?.trim() || (import.meta.env?.DEV ? 'http://localhost:8000' : '')

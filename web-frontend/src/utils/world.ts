@@ -2,7 +2,8 @@ import type { LearningModule, Status, World } from '../types';
 
 export const prereqsOf = (w: World, m: LearningModule) =>
   w.edges
-    .filter((e) => e.target === m.id)
+    // Unlabelled edges in existing worlds were always prerequisites.
+    .filter((e) => e.target === m.id && (!e.relationship || e.relationship === 'prerequisite'))
     .map((e) => w.modules.find((x) => x.id === e.source))
     .filter((x): x is LearningModule => !!x);
 

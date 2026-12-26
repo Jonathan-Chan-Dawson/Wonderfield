@@ -4,9 +4,14 @@
 
 Use the feat/wonderfield-v2 branch. From web-frontend run npm ci, then npm run dev with Node 24. Open the URL Vite prints. The first screen and both games work without the Python server or an API key. Use a fresh browser profile for a first visit. Keep your regular browser data intact.
 
-For the study catalog, follow the Python environment setup in the README and run python -m uvicorn backend.main:app from the repository root. Development defaults to http://localhost:8000. Set VITE_API_URL to the API origin before a production build and WEB_ORIGIN to the permitted frontend origin on the server. Both variables are public locations. Never put credentials in Vite variables. The deployment roots remain web-frontend and the repository root.
+The catalog ships in Vite. For optional live generation follow the README. On Home choose Minimax, pan the map, open Choose a branch, and enter Lowglass. Close the activity and return to the map. Try Create with Python and choose Quick path. Reviewed lessons and editable samples are local.
 
-## A two-minute demonstration
+![Home](preview/map-home.webp)
+![Study map](preview/map-python.webp)
+![Phone](preview/map-phone.webp)
+![Lesson](preview/map-lesson.webp)
+
+## Earlier Lowglass demonstration · open Lowglass first
 
 | Time | What to do | What to say |
 | --- | --- | --- |

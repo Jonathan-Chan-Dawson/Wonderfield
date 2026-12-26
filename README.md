@@ -1,8 +1,20 @@
 # Wonderfield
 
-Start at **Keeper’s Gate**. Pick a gate, see which score survives and switch to the Lens. My worlds opens the library and Midnight Counter. [V2 walkthrough and screenshots](docs/V2-DEMO.md) · [Project memory](docs/PROJECT_MEMORY.md) · [Roadmap](docs/ROADMAP.md)
+Start with a question or open a topic on the scrolling 2D map. Drag or scroll to pan, pinch or use the controls to zoom. Choose a lesson, flashcards, quiz or simulation. [V2 walkthrough and screenshots](docs/V2-DEMO.md) · [Project memory](docs/PROJECT_MEMORY.md) · [Roadmap](docs/ROADMAP.md)
 
-The illustrated games work without a server. Explore → Explore requests a study path from FastAPI. The default API uses reviewed fixtures. The older map creator uses local samples. Browser storage is per origin. The published links below may show the previous release.
+The Vite app includes reviewed Python and Minimax paths, editable samples and two optional illustrated games. These work offline after loading. Saves are local to the browser origin.
+
+## Optional local AI generation
+
+From the repository root in the activated Python environment, run `python -m pip install -r backend/requirements.txt`. Copy backend/.env.example to backend/.env if missing. Set WONDERFIELD_PROVIDER=openai and OPENAI_API_KEY to a funded key. OPENAI_MODEL is optional. Never put a key in frontend code or in VITE_ variables.
+
+```sh
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --env-file backend/.env
+```
+
+Run Vite on port 5173. It checks http://localhost:8000/health on Create. Set VITE_API_URL=http://127.0.0.1:8000 in web-frontend/.env.local if needed. Reload Create after starting the backend. Generate with AI sends the prompt and may cost money even if you cancel. Preview before saving. Infinity hints and classic edits remain local.
+
+Use one local process without a public proxy. Limits are one concurrent request, three attempts per minute and twenty per process, reset on restart. Hosted live access still needs authentication and shared spending controls.
 
 [Open Wonderfield](https://wonderfield-web.vercel.app) · [Next phases](docs/ROADMAP.md) · [Team workflow](CONTRIBUTING.md)
 

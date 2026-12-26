@@ -41,7 +41,7 @@ export function RewardsProvider({ children }: { children: ReactNode }) {
     if (fresh.length) {
       try { localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...seen, ...ids])])); } catch { return; }
       // Keep the first accepted study activity usable while recording badges in Progress.
-      if (worlds.some(w => w.expedition && pathname === '/world/' + w.id)) return;
+      if (worlds.some(w => pathname === '/world/' + w.id)) return;
       setQueue((q) => [...q, ...fresh.map((badge) => ({ title: `Badge unlocked: ${badge.title}`, subtitle: badge.description, badge }))]);
     }
   }, [worlds, pathname]);

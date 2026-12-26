@@ -20,7 +20,7 @@ export interface LearningModule {
   position: Point;
 }
 
-export interface WorldEdge { id: string; source: string; target: string }
+export interface WorldEdge { id: string; source: string; target: string; relationship?: 'prerequisite' | 'related' | 'practice' }
 
 export interface HistoryEntry {
   id: string;

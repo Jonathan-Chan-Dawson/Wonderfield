@@ -1,6 +1,19 @@
+.lg-study-map > .lg-sheet {
+  --paper: #f8f5ea;
+  border-color: #e9e2d2;
+}
+
+.lg-study-map > .lg-sheet header button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+.lg-study-map > .lg-sheet header button:hover { background: #173d3214 }
+
 .lg-study {
-  --study-ink: #103b3a;
-  --study-border: #c9b77f;
+  --study-ink: #173d32;
+  --study-border: #d9cdb0;
   --study-brass: #79571c;
   --study-highlight: #f3e8c5;
   display: grid;
@@ -11,11 +24,9 @@
   overflow-wrap: anywhere;
 }
 
-.lg-study :where(h3, h4) { font-family: Fraunces, Georgia, serif; font-weight: 650 }
-.lg-study h3 { font-size: 1.4rem; line-height: 1.15 }
-.lg-study h4 { font-size: 1.05rem }
+.lg-study h3 { font: 650 1.05rem Fraunces, Georgia, serif }
 .lg-study :where(p, legend) { white-space: pre-wrap }
-.lg-study-activity, .lg-study-lesson, .lg-study-quiz { display: grid; gap: 8px; min-width: 0 }
+.lg-study-lesson, .lg-study-quiz { display: grid; gap: 8px; min-width: 0 }
 .lg-study-lesson + .lg-study-lesson { margin-top: 5px }
 
 .lg-study button {
@@ -31,7 +42,6 @@
 }
 
 .lg-study button:not(:disabled):hover,
-.lg-study button[aria-current],
 .lg-study button[aria-pressed="true"] {
   border-color: var(--study-brass);
   background: var(--study-highlight);
@@ -42,18 +52,8 @@
 .lg-study button:disabled { opacity: .65; cursor: default }
 .lg-study :focus-visible { outline: 2px solid var(--study-brass); outline-offset: 3px }
 
-.lg-study-route {
-  padding: 0 9px;
-  border: 1px solid var(--study-border);
-  border-radius: 8px;
-  background: #fffdf3;
-}
-
-.lg-study-route summary { min-height: 44px; padding: 9px 0; cursor: pointer }
-.lg-study-route summary span { margin-inline-start: 5px; font-size: .82rem }
-.lg-study-route ol { display: grid; gap: 5px; padding-bottom: 8px; list-style: none }
-.lg-study-route button { display: grid; width: 100% }
-.lg-study-route button span, .lg-study-count { color: #4d6056; font-size: .84rem }
+.lg-study-count { color: #4d6056; font-size: .84rem }
+.lg-study-link { width: fit-content; text-decoration: underline; text-underline-offset: 4px }
 
 .lg-study-actions { display: flex; gap: 8px; flex-wrap: wrap }
 .lg-study-quiz { border: 0; padding: 0 }

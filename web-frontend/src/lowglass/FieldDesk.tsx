@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { requestExpeditionResult, type ExpeditionResult, ExpeditionError, type ExpeditionPath } from '../services/expedition';
+import { reviewed } from '../services/reviewed';
+import { type ExpeditionResult, type ExpeditionPath } from '../services/expedition';
 import { useWorlds } from '../hooks/useWorlds';
 import { evaluate, type Survey } from './model';
 import { makeWorld, sourceLabel } from './studyWorld';
@@ -22,31 +23,20 @@ export default function FieldDesk({survey,onPreview,onAtlas}:{survey:Survey;onAt
   const [path, depth] = useState<ExpeditionPath>('quick');
   const [answer, setAnswer] = useState('');
   const [result, preview] = useState<ExpeditionResult>();
-  const [busy, wait] = useState(false);
-  const request = useRef<AbortController>();
   const accepted = useRef(false);
   const navigate = useNavigate();
   const { addWorld } = useWorlds();
-  useEffect(() => () => request.current?.abort(), []);
   function change(next:string) { edit(next); preview(undefined); setAnswer(''); }
-  async function send() {
-    if (request.current || !question.trim()) return;
+  function send() {
+    if (!question.trim()) return;
     if (intent === 'Ask') { setAnswer(explain(question,survey)); return; }
-    const controller = request.current = new AbortController();
-    wait(true); setAnswer('');
-    try {
-      const proposal = await requestExpeditionResult(question,path,controller.signal);
-      if (!controller.signal.aborted) preview(proposal);
-    } catch (e) {
-      if (!controller.signal.aborted) setAnswer(e instanceof ExpeditionError ? e.message : 'Unable to reach the catalog.');
-    } finally {
-      request.current = undefined;
-      if (!controller.signal.aborted) wait(false);
-    }
+    const proposal = reviewed(question,path);
+    setAnswer(proposal ? '' : 'Choose Python or Minimax, or use Create for other topics.');
+    preview(proposal);
   }
   return <div className="lg-form">
     <div className="lg-tabs">{['Discover','Ask','Explore'].map(t =>
-      <button key={t} disabled={busy} aria-pressed={intent===t} onClick={() => { mode(t); change(t==='Explore' ? 'Minimax in Python' : ''); }}>{t}</button>)}</div>
+      <button key={t} aria-pressed={intent===t} onClick={() => { mode(t); change(t==='Explore' ? 'Minimax in Python' : ''); }}>{t}</button>)}</div>
     {intent === 'Discover' ? <>
       <small>Reviewed experiments</small>
       <Link className="lg-postcard" to="/counter"><strong>Midnight Counter</strong>Can one coffee machine keep three travelers happy?</Link>
@@ -56,13 +46,13 @@ export default function FieldDesk({survey,onPreview,onAtlas}:{survey:Survey;onAt
       <Link className="lg-link" to="/create">Make a local sample map</Link>
     </> : <form className="lg-form" onSubmit={e => { e.preventDefault(); void send(); }}>
       <label>{intent==='Ask' ? 'Ask about these gates' : 'Study a topic'}
-        <textarea maxLength={600} rows={2} value={question} required disabled={busy} onChange={e=>change(e.target.value)} />
+        <textarea maxLength={600} rows={2} value={question} required onChange={e=>change(e.target.value)} />
       </label>
       {intent==='Ask' ? <p>Local guide · Lowglass · West {survey.scores[0]}/{survey.scores[1]} · East 4/6</p> :
-        <label>Catalog path · Python or Minimax<select disabled={busy} value={path} onChange={e=>{ depth(e.target.value as ExpeditionPath); change(question); }}>
+        <label>Catalog path · Python or Minimax<select value={path} onChange={e=>{ depth(e.target.value as ExpeditionPath); change(question); }}>
           <option value="quick">Quick</option><option value="full">Full</option>
         </select></label>}
-      {!result && <button className="lg-solid" disabled={busy || !question.trim()}>{busy ? 'Requesting path…' : intent==='Ask' ? 'Explain' : 'Preview path'}</button>}
+      {!result && <button className="lg-solid" disabled={!question.trim()}>{intent==='Ask' ? 'Explain' : 'Preview reviewed path'}</button>}
       {answer && <p role="status">{answer}</p>}
       {answer && intent==='Explore' && <button type="button" className="lg-link" onClick={onPreview}>Try the local tide laboratory</button>}
       {result && <>

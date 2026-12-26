@@ -1,36 +1,101 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft, List, Map as MapIcon, Play } from 'lucide-react';
+import Button from '../common/Button';
+import ProgressBar from '../common/ProgressBar';
 import { useWorlds } from '../hooks/useWorlds';
-import type { World } from '../types';
+import KnowledgeMap from '../map/KnowledgeMap';
 import { parseExpedition } from '../services/expedition';
-import { uid } from '../utils/format';
-import { sourceLabel } from './studyWorld';
+import { patchModule } from '../services/worldOps';
+import type { World } from '../types';
+import { nextModule, prereqsOf, progressOf, statusOf } from '../utils/world';
+import ModuleListView from '../world/ModuleListView';
+import Sheet from './Sheet';
 import Study from './Study';
+import { completeStudyModule, restoreStudyMap, sourceLabel } from './studyWorld';
+import './lowglass.css';
 
-export default function StudyPage({world}:{world:World}) {
+export default function StudyPage({ world }: { world: World }) {
   const { updateWorld } = useWorlds();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [view, setView] = useState<'map' | 'list'>('map');
+  const { id } = world;
+  const expedition = useMemo(() => {
+    try {
+      return parseExpedition(world.expedition?.expedition);
+    } catch {
+      return null;
+    }
+  }, [world.expedition]);
+  const mapped = useMemo(() => expedition && restoreStudyMap(world, expedition), [world, expedition]);
+
   useEffect(() => {
-    const openedAt = new Date().toISOString();
-    updateWorld(world.id, previous => ({ ...previous, lastOpenedAt:openedAt }));
-  }, [world.id, updateWorld]);
-  let payload;
-  try { payload = parseExpedition(world.expedition?.expedition); }
-  catch { return <p className="p-8">This path could not be verified. <Link to="/library">Back to my worlds</Link></p>; }
-  function finish(key:string) {
-    updateWorld(world.id, old => {
-      const m = old.modules.find(m=>m.id===key);
-      if (!m || m.completed) return old;
-      const at = new Date().toISOString();
-      return {...old, lastOpenedAt:at, modules:old.modules.map(x=>x===m ? {...m, completed:true}:x),
-        history:[{id:uid('event'), moduleId:key, moduleTitle:m.title, type:'completed', detail:'Study path', xp:30, at},...old.history]};
-    });
-  }
-  return <main className="lg-world lg-study-page">
-    <section>
-      <Link className="lg-link" to="/library">← My worlds</Link>
-      <small>{sourceLabel(world.expedition!.origin)}</small>
-      <h1>{world.title}</h1>
-      <Study expedition={payload} done={world.modules.filter(m=>m.completed).map(m=>m.id)} onDone={finish} />
-    </section>
-  </main>;
+    if (!expedition) return;
+    const lastOpenedAt = new Date().toISOString();
+    updateWorld(id, previous => ({ ...restoreStudyMap(previous, expedition), lastOpenedAt }));
+  }, [id, expedition, updateWorld]);
+
+  if (!mapped || !expedition) return <p className="p-8">This path could not be verified. <Link to="/" className="underline">Back to home</Link></p>;
+
+  const active = expedition.modules.find(module => module.key === selectedId);
+  const selected = mapped.modules.find(module => module.id === selectedId);
+  const missing = selected && statusOf(mapped, selected) === 'locked'
+    ? prereqsOf(mapped, selected).filter(module => statusOf(mapped, module) !== 'completed')
+    : [];
+  const next = nextModule(mapped);
+  const { done, total, pct } = progressOf(mapped);
+
+  return (
+    <main className="lg-study-map flex h-full flex-col bg-forest">
+      <header className="z-30 flex flex-wrap items-center gap-x-3 gap-y-2 bg-ivory px-3 py-2.5 shadow-card md:px-4 md:py-3">
+        <Link to="/" aria-label="Back to home" className="inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-sm font-semibold hover:bg-forest/10"><ArrowLeft size={16} /> <span className="hidden sm:inline">Home</span></Link>
+        <div className="min-w-0 flex-1 basis-32">
+          <h1 className="truncate text-lg font-bold leading-tight">{world.title}</h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <ProgressBar pct={pct} className="w-24 sm:w-44" />
+            <span className="text-xs text-ink-500">{done}/{total} · {pct}%</span>
+            <span className="text-xs text-ink-500">{sourceLabel(world.expedition?.origin ?? 'unknown')}</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 md:gap-2">
+          <div role="group" aria-label="View" className="flex rounded-2xl bg-ivory-deep p-1">
+            {([['map', MapIcon, 'Map'], ['list', List, 'Modules']] as const).map(([value, Icon, label]) => (
+              <button type="button" key={value} aria-pressed={view === value} onClick={() => setView(value)}
+                className={'flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold ' + (view === value ? 'bg-forest text-lime' : '')}>
+                <Icon size={14} />{label}
+              </button>
+            ))}
+          </div>
+          <Button size="sm" variant="lime" aria-haspopup="dialog" disabled={!next} onClick={() => next && setSelectedId(next.id)}>
+            <Play size={14} />
+            <span className="hidden sm:inline">{next ? 'Continue learning' : done === total ? 'All complete' : 'No open modules'}</span>
+            <span className="sm:hidden">{done === total ? 'Done' : 'Next'}</span>
+          </Button>
+        </div>
+      </header>
+
+      <div className="relative min-h-0 flex-1">
+        <div className={'h-full' + (view === 'list' ? ' invisible' : '')} aria-hidden={view === 'list'}>
+          <KnowledgeMap world={mapped} selectedId={selectedId} focusId={null} onSelect={setSelectedId}
+            onMove={(moduleId, position) => updateWorld(id, previous => patchModule(previous, moduleId, { position }))} />
+        </div>
+        {view === 'list' && (
+          <div className="absolute inset-0">
+            <ModuleListView world={mapped} onSelect={setSelectedId} />
+          </div>
+        )}
+      </div>
+
+      {active && selected && (
+        <Sheet key={selectedId} title={active.title} close={() => setSelectedId(null)}>
+          {missing.length > 0 ? (
+            <p className="lg-study">Complete {missing.map(module => module.title).join(', ')} first to unlock this activity.</p>
+          ) : (
+            <Study module={active} worldId={id} done={selected.completed}
+              onDone={() => updateWorld(id, previous => completeStudyModule(previous, active.key))} />
+          )}
+        </Sheet>
+      )}
+    </main>
+  );
 }

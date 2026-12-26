@@ -130,6 +130,8 @@ def structured_provider(complete: Completion) -> Provider:
         instructions = (
             f"Design a beginner world with {count} connected modules. "
             "Start with a worked overview and end with an explained quiz. "
+            "Use one or two concise sections per overview, two to four cards per deck, "
+            "and two to four questions per quiz. Keep edges concise and connect the route. "
             "Make all modules reachable from the overview. Use unique lowercase keys. "
             "Reference only those keys in edges. Use zero-based quiz answers. "
             "Reserve minimax for two-move game-tree lessons. In a minimax module each "
