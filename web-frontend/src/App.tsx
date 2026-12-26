@@ -1,31 +1,42 @@
+import { lazy, Suspense } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { WorldsProvider } from './hooks/useWorlds';
+import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { WorldsProvider, useWorlds } from './hooks/useWorlds';
 import { RewardsProvider } from './hooks/useRewards';
-import AppShell from './AppShell';
-import DashboardPage from './pages/DashboardPage';
-import CreateWorldPage from './pages/CreateWorldPage';
-import ActivityPage from './pages/ActivityPage';
-import WorldPage from './pages/WorldPage';
+import Lowglass from './lowglass/Lowglass';
+
+const AppShell = lazy(() => import('./AppShell'));
+const Dashboard = lazy(() => import('./pages/DashboardPage'));
+const Create = lazy(() => import('./pages/CreateWorldPage'));
+const Activity = lazy(() => import('./pages/ActivityPage'));
+const MapPage = lazy(() => import('./pages/WorldPage'));
+const StudyPage = lazy(() => import('./lowglass/StudyPage'));
+const Counter = lazy(() => import('./counter/Counter'));
+
+function WorldRoute() {
+  const { id } = useParams();
+  const world = useWorlds().getWorld(id);
+  return world?.expedition ? <StudyPage key={id} world={world} /> : <MapPage />;
+}
 
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-    <WorldsProvider>
-      <RewardsProvider>
-      <HashRouter>
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/create" element={<CreateWorldPage />} />
-            <Route path="/activity" element={<ActivityPage />} />
-          </Route>
-          <Route path="/world/:id" element={<WorldPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </HashRouter>
-      </RewardsProvider>
-    </WorldsProvider>
+      <WorldsProvider><HashRouter><RewardsProvider>
+        <Suspense fallback={<p role="status" className="p-6">Opening Wonderfield…</p>}>
+          <Routes>
+            <Route path="/" element={<Lowglass />} />
+            <Route path="/counter" element={<Counter />} />
+            <Route element={<AppShell />}>
+              <Route path="/library" element={<Dashboard />} />
+              <Route path="/create" element={<Create />} />
+              <Route path="/activity" element={<Activity />} />
+            </Route>
+            <Route path="/world/:id" element={<WorldRoute />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </RewardsProvider></HashRouter></WorldsProvider>
     </MotionConfig>
   );
 }

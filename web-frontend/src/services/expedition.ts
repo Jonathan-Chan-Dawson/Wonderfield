@@ -1,0 +1,221 @@
+/// <reference types="vite/client" />
+
+export type ExpeditionPath = 'quick' | 'full'
+
+type Section = { heading: string; body: string; example: string }
+type Card = { front: string; back: string; explanation?: string }
+type Question = { prompt: string; options: string[]; answer: number; explanation: string }
+type Node = { key: string; title: string }
+
+export type ExpeditionModule = Node & (
+  | { type: 'overview'; config: { introduction: string; sections: Section[] } }
+  | { type: 'flashcards'; config: { cards: Card[] } }
+  | { type: 'quiz'; config: { questions: Question[] } }
+  | { type: 'minimax'; config: { scores: [number, number, number, number] } }
+)
+
+type Relationship = 'related' | 'practice' | 'prerequisite'
+type Connection = { source: string; target: string; relationship: Relationship }
+
+export type Expedition = {
+  title: string
+  description: string
+  objective: string
+  difficulty: 'beginner'
+  modules: ExpeditionModule[]
+  connections: Connection[]
+}
+
+type ErrorCode = 'unconfigured' | 'input' | 'unsupported' | 'timeout' | 'unavailable' | 'invalid'
+const messages: Record<ErrorCode, string> = {
+  unconfigured: 'The expedition service is unavailable here.',
+  input: 'Enter a question between 1 and 600 characters.',
+  unsupported: 'The reviewed expedition catalog covers Python and minimax.',
+  timeout: 'The expedition request took too long.',
+  unavailable: 'The expedition service is temporarily unavailable.',
+  invalid: 'The expedition could not be verified.',
+}
+
+export class ExpeditionError extends Error {
+  readonly code: ErrorCode
+
+  constructor(code: ErrorCode) {
+    super(messages[code])
+    this.name = 'ExpeditionError'
+    this.code = code
+  }
+}
+
+function invalid(): never {
+  throw new ExpeditionError('invalid')
+}
+
+function fields(value: unknown, keys: readonly string[]): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) invalid()
+  if (Object.keys(value).some(key => !keys.includes(key))) invalid()
+  return value as Record<string, unknown>
+}
+
+function text(value: unknown, max = 600): string {
+  if (typeof value !== 'string') invalid()
+  const trimmed = value.trim()
+  if (!trimmed || [...trimmed].length > max) invalid()
+  return trimmed
+}
+
+function key(value: unknown): string {
+  if (typeof value !== 'string' || !/^[a-z][a-z0-9-]{0,39}$/.test(value) || value.trim() !== value) invalid()
+  return value
+}
+
+function list<T>(value: unknown, min: number, max: number, parse: (item: unknown) => T): T[] {
+  if (!Array.isArray(value) || value.length < min || value.length > max) invalid()
+  return Array.from(value, parse)
+}
+
+function integer(value: unknown, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) invalid()
+  return value
+}
+
+function section(value: unknown): Section {
+  const item = fields(value, ['heading', 'body', 'example'])
+  return { heading: text(item.heading), body: text(item.body), example: text(item.example) }
+}
+
+function card(value: unknown): Card {
+  const item = fields(value, ['front', 'back', 'explanation'])
+  return {
+    front: text(item.front),
+    back: text(item.back),
+    ...(item.explanation == null ? {} : { explanation: text(item.explanation) }),
+  }
+}
+
+function question(value: unknown): Question {
+  const item = fields(value, ['prompt', 'options', 'answer', 'explanation'])
+  const options = list(item.options, 2, 6, option => text(option))
+  if (new Set(options).size !== options.length) invalid()
+  return {
+    prompt: text(item.prompt),
+    options,
+    answer: integer(item.answer, 0, options.length - 1),
+    explanation: text(item.explanation),
+  }
+}
+
+function module(value: unknown): ExpeditionModule {
+  const item = fields(value, ['key', 'title', 'type', 'config'])
+  const node = { key: key(item.key), title: text(item.title, 80) }
+  switch (item.type) {
+    case 'overview': {
+      const config = fields(item.config, ['introduction', 'sections'])
+      return { ...node, type: item.type, config: { introduction: text(config.introduction), sections: list(config.sections, 1, 12, section) } }
+    }
+    case 'flashcards': {
+      const config = fields(item.config, ['cards'])
+      return { ...node, type: item.type, config: { cards: list(config.cards, 1, 30, card) } }
+    }
+    case 'quiz': {
+      const config = fields(item.config, ['questions'])
+      return { ...node, type: item.type, config: { questions: list(config.questions, 1, 20, question) } }
+    }
+    case 'minimax': {
+      const config = fields(item.config, ['scores'])
+      const [first, second, third, fourth] = list(config.scores, 4, 4, score => integer(score, -9, 9))
+      return { ...node, type: item.type, config: { scores: [first, second, third, fourth] } }
+    }
+    default:
+      return invalid()
+  }
+}
+
+function connection(value: unknown): Connection {
+  const item = fields(value, ['source', 'target', 'relationship'])
+  if (item.relationship !== 'related' && item.relationship !== 'practice' && item.relationship !== 'prerequisite') invalid()
+  return { source: key(item.source), target: key(item.target), relationship: item.relationship }
+}
+
+/** Convert untrusted v1 response data into renderer inputs. Wire identities survive validation. */
+export function parseExpedition(value: unknown): Expedition {
+  const world = fields(value, ['title', 'description', 'objective', 'difficulty', 'modules', 'connections'])
+  if (world.difficulty !== 'beginner') invalid()
+  const modules = list(world.modules, 1, 20, module)
+  const connections = list(world.connections, 0, 60, connection)
+  const moduleKeys = new Set(modules.map(item => item.key))
+  if (moduleKeys.size !== modules.length) invalid()
+  if (connections.some(edge => edge.source === edge.target || !moduleKeys.has(edge.source) || !moduleKeys.has(edge.target))) invalid()
+  return {
+    title: text(world.title, 80), description: text(world.description), objective: text(world.objective),
+    difficulty: world.difficulty, modules, connections,
+  }
+}
+
+export type ExpeditionOrigin = 'reviewed' | 'provider' | 'unknown'
+export type ExpeditionResult = { expedition: Expedition; origin: ExpeditionOrigin }
+
+const timeoutMs = 12_000
+
+function apiEndpoint(): URL {
+  const base = import.meta.env?.VITE_API_URL?.trim() || (import.meta.env?.DEV ? 'http://localhost:8000' : '')
+  try {
+    const url = new URL(base)
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+      throw new ExpeditionError('unconfigured')
+    }
+    url.pathname = url.pathname.replace(/\/+$/, '') + '/api/v1/worlds/generate'
+    return url
+  } catch {
+    throw new ExpeditionError('unconfigured')
+  }
+}
+
+export async function requestExpeditionResult(
+  prompt: string,
+  path: ExpeditionPath,
+  signal?: AbortSignal,
+): Promise<ExpeditionResult> {
+  signal?.throwIfAborted()
+  const question = prompt.trim()
+  if (!question || [...question].length > 600) throw new ExpeditionError('input')
+  const endpoint = apiEndpoint()
+  const controller = new AbortController()
+  const cancel = () => controller.abort(signal?.reason)
+  signal?.addEventListener('abort', cancel, { once: true })
+  let timedOut = false
+  const timeout = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: question, path }),
+      redirect: 'error',
+      signal: controller.signal,
+    })
+    if (response.status === 422) throw new ExpeditionError('unsupported')
+    if (response.status === 504) throw new ExpeditionError('timeout')
+    if (!response.ok) throw new ExpeditionError('unavailable')
+    const body: unknown = await response.json()
+    signal?.throwIfAborted()
+    const source = response.headers.get('X-Wonderfield-Source')
+    const origin = source === 'reviewed' || source === 'provider' ? source : 'unknown'
+    return { expedition: parseExpedition(body), origin }
+  } catch (error) {
+    signal?.throwIfAborted()
+    if (timedOut) throw new ExpeditionError('timeout')
+    if (error instanceof ExpeditionError) throw error
+    if (error instanceof SyntaxError) invalid()
+    throw new ExpeditionError('unavailable')
+  } finally {
+    clearTimeout(timeout)
+    signal?.removeEventListener('abort', cancel)
+  }
+}
+
+export async function requestExpedition(prompt: string, path: ExpeditionPath, signal?: AbortSignal): Promise<Expedition> {
+  return (await requestExpeditionResult(prompt, path, signal)).expedition
+}

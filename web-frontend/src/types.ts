@@ -36,6 +36,7 @@ export interface HistoryEntry {
 }
 
 export interface World {
+  expedition?: import('./services/expedition').ExpeditionResult;
   id: string;
   title: string;
   prompt: string;

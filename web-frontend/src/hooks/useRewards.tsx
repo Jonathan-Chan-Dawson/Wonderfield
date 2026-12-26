@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PartyPopper, Unlock } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useWorlds } from './useWorlds';
 import { ACHIEVEMENTS, computeStats, type Achievement } from '../utils/stats';
 import { uid } from '../utils/format';
@@ -17,6 +18,7 @@ const SEEN_KEY = 'wonderfield.seen.v1';
 
 export function RewardsProvider({ children }: { children: ReactNode }) {
   const { worlds } = useWorlds();
+  const { pathname } = useLocation();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [queue, setQueue] = useState<Celebration[]>([]);
   const checked = useRef(false);
@@ -34,13 +36,15 @@ export function RewardsProvider({ children }: { children: ReactNode }) {
     let seen: string[] | null = null;
     try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null'); } catch { /* ignore */ }
     const ids = earned.map((a) => a.id);
-    if (seen === null) { localStorage.setItem(SEEN_KEY, JSON.stringify(ids)); checked.current = true; return; }
+    if (!Array.isArray(seen)) { try { localStorage.setItem(SEEN_KEY, JSON.stringify(ids)); } catch { /* private browsing */ } checked.current = true; return; }
     const fresh = earned.filter((a) => !seen!.includes(a.id));
     if (fresh.length) {
-      localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...seen, ...ids])]));
+      try { localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...seen, ...ids])])); } catch { return; }
+      // Keep the first accepted study activity usable while recording badges in Progress.
+      if (worlds.some(w => w.expedition && pathname === '/world/' + w.id)) return;
       setQueue((q) => [...q, ...fresh.map((badge) => ({ title: `Badge unlocked: ${badge.title}`, subtitle: badge.description, badge }))]);
     }
-  }, [worlds]);
+  }, [worlds, pathname]);
 
   const current = queue[0];
   const value = useMemo(() => ({ awardXp, celebrate }), [awardXp, celebrate]);

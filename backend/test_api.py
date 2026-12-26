@@ -1,24 +1,57 @@
+import asyncio
 import json
+import threading
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from backend.main import app
-from backend.contracts import World, Overview
-from backend.generation import SAMPLE, generate, structured_provider
-from backend.contracts import Request
+
+from backend.contracts import Overview, Request, World
+from backend.generation import SAMPLE, generate
+from backend.main import SOURCE_HEADER, app, create_app
+
+PATH = "/api/v1/worlds/generate"
+MINIMAX_PROMPT = "Teach me minimax in Python"
+TIE_PROMPT = "Use a space station to teach minimax. Start with [8, 2] vs [4, 6]. Change only the second outlet and make a tie."
+
+
+def _world(prompt=MINIMAX_PROMPT, path="quick"):
+    return generate(Request(prompt=prompt, path=path)).model_dump()
+
+
+def _fake(data):
+    async def complete(_instructions, _body, _schema):
+        return json.dumps(data)
+    return complete
 
 
 def test_demo():
     sample = json.loads(SAMPLE.read_text(encoding="utf-8"))
     Overview.model_validate_json(SAMPLE.with_name("bonus.json").read_bytes())
     with TestClient(app) as client:
-        assert client.get("/health").json()["status"] == "ok"
+        assert client.get("/health").json() == {"status": "ok", "mode": "demo"}
         assert set(client.get("/api/v1/module-types").json()) == {"overview", "quiz", "flashcards", "minimax"}
-        path = "/api/v1/worlds/generate"
         for prompt in (" ", "x" * 601, "Other"):
-            assert client.post(path, json={"prompt": prompt}).status_code == 422
+            assert client.post(PATH, json={"prompt": prompt}).status_code == 422
         for prompt in ("Python", "variables"):
-            assert client.post(path, json={"prompt": prompt}).json() == sample
+            response = client.post(PATH, json={"prompt": prompt}, headers={"Origin": "http://127.0.0.1:5173"})
+            assert response.json() == sample
+            assert response.headers[SOURCE_HEADER] == "reviewed"
+            assert response.headers["Access-Control-Expose-Headers"] == SOURCE_HEADER
+            assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_reviewed_quick_path_keeps_its_order_scores_and_edges():
+    with TestClient(app) as client:
+        quick = client.post(PATH, json={"prompt": MINIMAX_PROMPT, "path": "quick"}).json()
+        assert [module["key"] for module in quick["modules"]] == ["root", "lab", "final"]
+        assert quick["modules"][1]["config"]["scores"] == [8, 2, 4, 6]
+        assert quick["connections"] == [
+            {"source": "root", "target": "lab", "relationship": "practice"},
+            {"source": "lab", "target": "final", "relationship": "practice"},
+        ]
+        full = client.post(PATH, json={"prompt": MINIMAX_PROMPT, "path": "full"}).json()
+        assert full == json.loads(SAMPLE.with_name("minimax.json").read_bytes())
 
 
 @pytest.mark.parametrize("field,value", [("type", "script"), ("key", "words"), ("config", {})])
@@ -29,27 +62,89 @@ def test_invalid_module(field, value):
         World.model_validate(data)
 
 
-def test_invalid_edge():
+def test_invalid_edge_and_answer():
     data = json.loads(SAMPLE.read_bytes())
     data["connections"][0]["target"] = "missing"
-    with pytest.raises(ValidationError):
+    data["modules"][-1]["config"]["questions"][0]["answer"] = 8
+    with pytest.raises(ValidationError) as raised:
+        World.model_validate(data)
+    assert any("valid answer index" in error["msg"] for error in raised.value.errors())
+    data["modules"][-1]["config"]["questions"][0]["answer"] = 1
+    with pytest.raises(ValidationError, match="Invalid connection"):
         World.model_validate(data)
 
 
-def test_short_simulation_and_invalid_provider_output():
-    request = Request(prompt="minimax in Python", path="quick")
-    world = generate(request)
-    assert [m.key for m in world.modules] == ["root", "lab", "final"]
-    assert len(world.connections) == 2
-    assert len(generate(Request(prompt="minimax")).modules) == 5
+def test_injected_completion_receives_separate_instructions_input_and_schema():
+    data = _world()
+    data["title"] = "Space station tie"
+    data["modules"][1]["config"]["scores"] = [8, 4, 4, 6]
 
-    def fake(instructions, body, schema):
+    async def complete(instructions, body, schema):
         assert "3 connected" in instructions
-        assert body["prompt"] == request.prompt
+        assert TIE_PROMPT not in instructions
+        assert body == {"prompt": TIE_PROMPT, "path": "quick"}
         assert "modules" in schema["properties"]
-        data = world.model_dump()
-        data["modules"][1]["config"]["scores"] = [100]
         return json.dumps(data)
 
-    with pytest.raises(ValidationError):
-        generate(request, structured_provider(fake))
+    with TestClient(create_app(complete=complete)) as client:
+        assert client.get("/health").json()["mode"] == "provider"
+        response = client.post(PATH, json={"prompt": TIE_PROMPT, "path": "quick"})
+        assert response.status_code == 200
+        assert response.headers[SOURCE_HEADER] == "provider"
+        assert response.json()["modules"][1]["config"]["scores"] == [8, 4, 4, 6]
+
+
+@pytest.mark.parametrize("scores", [[8, 5, 4, 6], [7, 4, 4, 6], [100]])
+def test_rejects_untied_altered_and_invalid_tie_proposals(scores):
+    data = _world()
+    data["title"] = "Space station tie"
+    data["modules"][1]["config"]["scores"] = scores
+    with TestClient(create_app(complete=_fake(data))) as client:
+        response = client.post(PATH, json={"prompt": TIE_PROMPT, "path": "quick"})
+        assert response.status_code == 502
+        assert response.json()["detail"] == "The expedition could not be verified."
+        assert SOURCE_HEADER not in response.headers
+
+
+def test_rejects_false_tie_promise_in_a_lab_title():
+    data = _world()
+    data["modules"][1]["title"] = "The branches tie"
+    with TestClient(create_app(complete=_fake(data))) as client:
+        assert client.post(PATH, json={"prompt": MINIMAX_PROMPT, "path": "quick"}).status_code == 502
+
+
+def test_provider_supports_non_minimax_and_rejects_disconnected_or_locked_routes():
+    data = _world("Python", "full")
+    with TestClient(create_app(complete=_fake(data))) as client:
+        response = client.post(PATH, json={"prompt": "Explain Python variables", "path": "full"})
+        assert response.status_code == 200
+        assert response.json() == json.loads(SAMPLE.read_bytes())
+        assert response.headers[SOURCE_HEADER] == "provider"
+        data["connections"].append({"source": "flow", "target": "intro", "relationship": "prerequisite"})
+        assert client.post(PATH, json={"prompt": "Python"}).status_code == 502
+        data["connections"].clear()
+        assert client.post(PATH, json={"prompt": "Python"}).status_code == 502
+
+
+def test_malformed_unavailable_and_timeout_errors_are_safe_and_cancel_the_wait():
+    async def malformed(_instructions, _body, _schema):
+        return "{secret: invalid"
+
+    async def unavailable(_instructions, _body, _schema):
+        raise RuntimeError("upstream secret")
+
+    cancelled = threading.Event()
+
+    async def slow(_instructions, _body, _schema):
+        try:
+            await asyncio.sleep(30)
+        finally:
+            cancelled.set()
+
+    for completion, status in [(malformed, 502), (unavailable, 502), (slow, 504)]:
+        with TestClient(create_app(complete=completion, provider_timeout=0.02)) as client:
+            response = client.post(PATH, json={"prompt": MINIMAX_PROMPT, "path": "quick"})
+            assert response.status_code == status
+            assert "secret" not in response.text
+            assert SOURCE_HEADER not in response.headers
+    assert cancelled.is_set()

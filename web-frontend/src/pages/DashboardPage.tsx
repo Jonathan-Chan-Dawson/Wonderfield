@@ -45,18 +45,31 @@ export default function DashboardPage() {
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-10">
       {loading && <GeneratingOverlay />}
       {creationError && <p role="alert" className="my-3 text-coral-deep">{creationError}</p>}
-      <StatsHero stats={stats} name={name} onName={save} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-4xl font-bold text-forest">My worlds</h1>
+        <Link to="/create"><Button><Plus size={16} /> New sample map</Button></Link>
+      </div>
+      <section aria-label="Illustrated worlds" className="my-6 grid gap-4 lg:grid-cols-2">
+        <Link to="/" className="lg-postcard" style={{backgroundImage:"linear-gradient(transparent 15%, #041b24ed),url('/lowglass/lowglass.webp')"}}>
+          <strong>Lowglass</strong>Minimax · Keep the beacon lit
+        </Link>
+        <Link to="/counter" className="lg-postcard"><strong>Midnight Counter</strong>CPU scheduling · Serve the night train</Link>
+      </section>
+      {worlds.length > 0 && <details>
+        <summary className="mb-3 cursor-pointer text-sm font-semibold text-forest">Profile and progress</summary>
+        <StatsHero stats={stats} name={name} onName={save} />
+      </details>}
 
-      <label className="relative mt-6 block">
+      {worlds.length > 0 && <label className="relative mt-6 block">
         <Search size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-ink-500" />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your worlds" aria-label="Search your worlds"
           className="w-full rounded-3xl border-2 border-transparent bg-white py-4 pl-12 pr-4 shadow-card outline-none transition-colors focus:border-forest" />
-      </label>
+      </label>}
 
       {worlds.length === 0 ? (
         <>
           <div className="mt-10">
-            <EmptyState icon={<Compass size={30} />} title="Your first world is one prompt away" text="Describe anything you want to learn and Wonderfield turns it into a map you can explore.">
+            <EmptyState icon={<Compass size={30} />} title="Start a study map" text="Build a map from local samples. Your saved paths will appear here.">
               <Link to="/create"><Button size="lg"><Plus size={16} /> Create a world</Button></Link>
               <Button size="lg" variant="lime" onClick={() => create('Learn Python from zero.')}><Sparkles size={16} /> Try a sample world</Button>
             </EmptyState>
@@ -93,7 +106,7 @@ export default function DashboardPage() {
           )}
 
           {recs.length > 0 && (
-            <Section title="Recommended discoveries" hint="Tap a card to generate a new world.">
+            <Section title="Recommended discoveries" hint="Pick a local sample map.">
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{recs.map((d, i) => <motion.div variants={item} key={d.prompt}><DiscoveryCard topic={d} tall={i % 2 === 0} onPick={(t) => create(t.prompt)} /></motion.div>)}</div>
             </Section>
           )}

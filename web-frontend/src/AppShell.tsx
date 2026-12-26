@@ -1,6 +1,6 @@
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Flame, History, Home, PlusCircle, Zap } from 'lucide-react';
+import { Compass, Flame, History, Home, PlusCircle, Zap } from 'lucide-react';
 import ByteGuide from './common/ByteGuide';
 import Logo from './common/Logo';
 import { useWorlds } from './hooks/useWorlds';
@@ -8,8 +8,9 @@ import { computeStats } from './utils/stats';
 import { progressOf } from './utils/world';
 
 const NAV = [
-  { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/create', label: 'Create world', icon: PlusCircle, end: false },
+  { to: '/', label: 'Lowglass', icon: Compass, end: true },
+  { to: '/library', label: 'My worlds', icon: Home, end: true },
+  { to: '/create', label: 'Create', icon: PlusCircle, end: false },
   { to: '/activity', label: 'Progress', icon: History, end: false },
 ];
 

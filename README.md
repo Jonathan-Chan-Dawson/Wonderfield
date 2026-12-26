@@ -1,6 +1,8 @@
 # Wonderfield
 
-Turn a question into a map of lessons and activities. Start in **[web-frontend](web-frontend)** for the product demo. Vite uses local sample generation and saves progress in this browser. The API is a separate prototype.
+Start at **Keeper’s Gate**. Pick a gate, see which score survives and switch to the Lens. My worlds opens the library and Midnight Counter. [V2 walkthrough and screenshots](docs/V2-DEMO.md) · [Project memory](docs/PROJECT_MEMORY.md) · [Roadmap](docs/ROADMAP.md)
+
+The illustrated games work without a server. Explore → Explore requests a study path from FastAPI. The default API uses reviewed fixtures. The older map creator uses local samples. Browser storage is per origin. The published links below may show the previous release.
 
 [Open Wonderfield](https://wonderfield-web.vercel.app) · [Next phases](docs/ROADMAP.md) · [Team workflow](CONTRIBUTING.md)
 
@@ -14,7 +16,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Try a sample world, open a node, complete an activity and reload. Run `npm run typecheck` and `npm run build` here before sharing changes. Build runs TypeScript first.
+Open the URL printed by Vite. Try a sample world, open a node, complete an activity and reload. Run `node --test tests/*.mjs`, `npm run typecheck` and `npm run build` here before sharing changes. Build runs TypeScript first.
 
 ## Where to edit
 

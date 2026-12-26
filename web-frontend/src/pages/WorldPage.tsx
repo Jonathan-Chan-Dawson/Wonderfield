@@ -58,7 +58,7 @@ export default function WorldPage() {
     return (
       <div className="grid h-full place-items-center p-6">
         <EmptyState icon={<Compass size={28} />} title="This world doesn’t exist" text="It may have been deleted from this browser.">
-          <Link to="/"><Button>Back to dashboard</Button></Link>
+          <Link to="/library"><Button>Back to dashboard</Button></Link>
         </EmptyState>
       </div>
     );
@@ -84,7 +84,7 @@ export default function WorldPage() {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex h-full flex-col bg-forest">
       <header className="z-30 flex flex-wrap items-center gap-x-3 gap-y-2 bg-ivory px-3 py-2.5 shadow-card md:px-4 md:py-3">
-        <Link to="/" aria-label="Back to dashboard" className="inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-sm font-semibold hover:bg-forest/10"><ArrowLeft size={16} /> <span className="hidden sm:inline">Dashboard</span></Link>
+        <Link to="/library" aria-label="Back to dashboard" className="inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-sm font-semibold hover:bg-forest/10"><ArrowLeft size={16} /> <span className="hidden sm:inline">Dashboard</span></Link>
         <div className="min-w-0 flex-1 basis-32">
           <h1 className="truncate text-lg font-bold leading-tight">{world.title}</h1>
           <div className="flex items-center gap-3"><ProgressBar pct={pct} className="w-24 sm:w-44" /><span className="text-xs text-ink-500">{done}/{total} · {pct}%</span></div>
@@ -127,7 +127,7 @@ export default function WorldPage() {
       </Modal>
       <ConfirmDialog open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this world?" confirmLabel="Delete world"
         message={`“${world.title}” and all of its progress will be removed from this browser. This can’t be undone.`}
-        onConfirm={() => { deleteWorld(world.id); navigate('/'); }} />
+        onConfirm={() => { deleteWorld(world.id); navigate('/library'); }} />
     </motion.div>
   );
 }

@@ -1,26 +1,11 @@
+import { getNickname } from '../lowglass/useSurvey';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Modal from './Modal';
 import { nextModule } from '../utils/world';
 import type { World } from '../types';
 
-function Byte() {
-  return (
-    <svg aria-hidden="true" width="44" height="42" viewBox="0 0 44 42">
-      <path d="M22 5v10" stroke="#F8F5EA" strokeWidth="2" />
-      <circle cx="22" cy="5" r="3.5" fill="#FF795D" />
-      <rect x="1" y="11" width="42" height="30" rx="12" fill="#0E2A21" />
-      <rect x="5" y="15" width="34" height="22" rx="9" fill="#C7F36B" />
-      <path
-        d="M17 23v6m10-6v6"
-        stroke="#173D32"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
+function Byte() { return <img width="50" src="/lowglass/surveyor.webp" alt="" />; }
 export default function ByteGuide({
   world,
   compact,
@@ -36,19 +21,19 @@ export default function ByteGuide({
   return (
     <>
       <button
-        aria-label="Ask BYTE"
+        aria-label={'Ask ' + getNickname()}
         onClick={() => show(true)}
         className="flex items-center gap-3 rounded-2xl text-left text-ivory hover:bg-forest-700 md:px-3 md:py-2"
       >
         <Byte />
         {!compact && (
           <span>
-            <strong>Ask BYTE</strong>
+            <strong>Ask {getNickname()}</strong>
             <span className="block text-xs text-sage">Find your next step</span>
           </span>
         )}
       </button>
-      <Modal open={open} onClose={close} title="BYTE · Local study guide">
+      <Modal open={open} onClose={close} title={getNickname() + ' · Local study guide'}>
         <div className="space-y-3 text-forest">
           <div className="flex items-center gap-4 rounded-2xl bg-forest p-4 text-ivory">
             <div className="shrink-0">
