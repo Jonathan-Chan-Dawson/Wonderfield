@@ -27,7 +27,7 @@ export function Byte() {
         <View
           style={{
             position: 'absolute',
-            backgroundColor: c.mint,
+            backgroundColor: c.coral,
             borderRadius: 6,
             width: 10,
             height: 10,
@@ -39,7 +39,7 @@ export function Byte() {
           style={[
             s.row,
             {
-              backgroundColor: c.bg,
+              backgroundColor: c.lime,
               borderRadius: 15,
               flex: 1,
               justifyContent: 'center',
@@ -53,7 +53,7 @@ export function Byte() {
                 width: 7,
                 height: 15,
                 borderRadius: 5,
-                backgroundColor: c.mint,
+                backgroundColor: c.ink,
               }}
             />
           ))}
@@ -62,3 +62,4 @@ export function Byte() {
     </View>
   );
 }
+

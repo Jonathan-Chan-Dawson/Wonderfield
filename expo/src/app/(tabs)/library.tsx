@@ -14,7 +14,7 @@ export default function Library() {
       ) : (
         <T>Your first world will appear here.</T>
       )}
-      <Button label="Create a world" on={() => router.navigate('/')} />
+      <Button label="Create a world" on={() => router.navigate('/create')} />
     </Page>
   );
 }

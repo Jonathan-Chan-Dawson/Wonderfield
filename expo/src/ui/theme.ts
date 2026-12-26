@@ -1,18 +1,21 @@
 /** Shared palette and layout styles. Keep launch colors in app.json aligned. */
 import { StyleSheet } from 'react-native';
 export const c = {
-  bg: '#0D1018',
-  sky: '#83C9FF',
-  accentPanel: '#201E36',
-  accentBorder: '#554D85',
-  panel: '#171C27',
-  raised: '#202635',
-  line: '#30374A',
-  ink: '#F3F4F8',
-  muted: '#ABB5CA',
-  iris: '#AF9CFF',
-  mint: '#6EE7C5',
-  gold: '#F4BD69',
+  lime: '#C7F36B',
+  coral: '#FF795D',
+  amber: '#F2C66D',
+  bg: '#F8F5EA',
+  sky: '#245C81',
+  accentPanel: '#E9F6C8',
+  accentBorder: '#B9CF95',
+  panel: '#FFFDF6',
+  raised: '#EBEAD9',
+  line: '#DEDBC7',
+  ink: '#173D32',
+  muted: '#587064',
+  iris: '#173D32',
+  mint: '#336C40',
+  gold: '#A34123',
 };
 export const s = StyleSheet.create({
   row: {

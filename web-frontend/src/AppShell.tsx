@@ -1,6 +1,7 @@
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Flame, History, Home, PlusCircle, Zap } from 'lucide-react';
+import ByteGuide from './common/ByteGuide';
 import Logo from './common/Logo';
 import { useWorlds } from './hooks/useWorlds';
 import { computeStats } from './utils/stats';
@@ -40,6 +41,7 @@ export default function AppShell() {
             </Link>
           ))}
         </div>
+        <ByteGuide world={recent[0]} />
         <Link to="/activity" className="mt-4 block rounded-3xl bg-forest-700 p-4 transition-colors hover:bg-forest-600">
           <div className="flex items-center justify-between text-sm">
             <span className="flex items-center gap-1.5 font-semibold"><span className="grid h-6 w-6 place-items-center rounded-lg bg-lime text-xs font-bold text-forest">{s.level}</span> Level {s.level}</span>
@@ -52,6 +54,7 @@ export default function AppShell() {
 
       <header className="flex items-center justify-between bg-forest px-4 py-3 text-ivory md:hidden">
         <Link to="/" className="text-ivory"><Logo dark /></Link>
+        <ByteGuide world={recent[0]} compact />
         <Link to="/activity" className="flex items-center gap-3 rounded-full bg-forest-700 px-3 py-1.5 text-sm font-semibold">
           <span className="flex items-center gap-1 text-amber"><Flame size={14} /> {s.streak}</span>
           <span className="flex items-center gap-1 text-lime"><Zap size={14} /> {s.xp}</span>
@@ -73,3 +76,4 @@ export default function AppShell() {
     </div>
   );
 }
+

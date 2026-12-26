@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
@@ -14,6 +15,13 @@ export default function CreateWorldPage() {
   const { create, loading, creationError } = useCreateWorld();
   const [prompt, setPrompt] = useState('');
   const [error, setError] = useState('');
+  const location = useLocation();
+  useEffect(() => {
+    if (typeof location.state?.bytePrompt === 'string') {
+      setPrompt(location.state.bytePrompt);
+      setError('');
+    }
+  }, [location]);
   const [cat, setCat] = useState(0);
   const [ph, setPh] = useState(0);
 
@@ -78,3 +86,4 @@ export default function CreateWorldPage() {
     </div>
   );
 }
+

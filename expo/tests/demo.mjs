@@ -93,3 +93,16 @@ test('minimax computes both guarantees, handles ties and rejects invalid scores'
     );
   }
 });
+
+test('portrait slots leave room for cards, expansion and completed attempts', () => {
+  const w = create(payload.parse(minimax), 'minimax');
+  w.earned = {root: 123};
+  const next = expand(w, activity.parse(bonus));
+  const points = Object.values(next.positions);
+  for (const [i,a] of points.entries()) {
+    for (const b of points.slice(i+1)) {
+      assert.ok(Math.abs(a.x-b.x)>=186 || Math.abs(a.y-b.y)>=108);
+    }
+  }
+  assert.equal(library.parse([next])[0].earned.root,123);
+});
