@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from .contracts import Request, World
 from .generation import Completion, InvalidProposal, UnknownTopic, generate, structured_provider
+from .kiro_provider import kiro_completion
 from .openai_provider import DEFAULT_MODEL, ProviderBusy, openai_completion
 
 SOURCE_HEADER = "X-Wonderfield-Source"
@@ -59,9 +60,10 @@ class LocalGenerationLimit:
 
 
 def create_app(*, complete: Completion | None = None, provider_timeout: float = 40) -> FastAPI:
-    """Serve reviewed worlds by default, or enable OpenAI with explicit server configuration."""
+    """Serve reviewed worlds by default, or enable a provider with explicit server configuration."""
     origins = [origin.strip() for origin in os.getenv("WEB_ORIGIN", DEFAULT_ORIGINS).split(",") if origin.strip()]
     local_limit = None
+    provider_name = None
     if complete is None:
         mode = os.getenv("WONDERFIELD_PROVIDER", "reviewed").strip().lower()
         if mode == "openai":
@@ -70,9 +72,16 @@ def create_app(*, complete: Completion | None = None, provider_timeout: float = 
                 raise RuntimeError("Set OPENAI_API_KEY before enabling the Wonderfield OpenAI provider.")
             model = os.getenv("OPENAI_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
             complete = openai_completion(key, model=model)
-            local_limit = LocalGenerationLimit(origins)
+        elif mode == "kiro":
+            key = os.getenv("KIRO_API_KEY", "").strip()
+            if not key:
+                raise RuntimeError("Set KIRO_API_KEY before enabling the Wonderfield Kiro provider.")
+            complete = kiro_completion(key, cli_path=os.getenv("KIRO_CLI_PATH", "").strip())
         elif mode != "reviewed":
-            raise RuntimeError("Set WONDERFIELD_PROVIDER to reviewed or openai.")
+            raise RuntimeError("Set WONDERFIELD_PROVIDER to reviewed, openai or kiro.")
+        if complete is not None:
+            provider_name = mode
+            local_limit = LocalGenerationLimit(origins)
     provider = None if complete is None else structured_provider(complete)
     app = FastAPI(title="Wonderfield")
     app.add_middleware(
@@ -89,7 +98,10 @@ def create_app(*, complete: Completion | None = None, provider_timeout: float = 
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        return {"status": "ok", "mode": "demo" if provider is None else "provider"}
+        status = {"status": "ok", "mode": "demo" if provider is None else "provider"}
+        if provider_name is not None:
+            status["provider"] = provider_name
+        return status
 
     @app.get("/api/v1/module-types")
     def module_types() -> list[str]:

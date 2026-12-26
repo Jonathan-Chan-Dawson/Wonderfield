@@ -1,22 +1,26 @@
 # Wonderfield
 
-Start with a question or open a topic on the scrolling 2D map. Drag or scroll to pan, pinch or use the controls to zoom. Choose a lesson, flashcards, quiz or simulation. [V2 walkthrough and screenshots](docs/V2-DEMO.md) · [Project memory](docs/PROJECT_MEMORY.md) · [Roadmap](docs/ROADMAP.md)
-
-The Vite app includes reviewed Python and Minimax paths, editable samples and two optional illustrated games. These work offline after loading. Saves are local to the browser origin.
+Start with a question or a topic. Pan the 2D learning map, open one activity, and return to the same path. See the [walkthrough](docs/V2-DEMO.md), [memory](docs/PROJECT_MEMORY.md) and [roadmap](docs/ROADMAP.md). Vite is the main app. Expo stays separate.
 
 ## Optional local AI generation
 
-From the repository root in the activated Python environment, run `python -m pip install -r backend/requirements.txt`. Copy backend/.env.example to backend/.env if missing. Set WONDERFIELD_PROVIDER=openai and OPENAI_API_KEY to a funded key. OPENAI_MODEL is optional. Never put a key in frontend code or in VITE_ variables.
+Starter lessons work without a key. To use live generation, activate the Python environment below and run `python -m pip install -r backend/requirements.txt`. Copy backend/.env.example to backend/.env if missing. Keep credentials out of Git and all VITE_ variables.
+
+| WONDERFIELD_PROVIDER | Setup |
+| --- | --- |
+| reviewed | Default. No API credits required. |
+| kiro | Install [Kiro CLI](https://kiro.dev/docs/cli/installation/) 3.11 or later. Set KIRO_API_KEY. If the executable is outside PATH, set KIRO_CLI_PATH to its absolute path. The CLI must support a clean signed-out profile and untrusted noninteractive chat. |
+| openai | Set OPENAI_API_KEY. OPENAI_MODEL is optional. |
+
+From the repository root run
 
 ```sh
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --env-file backend/.env
 ```
 
-Run Vite on port 5173. It checks http://localhost:8000/health on Create. Set VITE_API_URL=http://127.0.0.1:8000 in web-frontend/.env.local if needed. Reload Create after starting the backend. Generate with AI sends the prompt and may cost money even if you cancel. Preview before saving. Infinity hints and classic edits remain local.
+Use Vite on port 5173. Create checks http://localhost:8000/health. Set VITE_API_URL=http://127.0.0.1:8000 in web-frontend/.env.local if needed. Open Create world and choose Live AI in Map source. Generate with AI sends your prompt and teaching preferences to the selected provider and can cost credits even if canceled. Preview before saving. Only validated activity data is rendered.
 
-Use one local process without a public proxy. Limits are one concurrent request, three attempts per minute and twenty per process, reset on restart. Hosted live access still needs authentication and shared spending controls.
-
-[Open Wonderfield](https://wonderfield-web.vercel.app) · [Next phases](docs/ROADMAP.md) · [Team workflow](CONTRIBUTING.md)
+Run one loopback server without a public proxy. Limits are one simultaneous request, three attempts per minute and twenty attempts per process. Restarting resets the counters. Hosted live access needs shared spending limits and authentication.
 
 ## Run the web app
 

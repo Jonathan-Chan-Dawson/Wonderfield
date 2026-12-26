@@ -148,3 +148,17 @@ def test_malformed_unavailable_and_timeout_errors_are_safe_and_cancel_the_wait()
             assert "secret" not in response.text
             assert SOURCE_HEADER not in response.headers
     assert cancelled.is_set()
+
+@pytest.mark.parametrize(("style", "phrase"), [("coach", "prediction"), ("direct", "concise answer"),
+                                            ("rival", "playful rival"), ("clumsy", "immediately correct")])
+def test_teaching_preferences_are_bounded(style, phrase):
+    async def complete(instructions, body, schema):
+        assert phrase in instructions and "gentle joke" in instructions
+        assert body["guide"] == {"style": style, "humor": True}
+        return json.dumps(_world())
+
+    with TestClient(create_app(complete=complete)) as client:
+        payload = {"prompt": "learn minimax", "path": "quick", "guide": {"style": style, "humor": True}}
+        assert client.post(PATH, json=payload).status_code == 200
+        payload["guide"]["style"] = "untrusted instructions"
+        assert client.post(PATH, json=payload).status_code == 422

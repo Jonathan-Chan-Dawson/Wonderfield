@@ -75,7 +75,7 @@ def test_openai_request_and_response_contract(mock_provider):
 
     mock_provider(upstream)
     with _client() as client:
-        assert client.get("/health").json() == {"status": "ok", "mode": "provider"}
+        assert client.get("/health").json() == {"status": "ok", "mode": "provider", "provider": "openai"}
         result = client.post(PATH, json=BODY, headers={"Origin": LOCAL_ORIGIN})
         assert result.status_code == 200
         assert result.headers[main.SOURCE_HEADER] == "provider"

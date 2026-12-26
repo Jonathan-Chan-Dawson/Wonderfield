@@ -4,16 +4,15 @@ import { ArrowLeft, List, Map as MapIcon, Play } from 'lucide-react';
 import Button from '../common/Button';
 import ProgressBar from '../common/ProgressBar';
 import { useWorlds } from '../hooks/useWorlds';
-import KnowledgeMap from '../map/KnowledgeMap';
+import TrailMap from '../map/TrailMap';
 import { parseExpedition } from '../services/expedition';
-import { patchModule } from '../services/worldOps';
 import type { World } from '../types';
 import { nextModule, prereqsOf, progressOf, statusOf } from '../utils/world';
 import ModuleListView from '../world/ModuleListView';
 import Sheet from './Sheet';
 import Study from './Study';
 import { completeStudyModule, restoreStudyMap, sourceLabel } from './studyWorld';
-import './lowglass.css';
+import './study.css';
 
 export default function StudyPage({ world }: { world: World }) {
   const { updateWorld } = useWorlds();
@@ -46,7 +45,7 @@ export default function StudyPage({ world }: { world: World }) {
   const { done, total, pct } = progressOf(mapped);
 
   return (
-    <main className="lg-study-map flex h-full flex-col bg-forest">
+    <main className="lg-study-map flex h-full flex-col bg-ivory">
       <header className="z-30 flex flex-wrap items-center gap-x-3 gap-y-2 bg-ivory px-3 py-2.5 shadow-card md:px-4 md:py-3">
         <Link to="/" aria-label="Back to home" className="inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-sm font-semibold hover:bg-forest/10"><ArrowLeft size={16} /> <span className="hidden sm:inline">Home</span></Link>
         <div className="min-w-0 flex-1 basis-32">
@@ -59,7 +58,7 @@ export default function StudyPage({ world }: { world: World }) {
         </div>
         <div className="flex items-center gap-1.5 md:gap-2">
           <div role="group" aria-label="View" className="flex rounded-2xl bg-ivory-deep p-1">
-            {([['map', MapIcon, 'Map'], ['list', List, 'Modules']] as const).map(([value, Icon, label]) => (
+            {([['map', MapIcon, 'Map'], ['list', List, 'List']] as const).map(([value, Icon, label]) => (
               <button type="button" key={value} aria-pressed={view === value} onClick={() => setView(value)}
                 className={'flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold ' + (view === value ? 'bg-forest text-lime' : '')}>
                 <Icon size={14} />{label}
@@ -76,8 +75,7 @@ export default function StudyPage({ world }: { world: World }) {
 
       <div className="relative min-h-0 flex-1">
         <div className={'h-full' + (view === 'list' ? ' invisible' : '')} aria-hidden={view === 'list'}>
-          <KnowledgeMap world={mapped} selectedId={selectedId} focusId={null} onSelect={setSelectedId}
-            onMove={(moduleId, position) => updateWorld(id, previous => patchModule(previous, moduleId, { position }))} />
+          <TrailMap world={mapped} onSelect={setSelectedId} />
         </div>
         {view === 'list' && (
           <div className="absolute inset-0">
@@ -91,8 +89,11 @@ export default function StudyPage({ world }: { world: World }) {
           {missing.length > 0 ? (
             <p className="lg-study">Complete {missing.map(module => module.title).join(', ')} first to unlock this activity.</p>
           ) : (
-            <Study module={active} worldId={id} done={selected.completed}
-              onDone={() => updateWorld(id, previous => completeStudyModule(previous, active.key))} />
+            <Study module={active} done={selected.completed}
+              onDone={() => {
+                updateWorld(id, previous => completeStudyModule(previous, active.key));
+                setSelectedId(null);
+              }} />
           )}
         </Sheet>
       )}

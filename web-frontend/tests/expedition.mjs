@@ -65,6 +65,12 @@ test('Vite development requests use the v1 body, report provenance and keep serv
     return Response.json(wire, { headers: { 'X-Wonderfield-Source': 'reviewed' } })
   })
   assert.deepEqual(await service.requestExpeditionResult(' minimax ', 'full'), { expedition: wire, origin: 'reviewed' })
+  const guide = { style: 'clumsy', humor: false }
+  fetch.mock.mockImplementation(async (_url, init) => {
+    assert.deepEqual(JSON.parse(init.body), { prompt: 'space', path: 'quick', guide })
+    return Response.json(wire, { headers: { 'X-Wonderfield-Source': 'provider' } })
+  })
+  assert.equal((await service.requestExpeditionResult('space','quick',undefined,guide)).origin,'provider')
   fetch.mock.mockImplementation(async () => Response.json(wire))
   assert.equal((await service.requestExpeditionResult('minimax', 'full')).origin, 'unknown')
 

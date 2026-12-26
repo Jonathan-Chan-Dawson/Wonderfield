@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import type { ExpeditionModule } from '../services/expedition'
-import { evaluate, type Scores, type Side } from './model'
+type Scores = [number, number, number, number]
+type Side = 'West' | 'East'
 import './study.css'
 
 type Config<T extends ExpeditionModule['type']> = Extract<ExpeditionModule, { type: T }>['config']
@@ -98,7 +98,10 @@ function Quiz({ config, complete, done }: ActivityProps<'quiz'>) {
 function Minimax({ config, complete, done }: ActivityProps<'minimax'>) {
   const [scores, setScores] = useState<Scores>(config.scores)
   const [pick, setPick] = useState<Side | null>(null)
-  const { West: left, East: right, winner, best } = evaluate(scores)
+  const left = Math.min(scores[0], scores[1])
+  const right = Math.min(scores[2], scores[3])
+  const best = Math.max(left, right)
+  const winner = left === right ? 'Either' : left > right ? 'West' : 'East'
   const secondScore = useId()
   const optimal = pick !== null && (winner === 'Either' || pick === winner)
 
@@ -145,20 +148,15 @@ function moduleActivity(module: ExpeditionModule, done: boolean, complete: () =>
   }
 }
 
-export default function Study({ module, worldId, done, onDone }: {
+export default function Study({ module, done, onDone }: {
   module: ExpeditionModule
-  worldId: string
   done: boolean
   onDone: () => void
 }) {
   return (
     <div className="lg-study">
       {moduleActivity(module, done, onDone)}
-      {module.type === 'minimax' && (
-        <Link className="lg-study-link" to={'/lowglass?from=' + encodeURIComponent(worldId)}>
-          Try minimax in Lowglass
-        </Link>
-      )}
+
     </div>
   )
 }

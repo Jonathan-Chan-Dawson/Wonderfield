@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Compass, Plus, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, Plus, Search } from 'lucide-react';
 import { useWorlds } from '../hooks/useWorlds';
-import { useCreateWorld } from '../hooks/useCreateWorld';
+import { reviewed } from '../services/reviewed';
+import { makeWorld } from '../study/studyWorld';
+import { Byte } from '../common/ByteGuide';
 import { useProfileName } from '../hooks/useProfile';
 import { ACHIEVEMENTS, computeStats } from '../utils/stats';
-import { DISCOVERIES } from '../data/discover';
+import { FEATURED } from '../data/discover';
 import StatsHero from '../dashboard/StatsHero';
 import ContinueCard from '../dashboard/ContinueCard';
 import WorldCard from '../dashboard/WorldCard';
@@ -15,7 +17,6 @@ import DailyChallengeCard from '../dashboard/DailyChallengeCard';
 import AchievementBadge from '../common/AchievementBadge';
 import EmptyState from '../common/EmptyState';
 import Button from '../common/Button';
-import GeneratingOverlay from '../world/GeneratingOverlay';
 
 const list = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
 const item = { hidden: { opacity: 0, y: 22 }, show: { opacity: 1, y: 0, transition: { duration: 0.4 } } };
@@ -30,8 +31,17 @@ function Section({ title, hint, children, action }: { title: string; hint?: stri
 }
 
 export default function DashboardPage() {
-  const { worlds, deleteWorld } = useWorlds();
-  const { create, loading, creationError } = useCreateWorld();
+  const { worlds, deleteWorld, addWorld } = useWorlds();
+  const navigate = useNavigate();
+  const [question, ask] = useState('');
+  function discover(prompt: string) {
+    const path = reviewed(prompt, 'full');
+    if (!path) return navigate('/create', {state:{bytePrompt:prompt}});
+    const previous = worlds.find(w=>w.expedition?.origin==='reviewed' && w.title===path.expedition.title && w.modules.length===path.expedition.modules.length);
+    const world = previous ?? makeWorld(path,prompt);
+    if (!previous) addWorld(world);
+    navigate('/world/'+world.id);
+  }
   const { name, save } = useProfileName();
   const [query, setQuery] = useState('');
   const stats = useMemo(() => computeStats(worlds), [worlds]);
@@ -39,20 +49,19 @@ export default function DashboardPage() {
   const results = query.trim() ? worlds.filter((w) => `${w.title} ${w.prompt}`.toLowerCase().includes(query.trim().toLowerCase())) : null;
   const earned = ACHIEVEMENTS.filter((a) => a.test(stats));
   const latest = byRecent[0];
-  const recs = DISCOVERIES.filter((d) => !worlds.some((w) => w.prompt === d.prompt)).slice(0, 4);
+  const recs = FEATURED.filter((d) => !worlds.some((w) => w.prompt === d.prompt)).slice(0, 4);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-10">
-      {loading && <GeneratingOverlay />}
-      {creationError && <p role="alert" className="my-3 text-coral-deep">{creationError}</p>}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-4xl font-bold text-forest">My worlds</h1>
-        <Link to="/create"><Button><Plus size={16} /> New world</Button></Link>
-      </div>
-      <nav aria-label="Simulations" className="my-5 flex flex-wrap gap-4 text-sm text-forest">
-        <Link className="underline" to="/lowglass">Lowglass · Minimax</Link>
-        <Link className="underline" to="/counter">Midnight Counter · CPU scheduling</Link>
-      </nav>
+      <section className="rounded-[28px] bg-forest p-5 text-ivory sm:p-9">
+        <div className="mb-5 flex items-center gap-3 text-lime"><Byte /><span className="font-semibold">Explore with Infinity</span></div>
+        <h1 className="text-4xl font-bold leading-tight sm:text-5xl">What do you <i className="text-lime">wonder?</i></h1>
+        <form className="mt-6 flex gap-2 rounded-2xl bg-ivory p-2 text-forest" onSubmit={e=>{e.preventDefault();navigate('/create',{state:{bytePrompt:question.trim()}})}}>
+          <input aria-label="Discovery question" className="min-w-0 flex-1 bg-transparent px-2 sm:px-4 sm:text-lg" value={question} maxLength={600} onChange={e=>ask(e.target.value)} placeholder="How does the brain learn?" />
+          <Button type="submit" variant="lime">Explore <ArrowRight size={17}/></Button>
+        </form>
+      </section>
+      {worlds.length > 0 && <div className="my-5 flex items-center justify-between gap-2"><h2 className="text-2xl font-bold text-forest">My worlds</h2><Link to="/create"><Button><Plus size={16}/> New map</Button></Link></div>}
       {worlds.length > 0 && <details>
         <summary className="mb-3 cursor-pointer text-sm font-semibold text-forest">Profile and progress</summary>
         <StatsHero stats={stats} name={name} onName={save} />
@@ -66,14 +75,8 @@ export default function DashboardPage() {
 
       {worlds.length === 0 ? (
         <>
-          <div className="mt-10">
-            <EmptyState icon={<Compass size={30} />} title="Start a study map" text="Build a map from local samples. Your saved paths will appear here.">
-              <Link to="/create"><Button size="lg"><Plus size={16} /> Create a world</Button></Link>
-              <Button size="lg" variant="lime" onClick={() => create('Learn Python from zero.')}><Sparkles size={16} /> Try a sample world</Button>
-            </EmptyState>
-          </div>
-          <Section title="Recommended discoveries" hint="Pick one to generate instantly.">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{DISCOVERIES.slice(0, 4).map((d) => <DiscoveryCard key={d.prompt} topic={d} onPick={(t) => create(t.prompt)} />)}</div>
+          <Section title="Start exploring" hint="Pick a topic to open a learning map.">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">{FEATURED.map((d) => <DiscoveryCard key={d.prompt} topic={d} onPick={(t) => discover(t.prompt)} />)}</div>
           </Section>
         </>
       ) : results ? (
@@ -104,8 +107,8 @@ export default function DashboardPage() {
           )}
 
           {recs.length > 0 && (
-            <Section title="Recommended discoveries" hint="Pick a local sample map.">
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{recs.map((d, i) => <motion.div variants={item} key={d.prompt}><DiscoveryCard topic={d} tall={i % 2 === 0} onPick={(t) => create(t.prompt)} /></motion.div>)}</div>
+            <Section title="Start exploring" hint="Choose a topic to open its path.">
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{recs.map((d, i) => <motion.div variants={item} key={d.prompt}><DiscoveryCard topic={d} tall={i % 2 === 0} onPick={(t) => discover(t.prompt)} /></motion.div>)}</div>
             </Section>
           )}
 

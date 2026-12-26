@@ -10,9 +10,16 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
+class Guide(Strict):
+    """Optional teaching preferences, never free-form system instructions."""
+    style: Literal['coach', 'direct', 'rival', 'clumsy']
+    humor: bool
+
+
 class Request(Strict):
     prompt: Text
     path: Literal['quick', 'full'] = 'full'
+    guide: Guide | None = None
 
 
 class Section(Strict):

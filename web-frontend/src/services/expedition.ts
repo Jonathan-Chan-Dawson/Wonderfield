@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 
+import type { Guide } from './guide'
+
 export type ExpeditionPath = 'quick' | 'full'
 
 type Section = { heading: string; body: string; example: string }
@@ -161,7 +163,10 @@ export async function providerAvailable(signal: AbortSignal) {
     const url = apiEndpoint()
     url.pathname = url.pathname.slice(0, -'/api/v1/worlds/generate'.length) + '/health'
     const response = await fetch(url, { signal, redirect: 'error', cache: 'no-store' })
-    return response.ok && (await response.json()).mode === 'provider'
+    if (!response.ok) return false
+    const health = await response.json()
+    if (health.mode !== 'provider') return false
+    return health.provider === 'kiro' ? 'Kiro' : health.provider === 'openai' ? 'OpenAI' : 'AI'
   } catch { return false }
 }
 
@@ -183,6 +188,7 @@ export async function requestExpeditionResult(
   prompt: string,
   path: ExpeditionPath,
   signal?: AbortSignal,
+  guide?: Guide,
 ): Promise<ExpeditionResult> {
   signal?.throwIfAborted()
   const question = prompt.trim()
@@ -201,7 +207,7 @@ export async function requestExpeditionResult(
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: question, path }),
+      body: JSON.stringify({ prompt: question, path, guide }),
       redirect: 'error',
       signal: controller.signal,
     })

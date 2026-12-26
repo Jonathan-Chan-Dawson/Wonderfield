@@ -3,16 +3,13 @@ import { MotionConfig } from 'framer-motion';
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { WorldsProvider, useWorlds } from './hooks/useWorlds';
 import { RewardsProvider } from './hooks/useRewards';
-import Lowglass from './lowglass/Lowglass';
 
-const Home = lazy(() => import('./pages/HomePage'));
 const AppShell = lazy(() => import('./AppShell'));
 const Dashboard = lazy(() => import('./pages/DashboardPage'));
 const Create = lazy(() => import('./pages/CreateWorldPage'));
 const Activity = lazy(() => import('./pages/ActivityPage'));
 const MapPage = lazy(() => import('./pages/WorldPage'));
-const StudyPage = lazy(() => import('./lowglass/StudyPage'));
-const Counter = lazy(() => import('./counter/Counter'));
+const StudyPage = lazy(() => import('./study/StudyPage'));
 
 function WorldRoute() {
   const { id } = useParams();
@@ -26,11 +23,9 @@ export default function App() {
       <WorldsProvider><HashRouter><RewardsProvider>
         <Suspense fallback={<p role="status" className="p-6">Opening Wonderfield…</p>}>
           <Routes>
-            <Route path="/lowglass" element={<Lowglass />} />
-            <Route path="/counter" element={<Counter />} />
             <Route element={<AppShell />}>
-              <Route path="/" element={<Home />} />
-              <Route path="/library" element={<Dashboard />} />
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/library" element={<Navigate to="/" replace />} />
               <Route path="/create" element={<Create />} />
               <Route path="/activity" element={<Activity />} />
             </Route>

@@ -1,29 +1,20 @@
 # Wonderfield V2 roadmap
 
-See [project memory](PROJECT_MEMORY.md) for continuation and [demo and screenshots](V2-DEMO.md) for a walkthrough. This sequence supersedes the original schedule below. Keep the first unscripted prediction as the demo’s opening.
+Follow [project memory](PROJECT_MEMORY.md). See [screenshots and walkthrough](V2-DEMO.md). Keep each pass independently reviewable.
 
-| Pass | Implemented | Remaining work |
-| --- | --- | --- |
-| 0 and 0.5 · Review | Recovered both design briefs and preserved the team checkout. Adopted an illustrated environment, a mechanical Lens and an atlas. | Compare against the original reference sheets with the team. |
-| 1 · First island | Lowglass, two gates, water current, beacon, observatory, desktop and portrait art. | Add distinct gate machinery motion if it helps explain the reply. |
-| 2 · API and progress | Validated quick and full catalog, four typed activities, preview and save, history, origin labels, legacy storage protection. | Real network and multi-device testing. No cloud sync yet. |
-| 3 · Minimax | Choice, keeper, tie, reversal, Lens, Python score, role swap, unfamiliar sled and test design. | Capture the learner’s expected number before revealing the answer in an optional prediction mode. |
-| 4 · Worlds | Illustrated library entries, returning saves, settings, WF-001 nickname, hide companion, reduce motion, reviewed example routes. | Extend the art direction to the legacy map editor. Add world title, description, accessibility and reward preferences where useful. |
-| 5 · AI | Opt-in local OpenAI integration, validation and mock tests. The default API serves reviewed examples. | Verify paid access, guard hosted costs, evaluate unfamiliar subjects and test live. This pass is partial. |
-| 6 · Context | Local gate questions, preview and cancel, opt-in tide lab, undo and independent practice. | Attach and remove arbitrary places, preview targeted refinements and implement revision-aware operations for asynchronous editing. |
-| 7 · Creative mechanics | Competing rules, explicit Glitch, seeded practice islands, three analogy contexts and Midnight Counter with a CPU timeline. | More hand-built kits and deeper procedural layouts. Measure transfer before adding modes. |
-| 8 · Quality | Automated checks and Chromium walkthroughs across screen sizes. | Physical touch, assistive technology, hosted origins, first-time learner study and teammate review. |
-| 9 · Review | Launch notes, screenshots, demo sequence, limitations and fallback. | Confirm competition rules and credits, record a backup and authorize release separately. |
+## Foundation 1 · implemented
 
-## Design priorities after the demo
+Return to the Vite dashboard. A question or topic opens a learning path. A reusable road connects single-activity tiles. Keep lessons, cards, quizzes, saves and legacy editing. Offer opt-in localhost providers and bounded teaching preferences. Preserve Expo.
 
-1. Keep the second shoreline visible. Contrast what a learner expected with what actually happened. An old brass gauge, a missing berth and a map drawn in the future tense can reveal Infinity’s past without a mandatory cutscene.
-2. Keep WF-001 stable across firmware revisions and nickname changes. Let players tune tone separately from challenge rules. Explore Student, Rival, Skeptic, Oracle, Blackout and a clearly marked adversarial mode only where they change real decisions. Give every deliberately misleading challenge an exit and a factual correction.
-3. Build reproducible regions from versioned seeds, authored landmark sockets, route constraints and scenery kits. Offer map scale, visual density, light, movement, landmark and monolith options after the map remains legible at phone width. Optional paths must never inflate the required count.
-4. Keep Ask read-only. Support Explore, Discover, Refine, Expand and “Explain X through Y” through checked configurations. Prioritize counterexamples, boundary changes, inversion, role swap, transfer, causal comparisons and explaining where an analogy fails. Test one unfamiliar topic before claiming broad generation.
-5. Preserve guest study, focus tools, direct explanations, undo and personal goals. Avoid making every encounter a quiz. Track successful transfer before building more statistics.
+## Foundation 2 · next
 
----
+Test real Kiro output on unrelated subjects with permission to spend credits. Measure whether learners can tell the difference between starter material and generated answers. Make new map edits operate on one selected stop. Review on physical phones.
+
+## Later decisions
+
+Test a branch in the road only where it offers a meaningful choice. Consider alternate tile art and optional milestone characters after learners can navigate confidently. Add hosted authentication and shared quotas before enabling any paid public endpoint. Leave lore, custom scenery and chat out of the critical path.
+
+## Original team planning reference
 
 ## Earlier plan for Wonderfield · next phases for Astra and the team
 

@@ -13,7 +13,7 @@ test('study maps restore semantic connections and preserve saved progress', asyn
     server: { middlewareMode: true, hmr: false, ws: false },
   });
   t.after(() => server.close());
-  const { makeWorld, restoreStudyMap, completeStudyModule } = await server.ssrLoadModule('/src/lowglass/studyWorld.ts');
+  const { makeWorld, restoreStudyMap, completeStudyModule } = await server.ssrLoadModule('/src/study/studyWorld.ts');
   const { statusOf } = await server.ssrLoadModule('/src/utils/world.ts');
   const expedition = {
     ...sample,
