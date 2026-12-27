@@ -2,7 +2,7 @@ import ExplanationRetry from '../study/ExplanationRetry';
 import PracticeLauncher from '../study/PracticeLauncher';
 import { useTeachingSupport } from '../hooks/useTeachingSupport';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { usePreferences } from '../hooks/usePreferences';
+import { usePreferences, useVisitor } from '../hooks/usePreferences';
 import { readGuide, followUpContext } from '../services/guide';
 import type { Point, World } from '../types';
 import { useWorlds } from '../hooks/useWorlds';
@@ -167,6 +167,7 @@ export default function Discovery({
   const [id, select] = useState(() => w.modules.find((m) => m.id === initial)?.id ?? w.modules[0].id);
   const anchored = unwritten && !placement;
   const { liveAI } = usePreferences();
+  const visitor = useVisitor();
   const hasLanding = useMemo(
     () => !anchored || !!(w.chart && frontierGate(w.chart, id)),
     [anchored, w.chart, id],
@@ -234,7 +235,7 @@ export default function Discovery({
       c.abort();
       flight.current?.abort();
     };
-  }, [question, liveAI]);
+  }, [question, liveAI, visitor]);
   const plan = planFor(w),
     region = plan.regions.find((r) => r.conceptIds.includes(anchor.id))!;
   const reset = () => {

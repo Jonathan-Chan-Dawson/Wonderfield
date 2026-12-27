@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { World } from '../../types';
-import { liveAIEnabled, usePreferences } from '../../hooks/usePreferences';
+import { liveAIEnabled, usePreferences, useVisitor } from '../../hooks/usePreferences';
 import { requestBeaconSuggestions, beaconLessonFocus, beaconSuggestionContext } from '../../services/beaconSuggestions';
 import './beaconIdeas.css';
 
@@ -25,6 +25,7 @@ const actions = { investigate: 'Investigate', expand: 'Expand', challenge: 'Chal
 // or opting out invalidates any late response, even if a proxy ignores abort.
 export function BeaconIdeas(props: Props) {
   const { liveAI } = usePreferences();
+  const visitor = useVisitor();
   const focus = focusForIdeas(props.world);
   const [opened, open] = useState(false);
   const panel = useRef<HTMLDetailsElement>(null);
@@ -50,7 +51,7 @@ export function BeaconIdeas(props: Props) {
       }}
     >
       <summary>
-        {liveAI && (import.meta.env.DEV || import.meta.env.VITE_API_URL?.trim())
+        {liveAI && (visitor || import.meta.env.DEV || import.meta.env.VITE_API_URL?.trim())
           ? 'Ask Infinity for suggestions'
           : 'Local question ideas'}
       </summary>
@@ -60,6 +61,7 @@ export function BeaconIdeas(props: Props) {
             props.world.id,
             props.kind,
             liveAI,
+            visitor,
             topic,
             title,
             props.world.modules.filter((m) => m.completed).map((m) => m.id),
@@ -78,7 +80,8 @@ export function BeaconIdeas(props: Props) {
 function SuggestionRequest({ world, kind, choose }: Props) {
   const { topic, title, completed } = beaconSuggestionContext(world);
   const { liveAI } = usePreferences();
-  const available = liveAI && Boolean(import.meta.env.DEV || import.meta.env.VITE_API_URL?.trim());
+  const visitor = useVisitor();
+  const available = liveAI && Boolean(visitor || import.meta.env.DEV || import.meta.env.VITE_API_URL?.trim());
   const next = world.modules.find(
     (m) =>
       !m.completed &&

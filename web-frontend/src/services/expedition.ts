@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 
+import { connected, visitorURL, postAI } from './visitor.js';
 import { liveAIEnabled } from './aiPermission.js';
 
 export type ExpeditionPath = 'quick' | 'full';
@@ -187,7 +188,7 @@ export class ExpeditionError extends Error {
   readonly code: ErrorCode;
 
   constructor(code: ErrorCode) {
-    super(messages[code]);
+    super(code === 'setup' && connected() ? 'Check your xKiro key in Settings and try again.' : messages[code]);
     this.name = 'ExpeditionError';
     this.code = code;
   }
@@ -371,6 +372,7 @@ const timeoutMs = 45_000;
 // user switched off Live AI in another tab or in the overlay.
 export async function providerAvailable(signal: AbortSignal) {
   if (!liveAIEnabled()) return false;
+  if (connected()) return 'xKiro';
   try {
     const url = apiEndpoint();
     url.pathname = url.pathname.slice(0, -'/api/v1/worlds/generate'.length) + '/health';
@@ -424,9 +426,9 @@ let supported: ReturnType<typeof capabilities> | undefined;
 export async function teachingSupport(signal: AbortSignal) {
   if (!liveAIEnabled()) return;
   try {
-    const url = apiEndpoint();
-    url.pathname = url.pathname.replace(/\/api\/v1\/worlds\/generate$/, '/openapi.json');
-    const response = await fetch(url, { signal, redirect: 'error', credentials: 'omit', cache: 'no-store' });
+    const url = connected() ? visitorURL('schema') : apiEndpoint();
+    if (!connected()) url.pathname = url.pathname.replace(/\/api\/v1\/worlds\/generate$/, '/openapi.json');
+    const response = await fetch(url, { signal, redirect: 'error', credentials: connected() ? 'same-origin' : 'omit', cache: 'no-store' });
     if (response.ok) {
       const result = capabilities((await response.json())?.components?.schemas);
       if (!signal.aborted && liveAIEnabled()) return (supported = result);
@@ -441,6 +443,7 @@ export async function supportsGuideLength(signal: AbortSignal) {
 }
 
 export function apiEndpoint(path: 'worlds/generate' | 'beacons/suggestions' = 'worlds/generate'): URL {
+  if (connected()) return visitorURL(path === 'worlds/generate' ? 'generate' : 'suggest');
   const base = import.meta.env?.VITE_API_URL?.trim() || (import.meta.env?.DEV ? 'http://localhost:8000' : '');
   try {
     const url = new URL(base);
@@ -528,13 +531,7 @@ export async function requestExpeditionResult(
       throw new ExpeditionError('unsupported');
     if (!liveAIEnabled()) throw new ExpeditionError('disabled');
     controller.signal.throwIfAborted();
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: question, path, guide, ...options }),
-      redirect: 'error',
-      signal: controller.signal,
-    });
+    const response = await postAI(endpoint, JSON.stringify({ prompt: question, path, guide, ...options }), controller.signal);
     if (response.status === 504) throw new ExpeditionError('timeout');
     if (!response.ok) {
       // Never display arbitrary upstream error text.

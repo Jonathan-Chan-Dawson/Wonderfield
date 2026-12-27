@@ -1,4 +1,4 @@
-import { usePreferences } from '../hooks/usePreferences';
+import { usePreferences, useVisitor } from '../hooks/usePreferences';
 import { WorldBrief } from '../dashboard/WorldBrief';
 import { sizes, type WorldSize } from '../map/generation/atlas';
 import { branching } from '../world/routes';
@@ -68,6 +68,7 @@ export default function CreateWorldPage() {
     document.querySelector('main')?.scrollTo({ top: 0 });
   }, [location, incoming]);
   const { liveAI } = usePreferences();
+  const visitor = useVisitor();
   const [retry, refresh] = useState(0);
   useEffect(() => {
     if (!liveAI) {
@@ -92,7 +93,7 @@ export default function CreateWorldPage() {
       health.abort();
       request.current?.abort();
     };
-  }, [retry, liveAI]);
+  }, [retry, liveAI, visitor]);
   const submit = async () => {
     const question = prompt.trim();
     if (busy || loading || request.current || preview || (source === 'ai' && !live)) return;

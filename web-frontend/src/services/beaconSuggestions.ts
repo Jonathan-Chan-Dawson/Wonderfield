@@ -1,3 +1,4 @@
+import { postAI } from './visitor.js';
 import type { World } from '../types';
 import { liveAIEnabled } from './aiPermission.js';
 import { apiEndpoint, ExpeditionError } from './expedition';
@@ -82,11 +83,7 @@ export async function requestBeaconSuggestions(
   signal.addEventListener('abort', cancel, { once: true });
   const timer = setTimeout(() => controller.abort(), 45_000);
   try {
-    const response = await fetch(apiEndpoint('beacons/suggestions'), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind, ...data }), signal: controller.signal,
-      redirect: 'error', credentials: 'omit', cache: 'no-store',
-    });
+    const response = await postAI(apiEndpoint('beacons/suggestions'), JSON.stringify({ kind, ...data }), controller.signal);
     controller.signal.throwIfAborted();
     if (!liveAIEnabled()) throw new ExpeditionError('disabled');
     if (!response.ok) {

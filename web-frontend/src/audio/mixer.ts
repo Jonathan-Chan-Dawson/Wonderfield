@@ -1,4 +1,4 @@
-// Browser audio is opt-in. Even a returning learner's first download waits for a gesture.
+// Start on the first interaction. Saved channel settings, including mute, take precedence.
 const clips = {
   music: new URL('./overlook.mp3', import.meta.url).href,
   effects: new URL('./signals.mp3', import.meta.url).href,
@@ -9,7 +9,7 @@ type Mix = Record<Channel, Level>;
 const key = 'wonderfield.audio.v1';
 
 function load(): Mix {
-  const mix = { music: { enabled: false, volume: 28 }, effects: { enabled: false, volume: 50 } };
+  const mix = { music: { enabled: true, volume: 28 }, effects: { enabled: true, volume: 50 } };
   try {
     const saved = JSON.parse(localStorage.getItem(key) || '{}');
     for (const channel of ['music', 'effects'] as const) {

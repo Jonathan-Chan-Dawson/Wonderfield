@@ -5,6 +5,7 @@ import { useProfileName } from '../hooks/useProfile';
 import { usePreferences, setPreferences } from '../hooks/usePreferences';
 import { preferences, defaults, saveGuide } from '../services/guide';
 import { MapShadowSetting } from '../map/ui/MapShadowSetting';
+import VisitorKey from './VisitorKey';
 import SoundSettings from '../audio';
 import Sheet from '../study/Sheet';
 import CustomizeInfinity, { guideSummary } from './CustomizeInfinity';
@@ -51,8 +52,9 @@ function Preferences() {
     <div className="grid gap-4">
       <Toggle label="Live AI" value={p.liveAI} change={() => report(setPreferences({ liveAI: !p.liveAI }))} />
       <p className="text-sm text-ink-700">
-        Only an explicit preview sends a question. Reviewed lessons and saved work are always available.
+        Live requests use your configured AI provider. Reviewed lessons and saved work are always available.
       </p>
+      {p.liveAI && <VisitorKey />}
       <form
         onSubmit={(e) => {
           e.preventDefault();

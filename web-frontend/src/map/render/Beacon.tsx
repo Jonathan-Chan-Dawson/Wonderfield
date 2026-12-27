@@ -9,7 +9,7 @@ import SurveyPreview from '../../world/SurveyPreview';
 import Button from '../../common/Button';
 import Sheet from '../../study/Sheet';
 import { readGuide } from '../../services/guide';
-import { usePreferences } from '../../hooks/usePreferences';
+import { usePreferences, useVisitor } from '../../hooks/usePreferences';
 import { uid } from '../../utils/format';
 import type { Point, World } from '../../types';
 import { project } from '../generation/chart';
@@ -85,6 +85,7 @@ export function Instrument({
 
 export default function Beacon({ area, world, draft, change, added, more }: Props) {
   const { liveAI } = usePreferences();
+  const visitor = useVisitor();
   const { updateWorld, commitWorld } = useWorlds();
   const [tx, ty, z] = useStore((s) => s.transform);
   const w = useStore((s) => s.width),
@@ -116,7 +117,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
       health.abort();
       flight.current?.abort();
     };
-  }, [step, check, liveAI, local]);
+  }, [step, check, liveAI, local, visitor]);
   const projected = useMemo(() => proposal && applyPatch(world, proposal), [world, proposal]);
   const place = (p: Point) => change({ ...draft, step: 'ask', moving: false, point: p });
   if (step === 'place')

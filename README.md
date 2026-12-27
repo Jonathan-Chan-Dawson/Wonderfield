@@ -8,13 +8,15 @@ Open `/#/beacon` in the web preview. Choose a spot, then **Place here → Try a 
 
 ### Try personalized Beacon ideas
 
-With a configured FastAPI provider and Live AI enabled, open **Ask Infinity for suggestions** on a placed or abandoned Beacon. Review the context and select **Generate suggestions**. The request sends the Beacon type, world topic, one activity title and its completion flag. It favors the latest eligible completion. Notes, grades, raw answers and other worlds stay local. A provider request may use credits. Investigate, Expand and Challenge each open an editable question. Lesson generation and saving are separate actions.
+On the Vercel web preview, choose **Settings → General → Live AI** and enter your personal xKiro API key. Choose **Use for this tab**. The setup check contacts the same-origin service without the key. The first explicit request checks the key with xKiro. Disconnect, switch off Live AI or reload to remove it. Never put a key in a URL or chat. The app keeps it in tab memory and sends it through the preview’s Python function to xKiro for each request. Charges may apply.
 
-The web preview offers a local question when Live AI is off or no API URL is configured. The static site does not host FastAPI. Keep credentials on the server and use the existing local provider setup below. A Vite build needs a compatible API at `VITE_API_URL` for live features.
+With a key or a configured local FastAPI provider, open **Ask Infinity for suggestions** on a placed or abandoned Beacon. Review the context and select **Generate suggestions**. The request sends the Beacon type, world topic, one activity title and its completion flag. It favors the latest eligible completion. Notes, grades, raw answers and other worlds stay local. A provider request may use credits. Investigate, Expand and Challenge each open an editable question. Lesson generation and saving are separate actions.
+
+Without a key or a configured provider, Beacon ideas still offer a local question. The Vercel install step stages the runtime files listed in `web-frontend/scripts/stage-visitor.mjs` for `/api/visitor`. The function only handles visitor-funded requests. A plain static Vite build has no Python function. For local development, use the separate FastAPI setup below.
 
 **[Wonderverse walkthrough and screenshots](docs/Wonderverse-log.md)** · [Playbook](docs/Wonderverse-Playbook.md)
 
-Start with **How it works** on Home or preview a reviewed starter. Open **Settings** for guide style, larger lessons, motion, initial map view and separate opt-in music and effects. In a world, open **Field guide** for the story and optional events. Choose **Discover → Modify → Region terrain** to repaint a region. The Discover toolbar also supports general questions.
+Start with **How it works** on Home or preview a reviewed starter. Open **Settings** for guide style, larger lessons, motion, initial map view and separate music and effects controls. On a fresh browser, music starts at 28% and effects at 50% after the first interaction. Saved mute and volume choices take precedence. In a world, open **Field guide** for the story and optional events. Choose **Discover → Modify → Region terrain** to repaint a region. The Discover toolbar also supports general questions.
 
 Use Create → Live AI → Quick for a custom map. Select a thinking move or type naturally. Each discovery request is explicit. Discover → Ask answers without saving. Expand previews a branch. Modify previews local changes. Starter lessons use reviewed data. Editable outlines retain the classic editor. Pre-Wonderverse study maps keep their old layout.
 

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { teachingSupport } from '../services/expedition';
-import { usePreferences } from './usePreferences';
+import { usePreferences, useVisitor } from './usePreferences';
 
 // Optional capability check. A failed schema lookup does not prove generation is unavailable.
 export function useTeachingSupport() {
   const { liveAI } = usePreferences();
+  const visitor = useVisitor();
   const [support, setSupport] = useState<Awaited<ReturnType<typeof teachingSupport>>>();
   useEffect(() => {
     if (!liveAI) return;
@@ -18,6 +19,6 @@ export function useTeachingSupport() {
       clearTimeout(timer);
       check.abort();
     };
-  }, [liveAI]);
+  }, [liveAI, visitor]);
   return liveAI ? support : undefined;
 }

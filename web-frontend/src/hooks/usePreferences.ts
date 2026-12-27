@@ -1,8 +1,10 @@
+import { connected, subscribeVisitor, forgetVisitor } from '../services/visitor.js';
 import { useSyncExternalStore } from 'react';
 import type { MapShadow } from '../map/ui/MapShadowSetting';
 type Preferences = { shadow: MapShadow; liveAI: boolean; view: 'list' | 'map'; quiet: boolean; large: boolean };
 import { preferenceKey as key, temporaryPermission } from '../services/aiPermission.js';
 export { liveAIEnabled } from '../services/aiPermission.js';
+export const useVisitor = () => useSyncExternalStore(subscribeVisitor, connected);
 function load(): Preferences {
   const defaults: Preferences = { shadow: 'deep', liveAI: true, view: 'map', quiet: false, large: false };
   try {
@@ -25,6 +27,7 @@ if (typeof window !== 'undefined' && window.addEventListener)
     if (event.key !== key && event.key !== null) return;
     temporaryPermission(undefined);
     current = load();
+    if (!current.liveAI) forgetVisitor();
     listeners.forEach((f) => f());
   });
 const subscribe = (listener: () => void) => {
@@ -45,6 +48,7 @@ export function setPreferences(patch: Partial<Preferences>) {
   } catch {
     /* Keep the permission in memory if this browser blocks storage. */
   }
+  if (!current.liveAI) forgetVisitor();
   temporaryPermission(saved ? undefined : current.liveAI);
   listeners.forEach((f) => f());
   return saved;
