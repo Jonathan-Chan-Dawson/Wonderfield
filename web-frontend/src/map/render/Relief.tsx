@@ -1,3 +1,4 @@
+import { segments } from './SecondSignal';
 import { memo, useId, useMemo } from 'react';
 import atlas from '../art/relief.webp';
 import { hash } from '../generation/chart';
@@ -69,11 +70,11 @@ const stars = [140, 42, 6].map((n, band) =>
 
 // One broken plate repeats at different lengths around a much larger orbit.
 // The little empty sockets echo the submerged instruments in the settlement.
-function Arc({ id }: { id: string }) {
+function Arc({ id, plate }: { id: string; plate: string }) {
   return (
     <g className="great-ring" opacity=".67">
       <defs>
-        <g id={id + 'plate'}>
+        <g id={plate}>
           <path
             d="M-36 -1108L-18 -1117H0A1117 1117 0 0 1 342 -1063L309 -1058L324 -1048L297 -1035L307 -1026A1071 1071 0 0 0 0 -1071L10 -1088L-30 -1092L-9 -1105Z"
             fill="#192942"
@@ -99,15 +100,15 @@ function Arc({ id }: { id: string }) {
           </g>
         </g>
       </defs>
-      {[0, 27, 64, 91, 113, 174, 204, 230, 278, 318].map((angle) => (
-        <use key={angle} href={'#' + id + 'plate'} transform={`rotate(${angle})`} />
+      {segments.map((angle) => (
+        <use key={angle} href={'#' + plate} transform={`rotate(${angle})`} />
       ))}
       <circle r="1062" stroke="#ffd281" strokeWidth="2" strokeDasharray="2 16 2 16 4 106" fill="none" />
     </g>
   );
 }
 
-function Sky({ id, seed, extent }: { id: string; seed: number; extent: Box }) {
+function Sky({ id, seed, extent, plate }: { id: string; plate: string; seed: number; extent: Box }) {
   return (
     <>
       <defs>
@@ -144,7 +145,7 @@ function Sky({ id, seed, extent }: { id: string; seed: number; extent: Box }) {
           <ellipse cx="-360" cy="195" rx="1140" ry="123" opacity=".15" />
         </g>
         <g transform={`rotate(${seed % 60})`}>
-          <Arc id={id} />
+          <Arc id={id} plate={plate} />
         </g>
       </g>
     </>
@@ -213,13 +214,13 @@ export const RiverLip = memo(function RiverLip({ map }: ReliefProps) {
   );
 });
 
-export default memo(function Relief({ map, extent }: ReliefProps & { extent: Box }) {
+export default memo(function Relief({ map, extent, plate }: ReliefProps & { extent: Box; plate?: string }) {
   const id = useId();
   const { curtain, walls, strata, faces, falls, pools } = useMemo(() => cliffFaces(map), [map]);
   const mist = 'url(#' + id + 'mist)';
   return (
     <g aria-hidden="true">
-      <Sky id={id} seed={map.seed} extent={extent} />
+      <Sky id={id} seed={map.seed} extent={extent} plate={plate ?? id + 'plate'} />
       <path d={walls} fill="#282338" />
       <path d={strata} stroke="#978571" strokeWidth="3" opacity=".55" fill="none" />
       <defs>

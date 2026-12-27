@@ -1,5 +1,6 @@
 import { ventOffset } from '../art/ventOffset';
 import { VolcanicVent } from '../art/VolcanicVent';
+import { SecondSignal } from './SecondSignal';
 import { riverBanks } from '../generation/shore';
 import { Stonebanks, ReedCities } from '../art/civilizations/Valley';
 import { surveyPoint } from '../generation/village';
@@ -135,6 +136,7 @@ function path(cells: Cell[], bend = false) {
 }
 
 type Props = {
+  signal?: import('../../types').Point;
   map: Chart;
   regions?: Plan['regions'];
   event?: EventState;
@@ -147,6 +149,7 @@ type Props = {
   moved?: boolean;
 };
 export default memo(function Landscape({
+  signal,
   map,
   regions,
   event,
@@ -258,7 +261,7 @@ export default memo(function Landscape({
         </clipPath>
       </defs>
       <g mask={'url(#' + mask + ')'}>
-        <Relief map={map} extent={extent} />
+        <Relief map={map} extent={extent} plate={mask + '-plate'} />
         <g>
           <path d={coast} stroke="#333c3b" strokeWidth={3} fill={home.color} />
           <g clipPath="url(#inland)">
@@ -407,6 +410,7 @@ export default memo(function Landscape({
           )}
         </g>
       </g>
+      {signal && lore && <SecondSignal map={map} source={signal} id={mask} />}
     </svg>
   );
 });

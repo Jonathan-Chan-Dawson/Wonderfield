@@ -91,6 +91,22 @@ try {
         await click('Refine');
         const question = page.getByRole('textbox', { name: 'Discover here' });
         const prompt = await question.inputValue();
+        await click('Preview terrain');
+        assert.equal(await check.isChecked(), false);
+        await click('Refine');
+        await question.fill('Grow a volcanic extension here.');
+        await click('Preview terrain');
+        assert.equal(await check.isChecked(), false);
+        await check.check();
+        await click('Move');
+        await wait();
+        await click('Place here');
+        await click('Preview terrain');
+        assert.equal(await check.isChecked(), true);
+        await click('Refine');
+        await click('Preview terrain');
+        assert.equal(await check.isChecked(), true);
+        await click('Refine');
         await question.fill('Delete the continent');
         await click('Preview terrain');
         await page.getByRole('alert').first().waitFor();
@@ -107,6 +123,9 @@ try {
         await click('Preview terrain');
         if (!lesson) await check.uncheck();
         await snap('preview');
+        const warm = page.locator('[data-signal="warm"]');
+        const answer = page.locator('[data-signal="answer"]');
+        assert.equal(await warm.count(), 0);
         await page.evaluate((k) => {
           const write = Storage.prototype.setItem;
           Storage.prototype.setItem = function (name, data) {
@@ -134,6 +153,8 @@ try {
         assert.equal(saved.modules.length, original.modules.length + Number(lesson));
         assert.deepEqual(saved.history, original.history);
         await snap('close');
+        await warm.waitFor({ state: 'visible' });
+        assert.equal(await answer.isVisible(), false);
         await page.reload();
         await click('Journal');
         await snap('journal');
@@ -161,6 +182,52 @@ try {
         await click('Places');
         await click('Wider view');
         await snap('far');
+        await answer.waitFor({ state: 'visible' });
+        const socket = answer.locator('circle').last();
+        const box = await socket.boundingBox();
+        assert.ok(
+          box &&
+            box.x > 0 &&
+            box.y > 0 &&
+            box.x + box.width < width &&
+            box.y + box.height < (phone ? 844 : 860),
+        );
+        await snap('signal');
+        const inspect = page.locator('.second-signal summary');
+        await inspect.press('Enter');
+        await page.getByText('The signal came back twice.').waitFor();
+        await snap('inspect');
+        await inspect.press('Escape');
+        assert.equal(await page.getByText('The signal came back twice.').isVisible(), false);
+        await inspect.press('Enter');
+        await btn('Later').press('Enter');
+        assert.ok(await inspect.evaluate((el) => document.activeElement === el));
+        const inspected = await read();
+        assert.deepEqual(inspected.history, saved.history);
+        assert.deepEqual(inspected.modules, saved.modules);
+        assert.deepEqual(inspected.story, saved.story);
+        assert.deepEqual(inspected.chart, saved.chart);
+        // Toggle only this isolated fixture to verify the story boundary on reload.
+        await page.evaluate((k) => {
+          const w = JSON.parse(localStorage.getItem(k));
+          w[0].story = { ...w[0].story, off: true };
+          localStorage.setItem(k, JSON.stringify(w));
+        }, key);
+        await page.reload();
+        await btn('Field Kit').waitFor();
+        await wait();
+        assert.equal(await warm.count(), 0);
+        assert.equal(await inspect.count(), 0);
+        await page.evaluate(
+          ([k, story]) => {
+            const w = JSON.parse(localStorage.getItem(k));
+            w[0].story = story;
+            localStorage.setItem(k, JSON.stringify(w));
+          },
+          [key, saved.story],
+        );
+        await page.reload();
+        await warm.waitFor({ state: 'visible' });
         await click('Journal');
         await locate();
         await click('Undo');
@@ -168,6 +235,8 @@ try {
         await page.reload();
         await btn('Field Kit').waitFor();
         const restored = await read();
+        assert.equal(await warm.count(), 0);
+        assert.equal(await inspect.count(), 0);
         assert.deepEqual(restored.chart, original.chart);
         assert.deepEqual(restored.history, original.history);
         assert.deepEqual(restored.modules, original.modules);
@@ -181,7 +250,7 @@ try {
         console.log(
           topic,
           width,
-          'placement, scope, move, refine, rejection, cancel, quota, double apply, reload, Journal, zoom, undo, List and Study passed. Zero POST.',
+          'placement, scope, move, refine, rejection, cancel, quota, double apply, reload, Journal, signal, lore off, zoom, undo, List and Study passed. Zero POST.',
         );
       } catch (err) {
         console.error((await page.locator('body').innerText()).slice(-470));

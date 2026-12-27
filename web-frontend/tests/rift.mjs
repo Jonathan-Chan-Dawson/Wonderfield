@@ -100,3 +100,30 @@ test('the volcanic route stays on dry connected cells across different coasts', 
   }
   assert.ok(lessonLimit({ ...base, modules: Array(20).fill(base.modules[0]) }));
 });
+
+test('the signal follows saved terrain, never changes a score and disappears on undo or lore off', async () => {
+  const { signalOrigin, socketFor, segments } = await load('map/render/SecondSignal.tsx');
+  for (const topic of ['space', 'python']) {
+    const w = makeWorld(reviewed(topic, 'quick'), topic);
+    assert.equal(signalOrigin(w, 0), undefined);
+    for (const lesson of [true, false]) {
+      const saved = applyPatch(w, propose(w, lesson));
+      const origin = signalOrigin(saved, 0);
+      assert.ok(origin);
+      const socket = socketFor(saved.chart, origin);
+      assert.ok(segments.includes(socket.turn - (saved.chart.seed % 60)));
+      assert.deepEqual(socketFor(clone(saved.chart), origin), socket);
+      assert.equal(signalOrigin(saved, 1), undefined);
+      assert.equal(signalOrigin({ ...saved, story: { off: true } }, 0), undefined);
+      assert.equal(signalOrigin(undoPatch(saved), 0), undefined);
+      assert.deepEqual(saved.history, w.history);
+      if (lesson) {
+        const done = completeStudyModule(saved, saved.chart.rift.id, 63);
+        assert.equal(done.history[0].xp, 10);
+        assert.equal(done.modules.at(-1).mastery.firstScore, 63);
+        assert.deepEqual(completeStudyModule(done, saved.chart.rift.id, 100), done);
+        assert.deepEqual(undoPatch(done), done);
+      }
+    }
+  }
+});

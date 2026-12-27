@@ -399,3 +399,13 @@
 
 .atlas-pass{position:absolute;z-index:3;pointer-events:auto;display:flex;align-items:center;gap:7px;background:#113731f5;border:1px solid #c3c2a2;color:#fffbed;min-height:44px;padding:8px 12px;white-space:nowrap;border-radius:13px;font-weight:650;font-size:14px;box-shadow:0 4px 8px #091b217d}
 .atlas-pass svg{color:#c9f66e}
+
+.second-signal {
+  position:absolute; z-index:6; top:calc(82px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+  color:#fffbec; background:#0c292ef5; border:1px solid #89bdd070; border-radius:18px;
+  max-height:40%; overflow:auto; max-width:calc(100% - 28px); box-shadow:0 4px 16px #0003;
+}
+.second-signal summary,.second-signal button {cursor:pointer; padding:12px 18px; min-height:44px; color:#bcf1ff}
+.second-signal[open] {width:310px}
+.second-signal strong,.second-signal p {display:block;padding:3px 18px}
+.second-signal button {text-decoration:underline}

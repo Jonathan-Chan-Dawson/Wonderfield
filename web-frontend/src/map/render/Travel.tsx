@@ -1,3 +1,4 @@
+import { InspectSignal, signalOrigin } from './SecondSignal';
 import { Waymark } from '../ui/Waymark';
 import { address, areaCount } from '../generation/atlas';
 import FrontMap from './FrontMap';
@@ -293,6 +294,7 @@ export function Travel({
           />
         </div>
       )}
+      {outer && !draft && !opened && !selected && signalOrigin(world, area) && <InspectSignal />}
       {outer && !draft && !opened && (count > 1 || other.length > 0) && (
         <div className="map-passages nopan nowheel">
           {count > 1 && (

@@ -2,6 +2,14 @@
 
 Read this before a new pass. Update it with evidence at each handoff. The latest approved interface and study priorities take precedence over earlier planning prompts.
 
+## V4.1 · Wonder Beacon and The Second Signal
+
+The delivery branch `feat/v41-hex-wonder-beacon` extends the V4 chart from `4504939`. The separate islands and renderer trials remain experiments.
+
+- Pass A (`cb919eb`) uses the existing world, requests, patches and Journal. From `#/beacon`, choose a spot, then **Try a volcanic extension** and **Preview terrain**. On a map the same tool is in **Field Kit → Place on map**. One connected shelf can grow at an eligible edge of the home chart. A checked lesson adds one authored activity. Moving or refining the same question preserves the checkbox. A changed question is evaluated again. Keep the normal stop limit and protect completed or annotated work from Undo.
+- With story enabled, use **Places → Wider view → Inspect signal** after applying. The gold trace and blue socket derive from the latest supported saved home Beacon. The preview has no signal. The optional disclosure is static. Later or Escape dismisses it. Ordinary camera position can persist, and the cue itself writes nothing. Only completing the activity grants its normal 10 XP once.
+- Run `node tests/browser/rift.mjs` against Vite on 127.0.0.1:5211 with local Playwright and Chrome. Override WONDERFIELD_TEST_URL, PLAYWRIGHT_MODULE, CHROME_PATH or WONDERFIELD_CAPTURE_DIR as needed. Isolated reviewed Space and Python saves exercise both scopes at 1366 and 390 pixels, with no provider traffic. See also `tests/rift.mjs` for coast, eligibility, score and rollback invariants.
+
 ## Infinity · first shared test candidate
 
 The V4 host combines scoped contributions from Living World (aa867c0, optional explanation controls), Experience (b29102f, style and preference preview), and Education (1d3e1ea and fe9c765, rule exercises, generation and shared validation cases). Only the optical bench and checked model are needed from the blue glass experiment. No provider or map is needed for practice.

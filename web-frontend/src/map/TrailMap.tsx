@@ -1,3 +1,4 @@
+import { signalOrigin } from './render/SecondSignal';
 import { areaChart } from './generation/atlas';
 import { MapLabel } from './ui/MapOverlay';
 import { Lantern, type Draft } from './render/Beacon';
@@ -262,6 +263,7 @@ export default function TrailMap({
     () => world.modules.filter((m) => m.completed || m.discovery).map((m) => m.id),
     [world.modules],
   );
+  const signal = useMemo(() => signalOrigin(world, area), [world, area]);
   const box = useMemo(() => bounds(map), [map]);
   const nodes = useMemo(() => {
     const modules = world.expedition!.expedition.modules;
@@ -415,6 +417,7 @@ export default function TrailMap({
         {selected && <FrameSelection map={map} id={selected.id} />}
         <ViewportPortal>
           <Landscape
+            signal={draft || previewTools ? undefined : signal}
             state={state}
             scene={scene}
             effect={area ? undefined : activeEffect(world)}
