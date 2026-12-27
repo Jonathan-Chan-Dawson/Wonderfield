@@ -1,5 +1,10 @@
+import Settings from '../common/Settings';
+import { cue, useStudyAudio } from '../audio';
+import Discovery from '../world/Discovery';
+import LegacyTrail from '../map/LegacyTrail';
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { usePreferences } from '../hooks/usePreferences';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, List, Map as MapIcon, Play } from 'lucide-react';
 import InfinityBot from '../common/InfinityBot';
 import Button from '../common/Button';
@@ -18,9 +23,35 @@ import './study.css';
 
 export default function StudyPage({ world }: { world: World }) {
   const { updateWorld } = useWorlds();
+  const [unwritten, setUnwritten] = useState(false);
+  const [discover, setDiscover] = useState(false);
+  const [newStop, setNewStop] = useState<string>();
+  const [anchor, focus] = useState(world.modules[0]?.id);
+  const [params, setParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  useEffect(() => {
+    const requested = params.get('stop');
+    if (!requested && !params.has('continue')) return;
+    const stop = requested ? world.modules.find((m) => m.id === requested) : nextModule(world);
+    if (stop) {
+      focus(stop.id);
+      setSelectedId(stop.id);
+    }
+    const next = new URLSearchParams(params);
+    next.delete('stop');
+    next.delete('continue');
+    setParams(next, { replace: true });
+  }, [params, setParams, world]);
+  useStudyAudio(!!selectedId);
+  const select = (id: string) => {
+    cue('open');
+    setNewStop(undefined);
+    focus(id);
+    setSelectedId(id);
+  };
   const [finished, celebrate] = useState(false);
-  const [view, setView] = useState<'map' | 'list'>('map');
+  const prefs = usePreferences();
+  const [view, setView] = useState(prefs.view);
   const { id } = world;
   const expedition = useMemo(() => {
     try {
@@ -34,43 +65,117 @@ export default function StudyPage({ world }: { world: World }) {
   useEffect(() => {
     if (!expedition) return;
     const lastOpenedAt = new Date().toISOString();
-    updateWorld(id, previous => ({ ...restoreStudyMap(previous, expedition), lastOpenedAt }));
+    updateWorld(id, (previous) => ({ ...restoreStudyMap(previous, expedition), lastOpenedAt }));
   }, [id, expedition, updateWorld]);
 
-  if (!mapped || !expedition) return <p className="p-8">This path could not be verified. <Link to="/" className="underline">Back to home</Link></p>;
+  if (!mapped || !expedition)
+    return (
+      <p className="p-8">
+        This path could not be verified.{' '}
+        <Link to="/" className="underline">
+          Back to home
+        </Link>
+      </p>
+    );
 
-  const active = expedition.modules.find(module => module.key === selectedId);
-  const selected = mapped.modules.find(module => module.id === selectedId);
-  const missing = selected && statusOf(mapped, selected) === 'locked'
-    ? prereqsOf(mapped, selected).filter(module => statusOf(mapped, module) !== 'completed')
-    : [];
+  const active = expedition.modules.find((module) => module.key === selectedId);
+  const selected = mapped.modules.find((module) => module.id === selectedId);
+  const missing =
+    selected && statusOf(mapped, selected) === 'locked'
+      ? prereqsOf(mapped, selected).filter((module) => statusOf(mapped, module) !== 'completed')
+      : [];
   const next = nextModule(mapped);
   const { done, total, pct } = progressOf(mapped);
 
+  const review = mapped.modules.find(
+    (m) => m.completed && m.mastery && Date.parse(m.mastery.reviewAt) <= Date.now(),
+  );
   return (
     <main className="lg-study-map flex h-full flex-col bg-ivory">
       <header className="z-30 flex flex-wrap items-center gap-x-3 gap-y-2 bg-ivory px-3 py-2.5 shadow-card md:px-4 md:py-3">
-        <Link to="/" aria-label="Back to home" className="inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-sm font-semibold hover:bg-forest/10"><ArrowLeft size={16} /> <span className="hidden sm:inline">Home</span></Link>
-        <div className="min-w-0 flex-1 basis-32">
-          <h1 className="truncate text-lg font-bold leading-tight">{world.title}</h1>
+        <Link
+          to="/"
+          aria-label="Back to home"
+          className="inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-sm font-semibold hover:bg-forest/10"
+        >
+          <ArrowLeft size={16} /> <span className="hidden sm:inline">Home</span>
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-xl font-bold leading-tight" title={world.title}>
+            {world.title}
+          </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <ProgressBar pct={pct} className="w-24 sm:w-44" />
-            <span className="text-xs text-ink-500">{done}/{total} · {pct}%</span>
-            <span className="text-xs text-ink-500">{sourceLabel(world.expedition?.origin ?? 'unknown')}</span>
+            {world.chart && (
+              <span className="text-xs font-bold">
+                {mapped.history.reduce((sum, h) => sum + (h.xp ?? 0), 0)} XP
+              </span>
+            )}
+            <ProgressBar pct={pct} className="hidden md:block md:w-36" />
+            <span className="text-xs text-ink-500">
+              {done}/{total} · {pct}%
+            </span>
+            <span className="text-xs text-ink-700">
+              {world.modules.some((m) => m.discovery) && world.expedition?.origin === 'reviewed'
+                ? 'Reviewed + AI branches'
+                : sourceLabel(world.expedition?.origin ?? 'unknown')}
+            </span>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 md:gap-2">
+        <Settings />
+        <div className="map-actions flex flex-wrap items-center gap-1.5 md:gap-2">
           <div role="group" aria-label="View" className="flex rounded-2xl bg-ivory-deep p-1">
-            {([['map', MapIcon, 'Map'], ['list', List, 'List']] as const).map(([value, Icon, label]) => (
-              <button type="button" key={value} aria-pressed={view === value} onClick={() => setView(value)}
-                className={'flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold ' + (view === value ? 'bg-forest text-lime' : '')}>
-                <Icon size={14} />{label}
+            {(
+              [
+                ['map', MapIcon, 'Map'],
+                ['list', List, 'List'],
+              ] as const
+            ).map(([value, Icon, label]) => (
+              <button
+                type="button"
+                key={value}
+                aria-pressed={view === value}
+                onClick={() => {
+                  cue('turn');
+                  setView(value);
+                }}
+                className={
+                  'flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold ' +
+                  (view === value ? 'bg-forest text-lime' : '')
+                }
+              >
+                <Icon size={14} />
+                {label}
               </button>
             ))}
           </div>
-          <Button size="sm" variant="lime" aria-haspopup="dialog" disabled={!next} onClick={() => next && setSelectedId(next.id)}>
+          {world.chart && (
+            <Button
+              size="sm"
+              onClick={() => {
+                cue('signal');
+                setUnwritten(false);
+                setDiscover(true);
+              }}
+            >
+              Discover
+            </Button>
+          )}
+          {!next && review && (
+            <Button size="sm" onClick={() => select(review.id)}>
+              Review
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="lime"
+            aria-haspopup="dialog"
+            disabled={!next}
+            onClick={() => next && select(next.id)}
+          >
             <Play size={14} />
-            <span className="hidden sm:inline">{next ? 'Continue learning' : done === total ? 'All complete' : 'No open modules'}</span>
+            <span className="hidden sm:inline">
+              {next ? 'Continue learning' : done === total ? 'All complete' : 'No open modules'}
+            </span>
             <span className="sm:hidden">{done === total ? 'Done' : 'Next'}</span>
           </Button>
         </div>
@@ -79,54 +184,174 @@ export default function StudyPage({ world }: { world: World }) {
       <div className="relative min-h-0 flex-1">
         <WorldArrival world={mapped} enabled={view === 'map' && !selectedId} />
         <div className={'h-full' + (view === 'list' ? ' invisible' : '')} aria-hidden={view === 'list'}>
-          <TrailMap world={mapped} onSelect={setSelectedId} />
+          {mapped.chart ? (
+            <TrailMap
+              world={mapped}
+              onSelect={select}
+              onDiscover={(id) => {
+                cue('signal');
+                focus(id);
+                setUnwritten(true);
+                setDiscover(true);
+              }}
+            />
+          ) : (
+            <LegacyTrail world={mapped} onSelect={select} />
+          )}
         </div>
+        {newStop && mapped.modules.some((m) => m.id === newStop) && (
+          <div className="stop-added" role="status">
+            <button onClick={() => select(newStop)}>Open new stop ↗</button>
+            <button aria-label="Dismiss" onClick={() => setNewStop(undefined)}>
+              ×
+            </button>
+          </div>
+        )}
         {view === 'list' && (
           <div className="absolute inset-0">
-            <ModuleListView world={mapped} onSelect={setSelectedId} />
+            <ModuleListView world={mapped} onSelect={select} />
           </div>
         )}
       </div>
 
+      {discover && world.chart && (
+        <Discovery
+          unwritten={unwritten}
+          added={(key) => {
+            cue('expand');
+            setNewStop(key);
+            focus(key);
+          }}
+          world={mapped}
+          initial={world.modules.some((m) => m.id === anchor) ? anchor : world.modules[0].id}
+          close={() => setDiscover(false)}
+          open={(key) => {
+            setDiscover(false);
+            select(key);
+          }}
+        />
+      )}
       {finished && done === total && (
-        <Sheet title="Path complete!" close={()=>celebrate(false)}>
+        <Sheet title="Path complete!" close={() => celebrate(false)}>
           <div className="flex items-center gap-4">
-            <InfinityBot mood="proud" size={84}/>
-            <div><strong>{world.title}</strong><p>You finished all {total} stops. Can you explain one idea from the trail without looking back?</p></div>
+            <InfinityBot mood="proud" size={84} />
+            <div>
+              <strong>{world.title}</strong>
+              <p>
+                You finished all {total} stops. Can you explain one idea from the trail without looking back?
+              </p>
+            </div>
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-4">
-            <Link className="rounded-xl bg-forest px-5 py-3 font-bold text-lime" to="/">Explore another topic</Link>
-            <button onClick={()=>celebrate(false)}>Review this map</button>
+            <Link className="rounded-xl bg-forest px-5 py-3 font-bold text-lime" to="/">
+              Explore another topic
+            </Link>
+            <button onClick={() => celebrate(false)}>Review this map</button>
           </div>
         </Sheet>
       )}
 
       {active && selected && (
         <Sheet key={selectedId} title={active.title} close={() => setSelectedId(null)}>
-          <details className="mb-4 rounded-xl bg-forest/5 px-3 py-2 text-sm text-forest">
-            <summary className="cursor-pointer font-semibold">{selected.studyNote ? 'View note or edit stop' : 'Edit stop or add a note'}</summary>
-            <form className="mt-3 grid gap-2" onSubmit={e=>{
-              e.preventDefault();
-              const data = new FormData(e.currentTarget);
-              const title = String(data.get('title')).trim();
-              if (!title) return;
-              updateWorld(id, prev=>editStop(prev,active.key,title,String(data.get('note'))));
-              e.currentTarget.closest('details')?.removeAttribute('open');
-            }}>
-              <label>Stop title<input required pattern=".*\S.*" className="mt-1 w-full rounded-lg p-2" name="title" maxLength={80} defaultValue={selected.title}/></label>
-              <label>Personal note<textarea className="mt-1 w-full rounded-lg p-2" name="note" maxLength={600} rows={3} defaultValue={selected.studyNote}/></label>
-              <Button type="submit" size="sm">Save on this device</Button>
+          {world.expedition?.origin === 'provider' && !selected.discovery && (
+            <p className="mb-3 text-sm font-semibold text-ink-700">AI generated · Check important facts</p>
+          )}
+          {selected.edited && <p className="mb-3 text-sm">Locally edited introduction</p>}
+          {selected.discovery && <p className="mb-3 text-sm">AI branch · {selected.discovery}</p>}
+          {selected.mastery?.firstScore !== undefined && (
+            <p className="mb-3">First pass · {selected.mastery.firstScore}%</p>
+          )}
+          {missing.length > 0 && (
+            <p className="mb-3 rounded-xl bg-amber-100 p-3 text-sm">
+              Practice now, or complete {missing.map((module) => module.title).join(', ')} first to earn XP.
+            </p>
+          )}
+          <Study
+            record={(score) =>
+              !missing.length &&
+              updateWorld(id, (w) => ({
+                ...w,
+                modules: w.modules.map((m) =>
+                  m.id === active.key && m.mastery?.firstScore === undefined
+                    ? {
+                        ...m,
+                        mastery: {
+                          firstScore: score,
+                          reviewAt: new Date(Date.now() + 86400000).toISOString(),
+                        },
+                      }
+                    : m,
+                ),
+              }))
+            }
+            module={active}
+            done={selected.completed}
+            onDone={() => {
+              if (missing.length) {
+                setSelectedId(null);
+                return;
+              }
+              if (!selected.completed) cue('complete');
+              updateWorld(id, (previous) =>
+                completeStudyModule(previous, active.key, selected.mastery?.firstScore),
+              );
+              if (!selected.completed && done + 1 === total) celebrate(true);
+              setSelectedId(null);
+            }}
+          />
+          <details className="mt-4 rounded-xl bg-forest/5 px-3 py-2 text-sm text-forest">
+            <summary className="cursor-pointer font-semibold">
+              {selected.studyNote ? 'View note or edit stop' : 'Edit stop or add a note'}
+            </summary>
+            <form
+              className="mt-3 grid gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                const title = String(data.get('title')).trim();
+                if (!title) return;
+                updateWorld(id, (prev) => editStop(prev, active.key, title, String(data.get('note'))));
+                e.currentTarget.closest('details')?.removeAttribute('open');
+              }}
+            >
+              <label>
+                Stop title
+                <input
+                  required
+                  pattern=".*\S.*"
+                  className="mt-1 w-full rounded-lg p-2"
+                  name="title"
+                  maxLength={80}
+                  defaultValue={selected.title}
+                />
+              </label>
+              <label>
+                Personal note
+                <textarea
+                  className="mt-1 w-full rounded-lg p-2"
+                  name="note"
+                  maxLength={600}
+                  rows={3}
+                  defaultValue={selected.studyNote}
+                />
+              </label>
+              <Button type="submit" size="sm">
+                Save on this device
+              </Button>
             </form>
           </details>
-          {missing.length > 0 ? (
-            <p className="lg-study">Complete {missing.map(module => module.title).join(', ')} first to unlock this activity.</p>
-          ) : (
-            <Study module={active} done={selected.completed}
-              onDone={() => {
-                updateWorld(id, previous => completeStudyModule(previous, active.key));
-                if (!selected.completed && done + 1 === total) celebrate(true);
+
+          {world.chart && (
+            <button
+              className="mt-4 font-bold text-forest underline"
+              onClick={() => {
                 setSelectedId(null);
-              }} />
+                setUnwritten(false);
+                setDiscover(true);
+              }}
+            >
+              Explore from this stop
+            </button>
           )}
         </Sheet>
       )}

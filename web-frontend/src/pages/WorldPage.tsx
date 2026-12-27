@@ -1,3 +1,6 @@
+import {usePreferences} from '../hooks/usePreferences'
+import Settings from '../common/Settings'
+import {useStudyAudio} from '../audio'
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -32,8 +35,10 @@ export default function WorldPage() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
-  const [view, setView] = useState<'map' | 'list'>('map');
+  const preferences=usePreferences()
+  const [view,setView]=useState(preferences.view)
   const [learning, setLearning] = useState<LearningModule | null>(null);
+  useStudyAudio(!!learning)
   const [editing, setEditing] = useState<LearningModule | null>(null);
   const [adding, setAdding] = useState<LearningModule | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -89,9 +94,10 @@ export default function WorldPage() {
           <h1 className="truncate text-lg font-bold leading-tight">{world.title}</h1>
           <div className="flex items-center gap-3"><ProgressBar pct={pct} className="w-24 sm:w-44" /><span className="text-xs text-ink-500">{done}/{total} · {pct}%</span></div>
         </div>
-        <div className="flex items-center gap-1.5 md:gap-2">
+        <Settings />
+        <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
           <div role="tablist" aria-label="View" className="flex rounded-2xl bg-ivory-deep p-1">
-            {([['map', MapIcon, 'Map'], ['list', List, 'Modules']] as const).map(([v, Icon, label]) => (
+            {([['map', MapIcon, 'Map'], ['list', List, 'List']] as const).map(([v, Icon, label]) => (
               <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold ${view === v ? 'bg-forest text-lime' : ''}`}><Icon size={14} /> {label}</button>
             ))}
           </div>

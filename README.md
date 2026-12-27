@@ -1,5 +1,13 @@
 # Wonderfield V3
 
+**[Wonderverse walkthrough and screenshots](docs/Wonderverse-log.md)** · [Playbook](docs/Wonderverse-Playbook.md)
+
+Start with **How it works** on Home or preview a reviewed starter. Open **Settings** for guide style, larger lessons, motion, initial map view and separate opt-in music and effects. In a world, open **Field guide** for the story and optional events. Choose **Discover → Modify → Region terrain** to repaint a region. **The Unwritten** opens a new branch proposal.
+
+Use Create → Live AI → Quick for a custom map. Select a thinking move or type naturally. Each discovery request is explicit. Discover → Ask answers without saving. Expand previews a branch. Modify previews local changes. Starter lessons use reviewed data. Editable outlines retain the classic editor. Pre-Wonderverse study maps keep their old layout.
+
+If the Python virtual environment and ignored settings live in another trusted local checkout, run `node backend/dev.mjs C:/path/to/that/checkout`. Only use a checkout whose interpreter you trust. It serves the current backend code. Never copy the settings into Vite.
+
 Start with a question or a topic. Pan the 2D learning map, open one activity, and return to the same path. See the [walkthrough](docs/V3-DEMO.md), [memory](docs/PROJECT_MEMORY.md) and [roadmap](docs/ROADMAP.md). Vite is the main app. Expo stays separate.
 
 ## Optional local AI generation

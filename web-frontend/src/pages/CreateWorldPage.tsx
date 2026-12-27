@@ -1,9 +1,12 @@
+import Settings from '../common/Settings';
+import { activities } from '../activities/presentation';
+import Thinking, { phrase, detectMove, type Move } from '../common/Thinking';
 import InfinityBot from '../common/InfinityBot';
 import { readGuide } from '../services/guide';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+
+import { ArrowRight, CheckCircle2, Sparkles, Map, Library, PencilLine } from 'lucide-react';
 import { useCreateWorld } from '../hooks/useCreateWorld';
 import { CATEGORIES, FEATURED, type TopicCard } from '../data/discover';
 import Button from '../common/Button';
@@ -11,52 +14,89 @@ import DiscoveryCard from '../dashboard/DiscoveryCard';
 import TopicIcon from '../common/TopicIcon';
 import { useWorlds } from '../hooks/useWorlds';
 import { reviewed } from '../services/reviewed';
-import { providerAvailable, requestExpeditionResult, type ExpeditionPath, type ExpeditionResult } from '../services/expedition';
+import {
+  providerAvailable,
+  requestExpeditionResult,
+  type ExpeditionPath,
+  type ExpeditionResult,
+} from '../services/expedition';
 import { makeWorld, sourceLabel } from '../study/studyWorld';
-
-const PLACEHOLDERS = ['Teach me Python from zero…', 'Explore the human brain…', 'Help me understand black holes…', 'Learn music theory…'];
 
 export default function CreateWorldPage() {
   const { create, loading, creationError } = useCreateWorld();
+  const [comparison, setComparison] = useState('');
+  const [move, setMove] = useState<Move>();
   const [prompt, setPrompt] = useState('');
   const [error, setError] = useState('');
   const location = useLocation();
-  useEffect(() => {
-    if (typeof location.state?.bytePrompt === 'string') {
-      setPrompt(location.state.bytePrompt);
-      setError('');
-    }
-  }, [location]);
+
   const [cat, setCat] = useState(0);
-  const [ph, setPh] = useState(0);
-
-  useEffect(() => { const t = setInterval(() => setPh((p) => (p + 1) % PLACEHOLDERS.length), 2800); return () => clearInterval(t); }, []);
-
   const navigate = useNavigate();
   const { addWorld } = useWorlds();
-  const [live, setLive] = useState<string | false>(false);
-  const [mode, setMode] = useState<'ai'|'catalog'|'sample'>();
-  const [path, setPath] = useState<ExpeditionPath>('full');
+  const [live, setLive] = useState<string | false>();
+  const [mode, setMode] = useState<'ai' | 'catalog' | 'sample'>();
+  const [path, setPath] = useState<ExpeditionPath>('quick');
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
   const [preview, setPreview] = useState<ExpeditionResult>();
-  const source = mode ?? 'catalog';
+  // Route state can suggest a source, but never triggers a network generation.
+  const incoming = location.state?.bytePrompt;
+  const custom =
+    typeof incoming === 'string' &&
+    incoming.trim().length > 0 &&
+    !FEATURED.some((t) => t.prompt === incoming);
+  const source = mode ?? (custom && live ? 'ai' : 'catalog');
   useEffect(() => {
+    const starter = location.state?.starter;
+    if (typeof starter !== 'string' && typeof incoming !== 'string') return;
+    const local = typeof starter === 'string';
+    setMode(local ? 'catalog' : undefined);
+    setPrompt(local ? starter : incoming);
+    setPath('quick');
+    setPreview(local ? reviewed(starter, 'quick') : undefined);
+    setComparison('');
+    setMove(undefined);
+    setError('');
+    document.querySelector('main')?.scrollTo({ top: 0 });
+  }, [location, incoming]);
+  const [retry, refresh] = useState(0);
+  useEffect(() => {
+    setLive(undefined);
     const health = new AbortController();
-    const timer = setTimeout(()=>health.abort(), 4000);
-    void providerAvailable(health.signal).then(ok=>{ if (!health.signal.aborted) { setLive(ok); } });
-    return ()=>{ clearTimeout(timer); health.abort(); request.current?.abort(); };
-  }, []);
+    const timer = setTimeout(() => {
+      health.abort();
+      setLive(false);
+    }, 4000);
+    void providerAvailable(health.signal).then((ok) => {
+      if (!health.signal.aborted) {
+        clearTimeout(timer);
+        setLive(ok);
+      }
+    });
+    return () => {
+      clearTimeout(timer);
+      health.abort();
+      request.current?.abort();
+    };
+  }, [retry]);
   const submit = async () => {
     const question = prompt.trim();
-    if (busy || loading || request.current || preview) return;
+    if (busy || loading || request.current || preview || (source === 'ai' && !live)) return;
     if (question.length < 2) return setError('Enter a topic or a question.');
     setError('');
+    document.querySelector('main')?.scrollTo({ top: 0 });
     if (source === 'sample') return create(question);
     if (source === 'catalog') {
-      const match = reviewed(question,path);
-      if (match) { setMode('catalog'); setPreview(match); }
-      else setError(live ? 'Choose Live AI in Map source to generate a custom path.' : 'No starter path matches yet. Try one of the topics below or choose an editable outline.');
+      const match = reviewed(question, path);
+      if (match) {
+        setMode('catalog');
+        setPreview(match);
+      } else
+        setError(
+          live
+            ? 'Choose Live AI in Map source to generate a custom path.'
+            : 'No starter path matches yet. Try one of the topics below or choose an editable outline.',
+        );
       return;
     }
     setMode('ai');
@@ -64,7 +104,15 @@ export default function CreateWorldPage() {
     request.current = controller;
     setBusy(true);
     try {
-      const result = await requestExpeditionResult(question,path,controller.signal,readGuide());
+      const result = await requestExpeditionResult(
+        phrase(question, move, comparison),
+        path,
+        controller.signal,
+        readGuide(),
+        { wonderverse: true, move: move ?? detectMove(question) },
+      );
+      if (result.origin !== 'provider')
+        throw Error('Live AI did not respond. Choose starter lessons for reviewed content.');
       if (!controller.signal.aborted) setPreview(result);
     } catch (err) {
       if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Try again.');
@@ -75,77 +123,290 @@ export default function CreateWorldPage() {
   };
   const open = () => {
     if (!preview) return;
-    const world = makeWorld(preview,prompt.trim());
+    const world = makeWorld(preview, preview.expedition.plan?.originalGoal ?? prompt.trim());
     addWorld(world);
-    navigate('/world/'+world.id);
+    navigate('/world/' + world.id);
   };
-  const pick = (t: TopicCard) => { if (busy) return; setPreview(undefined); setPrompt(t.prompt); if (source!=='ai') setMode(reviewed(t.prompt,path) ? 'catalog' : 'sample'); setError(''); document.querySelector('main')?.scrollTo({top:0}); };
+  const pick = (t: TopicCard) => {
+    if (busy || loading) return;
+    setPreview(undefined);
+    setPrompt(t.prompt);
+    if (source !== 'ai') setMode(reviewed(t.prompt, path) ? 'catalog' : live ? 'ai' : 'sample');
+    setError('');
+    document.querySelector('main')?.scrollTo({ top: 0 });
+  };
 
+  const locked = busy || loading;
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-8 pb-32 md:px-10 md:py-12">
-
-      {creationError && <p role="alert" className="my-3 text-coral-deep">{creationError}</p>}
-      <section className="grain relative overflow-hidden rounded-[36px] bg-forest p-6 text-ivory md:p-10">
-        <h1 className="relative text-4xl font-bold leading-tight md:text-6xl">What do you want to <span className="italic text-lime">learn</span>?</h1>
-        <p className="relative mt-3 max-w-xl text-lg text-sage">{source==='ai' ? 'Generate a map with '+live+'. Your question and teaching preferences go to the provider.' : source==='catalog' ? 'Choose a starter topic or enter a question about one.' : 'Open a local template or an editable outline for any topic.'}</p>
-        <div className="relative mt-4 flex flex-wrap gap-3 text-forest">
-          <select aria-label="Map source" className="rounded-xl bg-ivory p-2" disabled={busy || !!preview || loading} value={source} onChange={e=>{setMode(e.target.value as typeof source);setError('')}}>
-            {live && <option value="ai">Live AI · {live}</option>}
-            <option value="catalog">Starter lessons</option><option value="sample">Editable outline</option>
-          </select>
-          {source!=='sample' && <select aria-label="Path length" className="rounded-xl bg-ivory p-2" disabled={busy || !!preview} value={path} onChange={e=>setPath(e.target.value as ExpeditionPath)}>
-            <option value="full">Full · 5 stops</option><option value="quick">Quick · 3 stops</option>
-          </select>}
-        </div>
-        <p className="relative mt-2 text-sm text-sage">{live ? (source==='ai' ? 'Preview before saving.' : 'Choose Live AI in Map source for a custom answer.') : 'Local mode · AI is offline.'}</p>
-
-        <div className="relative mt-7 rounded-[28px] bg-ivory p-3 text-charcoal shadow-lift focus-within:ring-4 focus-within:ring-lime/60">
-          <div className="relative">
-            <textarea maxLength={600} disabled={busy || !!preview || loading} value={prompt} onChange={(e) => {setPrompt(e.target.value);setError('');}} rows={3} aria-label="Learning prompt"
-              onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && submit()}
-              className="w-full resize-none rounded-2xl bg-transparent p-4 text-xl outline-none" />
-            {!prompt && (
-              <AnimatePresence mode="wait">
-                <motion.span key={ph} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="pointer-events-none absolute left-4 top-4 text-xl text-ink-300">{PLACEHOLDERS[ph]}</motion.span>
-              </AnimatePresence>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 px-2 pb-1">
-            {error && <span role="alert" className="font-medium text-coral-deep">{error}</span>}
-            {preview ? <div className="w-full p-2">
-              <p>{sourceLabel(preview.origin)}</p>
-              <h2 className="text-2xl font-bold">{preview.expedition.title}</h2>
-              <ol className="my-4 list-decimal pl-5">{preview.expedition.modules.map(m=><li key={m.key}>{m.title}</li>)}</ol>
-              <Button onClick={open}>Open map</Button>
-              <button className="ml-4" onClick={()=>setPreview(undefined)}>Edit question</button>
-            </div> : busy ? <><span className="flex items-center gap-2" role="status"><InfinityBot mood="thinking" size={42}/>Building your map…</span><button onClick={()=>request.current?.abort()}>Cancel</button></> :
-            <Button variant="coral" size="lg" disabled={loading} onClick={submit}><Sparkles size={18} /> {source==='ai'?'Generate with AI':source==='sample'?'Open outline':'Preview map'}</Button>}
-          </div>
-        </div>
-      </section>
-
-      <h2 className="mb-4 mt-12 text-2xl font-bold">Try a starter topic</h2>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-        {FEATURED.map((t) => <DiscoveryCard key={t.prompt} topic={t} tall onPick={pick} />)}
+    <>
+      <div className="mb-5">
+        <h1 className="text-3xl font-bold sm:text-5xl">{preview ? 'Preview your map' : 'Create a world'}</h1>
+        <p className="wf-muted mt-2">
+          {preview
+            ? 'Check the learning goal and stops before saving in this browser.'
+            : 'Start with a short path. You can add new stops as you explore.'}
+        </p>
       </div>
-
-      <h2 className="mb-4 mt-12 text-2xl font-bold">More ideas for AI or editable outlines</h2>
-      <div role="tablist" className="flex flex-wrap gap-2">
-        {CATEGORIES.map((c, i) => (
-          <button key={c.name} role="tab" aria-selected={cat === i} onClick={() => setCat(i)}
-            className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${cat === i ? 'bg-forest text-lime shadow-[0_3px_0_#0E2A21]' : 'bg-white hover:bg-sage-soft'}`}>{c.name}</button>
-        ))}
-      </div>
-      <AnimatePresence mode="wait">
-        <motion.div key={cat} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 flex flex-wrap gap-3">
-          {CATEGORIES[cat].topics.map((t) => (
-            <motion.button key={t.label} whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }} onClick={() => pick(t)} className="flex items-center gap-3 rounded-2xl bg-white py-3 pl-3 pr-5 text-left shadow-card hover:shadow-lift">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime text-forest"><TopicIcon name={t.icon} size={20} /></span><span className="font-semibold">{t.label}</span>
-            </motion.button>
-          ))}
-        </motion.div>
-      </AnimatePresence>
-    </div>
+      {preview ? (
+        <section className="wf-panel wf-preview p-5 sm:p-8" aria-live="polite">
+          <p className="wf-label">
+            <CheckCircle2 size={17} />
+            {sourceLabel(preview.origin)} · {preview.expedition.modules.length} stops · About{' '}
+            {preview.expedition.plan?.timeBudget ?? preview.expedition.modules.length * 3} min
+          </p>
+          <h2 className="wf-heading mb-2 mt-3">{preview.expedition.title}</h2>
+          <p className="max-w-3xl text-ink-700">{preview.expedition.objective}</p>
+          <ol className="my-5 divide-y divide-forest/10 border-y border-forest/10">
+            {preview.expedition.modules.map((m, i) => {
+              const { label, icon: Icon } = activities[m.type];
+              return (
+                <li key={m.key} className="flex items-center gap-3 py-3">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sage-soft font-semibold">
+                    {i + 1}
+                  </span>
+                  <div className="flex flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <strong>{m.title}</strong>
+                    <span className="flex items-center gap-1.5 text-sm text-ink-700">
+                      <Icon size={16} />
+                      {label}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="mb-5 text-ink-700">
+            {preview.origin === 'provider'
+              ? 'AI can make mistakes. Check important claims as you learn.'
+              : 'Start at the stop marked Next. You can switch to List at any time.'}
+          </p>
+          <div className="flex flex-wrap items-center gap-5">
+            <Button onClick={open}>
+              <Map size={17} />
+              Open map
+            </Button>
+            <button className="wf-link" onClick={() => setPreview(undefined)}>
+              Edit question
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
+          <section className="wf-panel wf-composer p-4 sm:p-7">
+            <div className="wf-route-options">
+              <div className="grid grid-cols-1 gap-4">
+                <label className="text-sm font-semibold">
+                  Map source
+                  <select
+                    className="wf-input mt-1"
+                    aria-label="Map source"
+                    value={source}
+                    disabled={locked}
+                    onChange={(e) => {
+                      setMode(e.target.value as typeof source);
+                      setError('');
+                    }}
+                  >
+                    <option value="catalog">Reviewed starters</option>
+                    <option value="ai" disabled={!live}>
+                      Live AI · {live || (live === false ? 'Offline' : 'Checking…')}
+                    </option>
+                    <option value="sample">Editable outline</option>
+                  </select>
+                </label>
+                {source !== 'sample' && (
+                  <label className="text-sm font-semibold">
+                    Path length
+                    <select
+                      aria-label="Path length"
+                      className="wf-input mt-1"
+                      value={path}
+                      disabled={locked}
+                      onChange={(e) => setPath(e.target.value as ExpeditionPath)}
+                    >
+                      <option value="quick">Quick · 3 stops</option>
+                      <option value="full">Full · 5 stops</option>
+                    </select>
+                  </label>
+                )}
+              </div>
+              <p className="wf-muted mt-3">
+                {source === 'ai'
+                  ? 'Your question and teaching preferences go to ' +
+                    live +
+                    '. Check facts before relying on them. Usage limits apply.'
+                  : source === 'sample'
+                    ? 'Open a local template or a classic outline you can edit. No AI request.'
+                    : 'Choose a starter topic for a reviewed path. No AI request.'}
+              </p>
+              {source === 'ai' && !locked && (
+                <div className="mt-3 text-sm">
+                  <Settings teaching />
+                </div>
+              )}
+              {live === false && !locked && (
+                <button className="wf-link text-sm" onClick={() => refresh((n) => n + 1)}>
+                  Check AI availability again
+                </button>
+              )}
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="wf-question" className="block text-lg font-bold">
+                What would you like to learn?
+              </label>
+              {custom && !live && !mode && (
+                <p className="mb-2 mt-1 text-sm text-ink-700" role="status">
+                  {live === false
+                    ? 'Custom AI is offline. Try an editable outline or choose a starter.'
+                    : 'Checking Live AI for your question…'}
+                </p>
+              )}
+              <textarea
+                id="wf-question"
+                className="wf-input mt-3 !p-4 sm:!text-lg"
+                aria-label="Learning prompt"
+                disabled={locked}
+                value={prompt}
+                onChange={(e) => {
+                  setPrompt(e.target.value);
+                  setError('');
+                }}
+                onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && submit()}
+                rows={3}
+                maxLength={600}
+                placeholder={
+                  source === 'catalog'
+                    ? 'Try “How does the brain learn?”'
+                    : 'What would you like to understand?'
+                }
+              />
+              {source === 'ai' && !locked && (
+                <Thinking
+                  comparison={comparison}
+                  setComparison={setComparison}
+                  value={move}
+                  onChange={setMove}
+                />
+              )}
+              {(error || creationError) && (
+                <p role="alert" className="mt-3 rounded-xl bg-coral-soft p-3 text-[#833b26]">
+                  {error || creationError}
+                </p>
+              )}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                {busy ? (
+                  <>
+                    <span className="flex items-center gap-2" role="status">
+                      <InfinityBot mood="thinking" size={42} />
+                      Waiting for a lesson from {live}…
+                    </span>
+                    <button className="wf-link" onClick={() => request.current?.abort()}>
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Button onClick={submit} disabled={loading || (source === 'ai' && !live)} size="lg">
+                      {source === 'ai' ? (
+                        <Sparkles size={18} />
+                      ) : source === 'sample' ? (
+                        <PencilLine size={18} />
+                      ) : (
+                        <Map size={18} />
+                      )}
+                      {source === 'ai'
+                        ? 'Generate with AI'
+                        : source === 'sample'
+                          ? loading
+                            ? 'Opening…'
+                            : 'Open outline'
+                          : 'Preview map'}
+                    </Button>
+                    {source === 'ai' && !locked && (
+                      <button
+                        className="wf-link"
+                        onClick={() => {
+                          setMode('catalog');
+                          setError('');
+                        }}
+                      >
+                        Browse reviewed starters
+                      </button>
+                    )}
+                    {source !== 'ai' &&
+                      (live ? (
+                        <button
+                          className="wf-link"
+                          disabled={locked}
+                          onClick={() => {
+                            setMode('ai');
+                            setError('');
+                          }}
+                        >
+                          <Sparkles size={16} />
+                          Use Live AI <ArrowRight size={16} />
+                        </button>
+                      ) : (
+                        <span className="wf-muted">
+                          {live === false ? 'Local mode · AI offline' : 'Checking AI availability…'}
+                        </span>
+                      ))}
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+          {!locked && (
+            <>
+              <h2 className="wf-heading wf-section mb-4 flex items-center gap-2">
+                <Library size={23} />
+                {source === 'ai'
+                  ? 'Questions to adapt'
+                  : source === 'sample'
+                    ? 'Outline ideas'
+                    : 'Reviewed starter topics'}
+              </h2>
+              <div className="wf-topics">
+                {FEATURED.map((t) => (
+                  <DiscoveryCard key={t.prompt} topic={t} onPick={pick} />
+                ))}
+              </div>
+              <details className="wf-more mt-6">
+                <summary className="cursor-pointer py-3 font-semibold">More ideas by subject</summary>
+                <div role="group" aria-label="Topics" className="flex flex-wrap gap-2">
+                  {CATEGORIES.map((c, i) => (
+                    <button
+                      key={c.name}
+                      aria-pressed={cat === i}
+                      className={
+                        'min-h-11 rounded-full px-4 text-sm font-semibold ' +
+                        (cat === i
+                          ? 'bg-forest text-ivory'
+                          : 'border border-forest/20 bg-white hover:bg-sage-soft')
+                      }
+                      onClick={() => setCat(i)}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {CATEGORIES[cat].topics.map((t) => (
+                    <button
+                      key={t.label}
+                      className="wf-panel flex items-center gap-3 p-4 text-left font-semibold hover:!border-forest"
+                      onClick={() => pick(t)}
+                    >
+                      <TopicIcon name={t.icon} size={21} />
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </>
+          )}
+        </>
+      )}
+    </>
   );
 }
-

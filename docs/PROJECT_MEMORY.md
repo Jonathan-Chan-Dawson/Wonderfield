@@ -2,7 +2,19 @@
 
 Read this before a new pass. Update it with evidence at each handoff. Latest direction from Jonathan on December 26, 2026 takes precedence over earlier planning prompts.
 
-## V3 handoff · active
+## Wonderverse · painted map and sound · current V3
+
+Work in the independent V3 checkout. Keep the two deployment roots and preserve old Expo and Vite saves. The Wonderverse playbook, its thinking amendment and [implementation log](Wonderverse-log.md) supersede the dashboard and map assumptions below. xKiro has returned real provider results locally. It can time out. Continue to require an explicit AI action and show the actual outcome.
+
+The learner chose option 2 on the nine-style board, with weathering and luminous details from 1 and 8. Shared atlases now replace the first-pass SVG drawings on new charts. The fourteen region palettes and The Unwritten are different concepts. The latter is an invitation to extend a world. Region edits change appearance without changing activities. Legacy worlds keep their older geography. Music and effects are independent local preferences, both opt-in. Events advance only through map interactions. Study remains free of scenery, autoplay and narrative interruptions.
+
+### Current verification and onboarding
+
+The opening tour is optional. A starter shows a preview before saving and a typed custom question can select Live AI, with explicit submission. Settings has General, Infinity and Sound. The library has search, sorting and world actions. Resume and scores open the appropriate stop. The new gate reservation, deferred prerequisite scoring, first-quiz analytics, sky and cave actions and all four optional events are covered by the latest handoff.
+
+The painted build passed 72 backend tests, 39 web tests, typecheck, build and targeted lint. Verified fresh xKiro paths for medieval stained glass and ocean tides, a follow-up lesson for each, a transient Ask, original geometry after reload/undo and both audio streams in Chrome. Some generation attempts timed out or failed validation. Check factual claims. The rest of this file records earlier milestones.
+
+## Prior V3 handoff
 
 Jonathan chose feat/wonderfield-v3 for passes 2–4. It starts from V2 d6386a8. Leave V2 and main untouched. The protected C:/dev/Wonderfield checkout may show local changes because Git cannot advance its ref from this environment. The independent C:/workspace/Wonderfield-v2 working copy now uses the V3 branch. Check tree equality before future pushes.
 
@@ -45,3 +57,35 @@ Passes 1 through 9 have a local review build. See ROADMAP.md for scope by pass a
 - Browser review used the built files and FastAPI TestClient, with server traffic routed in process. Verified West → East, tie at 4, reversal at 5, keyboard selection, journal 3/3, Lens reload, changed nickname, optional lab undo, rule experiment, scheduling changes and the three-step catalog route through completion and reload. Checked widths 320, 390, 768, 1366 and 1440 with reduced motion. No physical-device, deployment or live-vendor verification.
 - Review fixes included dedicated portrait art, avoiding a blocking badge over study entry, unambiguous terrain module naming on Windows and keeping legacy browser saves safe on load failure. A single illustration is not a world generator. The practice atlas composes three deterministic islands, names and scores from a seed. The richer kit pipeline, open-ended dialogue, extended personalities and advanced editing are future work.
 - Next priority is an unaided learner run. Look for whether a player can explain the second chooser and transfer it to the sled problem. Keep Creative challenges opt-in and require factual corrections. Proceed with a provider only after a vendor, access limits, budget and server-side credentials are available.
+
+## Wonderverse W0
+
+V3 4923d91, only the two untracked briefs. Baseline 56 Python and 20 web tests passed, typecheck and build passed. Create → expedition validator → studyWorld → StudyPage → TrailMap. Keep React Flow as the camera for map/render and map/art. Pure map/generation owns geography. Backend wonderverse and services own the plan boundary. World operations own persistent changes. Expo stays independent.
+
+## Wonderverse W1
+
+Both woodblock registration and lunar rotation returned live xKiro quick paths in Chrome via FastAPI. See docs/preview/checkpoints/w1-*.webp. New study saves own axial charts. Pre-chart trails keep the existing renderer. The viewport portal shares React Flow's transform. Opening plots now favor a narrower footprint after phone review.
+
+## Wonderverse W2
+
+Added optional v1 WorldPlan, both validators, shared plan fixture and eleven moves. 13 targeted Python tests and three web checks passed. Live xKiro returned plans for woodblock registration and synchronous rotation. A partner analogy drifted to dance and one printing claim was too strong. Tightened instructions. Validation does not certify facts.
+
+## Wonderverse W3
+
+First live expansion rejected. Reduced focused responses to one typed activity and connection reason. Live Moon → libration returned 200 twice. Opened the fourth stop, reloaded with original three plots identical and undid back to three. See frontier, expanded and followup screenshots. Ask is transient. Local changes are titles or region biome, with single-step undo. 14 Python and 4 web targeted tests passed.
+
+## Wonderverse W4
+
+11 targeted study and map tests passed. New charts award 10 XP once. Existing history remains intact. Separate quiz evidence and a 24-hour review suggestion, restored light and next marker. No scenic redesign in study.
+
+## Wonderverse W5
+
+Story trigger suite and typecheck passed. Map-only Field guide carries five captioned signals, reversible containment, replay and lore off. Infinity's expression and Zero's ring share WF-001. Teaching settings and scoring are independent.
+
+## Wonderverse W6
+
+Scenario switch, Sky atlas, optional portal, quiz recall cave and one meteor sequence in Field guide. Seven targeted checks passed. No background generation or timed penalties. Other event types are future work.
+
+## Wonderverse W7
+
+Local V3 checks passed with 70 backend tests (one TestClient deprecation warning), 29 web tests, TypeScript, production build and targeted ESLint on 19 TypeScript files using the installed parser. Twenty seeds exercised replay, land flood-fill, path reachability, spacing and bridge coverage. Chrome checked live creation, Ask with unchanged save, lesson and card expansions, unchanged original coordinates, reload, undo, Zero, lore off, touch, keyboard, notes, older trails, preview cancellation and simulated 503 retry. Added local lesson introduction edits and an optional comparison input. See [the handoff](Wonderverse-log.md) for screenshots, exact commands and limitations. No changes to Expo or deployments.

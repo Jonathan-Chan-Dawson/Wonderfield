@@ -1,96 +1,141 @@
-import { personalities, readGuide, saveGuide, type Guide } from '../services/guide';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import Modal from './Modal';
+import { ArrowRight, Compass, MapPinned, Search, Sparkles } from 'lucide-react';
 import { nextModule } from '../utils/world';
 import type { World } from '../types';
-
+import Sheet from '../study/Sheet';
 import InfinityBot from './InfinityBot';
+import Settings from './Settings';
 
-export default function ByteGuide({
-  world,
-  compact,
-}: {
-  world?: World;
-  compact?: boolean;
-}) {
+const steps = [
+  [
+    'Start with a question',
+    Search,
+    'Try a reviewed starter, or bring your own question. With Live AI, your question stays here until you choose Generate.',
+  ],
+  [
+    'Find your first stop',
+    MapPinned,
+    'Open the building marked Next or switch to List. Drag to explore, pinch to zoom, or use Fit View to see the whole route. Practice is always open.',
+  ],
+  [
+    'Follow a new idea',
+    Sparkles,
+    'Discover starts from a stop. Ask leaves the map alone. Expand previews a new path you can keep or cancel. Modify changes a title, introduction or terrain right here.',
+  ],
+] as const;
+
+// Optional and replayable. Following a starter link previews it without writing a world.
+export default function ByteGuide({ world, tour = false }: { world?: World; tour?: boolean }) {
   const [open, show] = useState(false);
-  const [guide, setGuide] = useState(readGuide);
-  const [saved, setSaved] = useState(true);
-  function change(value:Guide) { setGuide(value); setSaved(saveGuide(value)); }
-  const voice = personalities[guide.style];
+  const [step, go] = useState(0);
   const next = world && nextModule(world);
   const close = () => show(false);
-  const action =
-    'block rounded-2xl bg-white/80 px-4 py-3 font-semibold text-forest hover:bg-lime';
+  const [title, , copy] = steps[step];
   return (
     <>
-      <button
-        aria-label="Ask Infinity"
-        onClick={() => show(true)}
-        className="flex items-center gap-3 rounded-2xl text-left text-ivory hover:bg-forest-700 md:px-3 md:py-2"
-      >
-        <InfinityBot mood={next ? "curious" : "happy"} size={46} />
-        {!compact && (
-          <span>
-            <strong>Ask Infinity</strong>
-            <span className="block text-xs text-sage">Find your next step</span>
-          </span>
-        )}
-      </button>
-      <Modal open={open} onClose={close} title="Infinity · Local study guide">
-        <div className="space-y-3 text-forest">
-          <div className="flex items-center gap-4 rounded-2xl bg-forest p-4 text-ivory">
-            <div className="shrink-0">
-              <InfinityBot size={74} mood={guide.style==='rival'?'determined':guide.style==='clumsy'?'surprised':guide.humor?'playful':guide.style==='direct'?'thinking':'happy'} />
+      {tour ? (
+        <button
+          type="button"
+          className="wf-tour-link"
+          onClick={() => {
+            go(0);
+            show(true);
+          }}
+        >
+          <Compass size={17} />
+          How it works
+        </button>
+      ) : (
+        <button
+          aria-label="Ask Infinity"
+          title="Infinity · Help and teaching style"
+          onClick={() => {
+            go(0);
+            show(true);
+          }}
+          className="flex items-center gap-2 rounded-full"
+        >
+          <InfinityBot mood={next ? 'curious' : 'happy'} size={46} />
+        </button>
+      )}
+      {open && (
+        <Sheet title={tour ? 'Your first world' : 'Ask Infinity'} close={close}>
+          {!tour && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+              {world && next && (
+                <Link
+                  className="font-semibold underline"
+                  onClick={close}
+                  to={'/world/' + world.id + '?continue=1'}
+                >
+                  Resume {next.title} →
+                </Link>
+              )}
+              <Settings teaching />
             </div>
-            <p>
-              {voice.greeting} {guide.humor && voice.joke}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-4 px-2">
-            <label>Guide voice <select className="rounded-lg bg-white p-2" value={guide.style}
-              onChange={e=>change({...guide,style:e.target.value as Guide['style']})}>
-              {Object.entries(personalities).map(([key,item])=><option value={key} key={key}>{item.name}</option>)}
-            </select></label>
-            <label><input type="checkbox" checked={guide.humor} onChange={e=>change({...guide,humor:e.target.checked})}/> Humor</label>
-          </div>
-          <p className="px-2 text-sm">{saved ? 'Voice applies to new AI lessons. Saved lessons stay the same.' : 'Could not save this preference.'}</p>
-          {world && next && (
-            <Link
-              className={action}
-              onClick={close}
-              to={'/world/' + world.id + '?continue=1'}
-            >
-              Continue with {next.title} →
-            </Link>
           )}
-          {[
-            'Learn Python from zero',
-            'Explore the secrets of space',
-            'Understand machine learning',
-          ].map((prompt) => (
-            <Link
-              key={prompt}
-              className={action}
-              to="/create"
-              state={{ bytePrompt: prompt }}
-              onClick={close}
-            >
-              {prompt} →
-            </Link>
-          ))}
-          <details className="p-3">
-            <summary className="cursor-pointer font-semibold">
-              How do I unlock a lesson?
-            </summary>
-            <p className="mt-2">
-              Follow the lines back to the earlier modules. Complete each
-              prerequisite, then return to the map.
-            </p>
-          </details>
-        </div>
-      </Modal>
+          <div className="wf-tour">
+            <div className="flex items-center gap-3">
+              <InfinityBot size={70} mood={step === 0 ? 'curious' : step === 1 ? 'thinking' : 'proud'} />
+              <p className="text-sm font-semibold text-lime">Infinity · Step {step + 1} of 3</p>
+            </div>
+            <div aria-live="polite">
+              <h3 className="mb-2 text-2xl font-bold">{title}</h3>
+              <p>{copy}</p>
+            </div>
+            <div className="mt-5 flex gap-2">
+              {steps.map(([name, Symbol], i) => (
+                <button
+                  key={name}
+                  className="grow rounded-xl"
+                  aria-label={name}
+                  aria-pressed={step === i}
+                  onClick={() => go(i)}
+                >
+                  <Symbol aria-hidden size={18} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="my-4 flex flex-wrap items-center justify-between gap-3">
+            <button className="min-h-11 px-2 font-semibold" onClick={step ? () => go(step - 1) : close}>
+              {step ? 'Back' : 'Skip tour'}
+            </button>
+            {step < 2 ? (
+              <button className="wf-option !flex-none" onClick={() => go(step + 1)}>
+                Next tip <ArrowRight size={17} />
+              </button>
+            ) : (
+              <Link className="wf-option !flex-none" onClick={close} to="/create">
+                Create your world <ArrowRight size={17} />
+              </Link>
+            )}
+          </div>
+          <Link
+            className="flex min-h-12 items-center justify-between rounded-2xl bg-white p-4 font-semibold"
+            onClick={close}
+            to="/create"
+            state={{ starter: 'Discover the secrets of space.' }}
+          >
+            Preview a space map <ArrowRight size={18} />
+          </Link>
+          <p className="mt-3 text-sm text-ink-700">
+            Reviewed lessons · No AI request. Open the map to save it in this browser.
+          </p>
+          {!tour && (
+            <details className="mt-3">
+              <summary className="cursor-pointer py-2 font-semibold">
+                How do scores and practice work?
+              </summary>
+              <p>
+                Finish each stop for 10 XP once. If a stop recommends an earlier lesson, you can practice now.
+                Finish that lesson to unlock scoring. Quiz reviews keep the first score.
+              </p>
+            </details>
+          )}
+        </Sheet>
+      )}
     </>
   );
 }

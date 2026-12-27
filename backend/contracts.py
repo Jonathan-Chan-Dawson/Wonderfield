@@ -1,13 +1,9 @@
 """Authoritative wire models. Mirror changes in src/model.ts and both test suites."""
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
-
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
-Key = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9-]{0,39}$")]
-
-
-class Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
+from pydantic import Field, model_validator
+from .wonderverse.base import Text, Key, Strict
+from .wonderverse.plan import Asset, Biome, Focus, Material, Region, WorldPlan
+from .wonderverse.prompts import Move
 
 
 class Guide(Strict):
@@ -20,6 +16,9 @@ class Request(Strict):
     prompt: Text
     path: Literal['quick', 'full'] = 'full'
     guide: Guide | None = None
+    wonderverse: Literal[True] | None = None
+    move: Move | None = None
+    focus: Focus | None = None
 
 
 class Section(Strict):
@@ -96,7 +95,7 @@ class Edge(Strict):
     relationship: Literal["related", "practice", "prerequisite"]
 
 
-class World(Strict):
+class Route(Strict):
     title: Text = Field(max_length=80)
     description: Text
     objective: Text
@@ -112,4 +111,50 @@ class World(Strict):
         for edge in self.connections:
             if edge.source == edge.target or not {edge.source, edge.target} <= keys:
                 raise ValueError("Invalid connection")
+        remaining = set(keys)
+        while remaining:
+            blocked = {e.target for e in self.connections if e.relationship == "prerequisite" and e.source in remaining}
+            if not remaining - blocked:
+                raise ValueError("Cyclic prerequisites")
+            remaining &= blocked
         return self
+
+
+class World(Route):
+    plan: WorldPlan | None = None
+
+    @model_validator(mode="after")
+    def validate_plan(self):
+        if self.plan:
+            self.plan.check({m.key for m in self.modules}, self.connections)
+        return self
+
+
+class Role(Strict):
+    key: Key
+    assetKey: Asset
+
+
+class Proposal(Route):
+    regions: list[Region] = Field(min_length=1, max_length=5)
+    roles: list[Role] = Field(min_length=1, max_length=5)
+    reasons: list[Text] = Field(max_length=20)
+
+
+class FocusResult(Strict):
+    """A follow-up never proposes a replacement graph or any geometry."""
+    module: Overview | Flashcards | Quiz = Field(discriminator="type")
+    reason: Text
+    objective: Text
+    biome: Biome
+    material: Material
+    assetKey: Asset
+
+    def proposal(self, question: str) -> Proposal:
+        """Attach the new activity to its own region with trusted ownership."""
+        m = self.module
+        return Proposal(title=m.title, description=self.reason, objective=self.objective,
+                        difficulty="beginner", modules=[m], connections=[], reasons=[],
+                        roles=[Role(key=m.key, assetKey=self.assetKey)],
+                        regions=[Region(id="branch", title=m.title, guidingQuestion=question,
+                                        biome=self.biome, material=self.material, conceptIds=[m.key])])

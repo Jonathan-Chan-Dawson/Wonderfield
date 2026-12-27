@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Background, BackgroundVariant, Controls, MiniMap, Panel, ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, useReactFlow, type Edge, type Node } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { Point, Status, World } from '../types';
-import { statusOf } from '../utils/world';
+import { nextModule, statusOf } from '../utils/world';
 import { CurveEdge, HaloNode, LessonNode, ProjectNode, RegionNode, RootNode, SIZE, type HaloData, type OrbData } from './nodes';
 
 const nodeTypes = { root: RootNode, region: RegionNode, lesson: LessonNode, project: ProjectNode, halo: HaloNode };
@@ -77,6 +77,9 @@ function Inner({ world, selectedId, focusId, onSelect, onMove }: Props) {
     return () => clearTimeout(t);
   }, [focusId, fitView]);
 
+  // At phone scale framing all decorative halos makes the text unreadable.
+  // Start at the next action. The Fit control still shows the entire outline.
+  const start = window.innerWidth < 680 && !world.expedition ? nextModule(world) : undefined;
   return (
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
       onNodeClick={(_, n) => n.type !== 'halo' && onSelect(n.id)} onPaneClick={() => onSelect(null)}
@@ -88,7 +91,7 @@ function Inner({ world, selectedId, focusId, onSelect, onMove }: Props) {
         if (!['Enter',' '].includes(event.key)) return;
         const id=(event.target as HTMLElement).closest<HTMLElement>('.react-flow__node')?.dataset.id;
         if (id && world.modules.some(m=>m.id===id)) { event.preventDefault(); onSelect(id); }
-      }} fitViewOptions={{ padding: world.expedition ? (window.innerWidth < 680 ? .36 : .16) : .06 }} minZoom={0.2} maxZoom={1.8} className="map-canvas" proOptions={{ hideAttribution: false }}>
+      }} fitViewOptions={start ? { nodes:[{id:start.id}],maxZoom:1,padding:0.6 } : { padding: world.expedition ? (window.innerWidth < 680 ? .36 : .16) : .06 }} minZoom={0.2} maxZoom={1.8} className="map-canvas" proOptions={{ hideAttribution: false }}>
       <Background variant={BackgroundVariant.Dots} gap={36} size={1.5} color="#2D6652" />
       <Controls showInteractive={false} position="bottom-left" fitViewOptions={{ padding: 0.15, duration: 500 }} />
       <MiniMap pannable zoomable className="!hidden md:!block" maskColor="rgba(14,42,33,.72)" nodeColor={(n) => (n.type === 'halo' ? 'transparent' : (n.data as OrbData).module.color)} />

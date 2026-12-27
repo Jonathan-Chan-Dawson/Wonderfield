@@ -6,8 +6,11 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
-const python = join(root,'.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');
-const envFile = join(root,'backend','.env');
+// In a second checkout, explicitly point to an existing local venv and settings.
+// Only the interpreter and allowlisted settings come from there. Serve the current source.
+const localRoot = process.argv[2] || root;
+const python = join(localRoot,'.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');
+const envFile = join(localRoot,'backend','.env');
 const settings = existsSync(envFile) ? parseEnv(readFileSync(envFile,'utf8')) : {};
 const env = {...process.env};
 // Load only Wonderfield settings. The file cannot change the Python executable or search path.

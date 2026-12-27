@@ -1,11 +1,28 @@
 export type ModuleKind = 'root' | 'region' | 'lesson' | 'project';
-export type ActivityType = 'flashcards' | 'quiz' | 'matching' | 'pomodoro' | 'assessment' | 'mastery' | 'completed' | 'created';
+export type ActivityType =
+  | 'flashcards'
+  | 'quiz'
+  | 'matching'
+  | 'pomodoro'
+  | 'assessment'
+  | 'mastery'
+  | 'completed'
+  | 'created';
 export type Status = 'completed' | 'current' | 'locked';
 
-export interface Term { term: string; definition: string }
-export interface Point { x: number; y: number }
+export interface Term {
+  term: string;
+  definition: string;
+}
+export interface Point {
+  x: number;
+  y: number;
+}
 
 export interface LearningModule {
+  mastery?: { firstScore?: number; reviewAt: string };
+  edited?: boolean;
+  discovery?: string;
   studyNote?: string;
   id: string;
   title: string;
@@ -21,7 +38,12 @@ export interface LearningModule {
   position: Point;
 }
 
-export interface WorldEdge { id: string; source: string; target: string; relationship?: 'prerequisite' | 'related' | 'practice' }
+export interface WorldEdge {
+  id: string;
+  source: string;
+  target: string;
+  relationship?: 'prerequisite' | 'related' | 'practice';
+}
 
 export interface HistoryEntry {
   id: string;
@@ -37,6 +59,12 @@ export interface HistoryEntry {
 }
 
 export interface World {
+  event?: import('./world/events').EventState;
+  scenario?: 'restoration' | 'expedition';
+  story?: import('./world/story').Story;
+  requests?: string[];
+  undo?: import('./world/patch').Undo;
+  chart?: import('./map/generation/chart').Chart;
   expedition?: import('./services/expedition').ExpeditionResult;
   id: string;
   title: string;

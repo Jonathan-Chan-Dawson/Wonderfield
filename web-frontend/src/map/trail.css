@@ -1,28 +1,426 @@
-.trail { height:100%; position:relative; color:#173d32; background:#dceec6; overflow:hidden; }
-.trail .react-flow__handle { visibility:hidden; top:49px; bottom:auto; }
-.trail-stop { display:flex; width:180px; height:178px; align-items:center; flex-direction:column; cursor:pointer; }
-.trail-marker { position:relative; display:grid; place-items:center; width:98px; height:98px; transition:transform .16s; }
-.trail-marker svg:first-child { position:absolute; inset:0; filter:drop-shadow(0 5px 0 #46775b); }
-.trail-marker svg:nth-child(2) { position:relative }
-.trail-marker b { position:absolute; right:-2px; top:2px; border-radius:50%; background:#173d32; color:white; width:29px; height:29px; display:grid; place-items:center; font-size:14px; }
-.trail-stop.completed b { background:#227652 }
-.trail-stop.locked { color:#526456 }
-.trail-sign { margin-top:8px; padding:7px 12px 9px; border-radius:15px; text-align:center; background:#fffef4; box-shadow:0 3px 0 #54815545; line-height:1.12; }
-.trail-sign small { display:block; font-size:12px; color:#496456; margin-bottom:4px; font-weight:600; }
-.trail-sign strong { font-size:16px; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.trail .react-flow__node:is(:hover,:focus-visible) .trail-marker { transform:translateY(-5px) }
-.trail .react-flow__node:focus-visible { outline:3px solid #244936; border-radius:16px }
-.trail .react-flow__controls { border-radius:12px; overflow:hidden; margin:0 15px 22px 0 }
-.trail .react-flow__controls-button { background:#fffef4; width:36px; height:36px; color:#173d32 }
-.valley { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
-.trail .react-flow__minimap { margin:0 0 54px 16px; border-radius:16px; background:#fffeed; border:3px solid #fffef4; box-shadow:0 3px 10px #39573230; overflow:hidden }
-.trail-hint { position:absolute; z-index:5; left:16px; bottom:14px; font-size:13px; padding:6px 14px; background:#fffef4; border-radius:24px; font-weight:600; box-shadow:0 2px 0 #27564328 }
-.trail-guide {position:absolute; top:-29px; left:16px; z-index:2; transform:rotate(-12deg); filter:drop-shadow(0 2px 1px #205b3730)}
-.trail-sign {border:1px solid #2144351c}
-@media(max-width:819px){
- .valley{width:100%;left:0}
- .trail .react-flow__controls { flex-direction:row; margin-right:8px }
- .trail .react-flow__minimap { margin:0 0 57px 9px; border-radius:12px }
- .trail-hint { left:9px; bottom:22px; font-size:11px }
+.trail {
+  height: 100%;
+  position: relative;
+  color: #173d32;
+  background: #dceec6;
+  overflow: hidden;
 }
-@media (prefers-reduced-motion:reduce){.trail-marker{transition:none}}
+.trail .react-flow__handle {
+  visibility: hidden;
+  top: 49px;
+  bottom: auto;
+}
+.trail-stop {
+  display: flex;
+  width: 180px;
+  height: 178px;
+  align-items: center;
+  flex-direction: column;
+  cursor: pointer;
+}
+.trail-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 98px;
+  height: 98px;
+  transition: transform 0.16s;
+}
+.trail-marker svg:first-child {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 5px 0 #46775b);
+}
+.trail-marker svg:nth-child(2) {
+  position: relative;
+}
+.trail-marker b {
+  position: absolute;
+  right: -2px;
+  top: 2px;
+  border-radius: 50%;
+  background: #173d32;
+  color: white;
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+}
+.trail-stop.completed b {
+  background: #227652;
+}
+.trail-stop.locked {
+  color: #526456;
+}
+.trail-sign {
+  margin-top: 8px;
+  padding: 7px 12px 9px;
+  border-radius: 15px;
+  text-align: center;
+  background: #fffef4;
+  box-shadow: 0 3px 0 #54815545;
+  line-height: 1.12;
+}
+.trail-sign small {
+  display: block;
+  font-size: 12px;
+  color: #496456;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.trail-sign strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.trail .react-flow__node:is(:hover, :focus-visible) .trail-marker {
+  transform: translateY(-5px);
+}
+.trail .react-flow__node:focus-visible {
+  outline: 3px solid #244936;
+  border-radius: 16px;
+}
+.trail .react-flow__controls {
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 0 15px 22px 0;
+}
+.trail .react-flow__controls-button {
+  background: #fffef4;
+  width: 36px;
+  height: 36px;
+  color: #173d32;
+}
+.valley {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.trail .react-flow__minimap {
+  margin: 0 0 54px 16px;
+  border-radius: 16px;
+  background: #fffeed;
+  border: 3px solid #fffef4;
+  box-shadow: 0 3px 10px #39573230;
+  overflow: hidden;
+}
+.trail-hint {
+  position: absolute;
+  z-index: 5;
+  left: 16px;
+  bottom: 14px;
+  font-size: 13px;
+  padding: 6px 14px;
+  background: #fffef4;
+  border-radius: 24px;
+  font-weight: 600;
+  box-shadow: 0 2px 0 #27564328;
+}
+.trail-guide {
+  position: absolute;
+  top: -29px;
+  left: 16px;
+  z-index: 2;
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 2px 1px #205b3730);
+}
+.trail-sign {
+  border: 1px solid #2144351c;
+}
+@media (max-width: 819px) {
+  .valley {
+    width: 100%;
+    left: 0;
+  }
+  .trail .react-flow__controls {
+    flex-direction: row;
+    margin-right: 8px;
+  }
+  .trail .react-flow__minimap {
+    margin: 0 0 57px 9px;
+    border-radius: 12px;
+  }
+  .trail-hint {
+    left: 9px;
+    bottom: 22px;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trail-marker {
+    transition: none;
+  }
+}
+
+.painted-trail {
+  background: #067f98;
+  isolation: isolate;
+}
+.painted-trail.night {
+  background: #10163f;
+}
+.painted-trail .react-flow__viewport {
+  isolation: isolate;
+}
+.painted-trail .landscape {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  z-index: -1;
+}
+.painted-trail .paint.copper {
+  filter: hue-rotate(127deg) saturate(0.69);
+}
+.painted-trail .paint.sandstone {
+  filter: sepia(0.32) saturate(1.4);
+}
+.painted-trail .trail-marker {
+  height: 134px;
+  width: 140px;
+  flex-shrink: 0;
+}
+.painted-trail .trail-marker > svg:first-child {
+  inset: auto auto -9px;
+  filter: drop-shadow(3px 5px 3px #203e4855);
+  max-width: none;
+  overflow: visible;
+}
+.painted-trail .trail-marker b {
+  top: 20px;
+  right: -6px;
+  border: 2px solid #fffcdf;
+  box-shadow: 0 2px 5px #102e3950;
+}
+.painted-trail .trail-marker b svg:first-child {
+  position: static;
+  filter: none;
+}
+.painted-trail .trail-sign {
+  margin-top: 1px;
+  box-shadow:
+    0 3px 1px #31433253,
+    0 5px 18px #182c342b;
+  border: 1.5px solid #fff9db;
+  background: #fffaf0;
+  border-radius: 13px;
+  padding: 7px 12px;
+}
+.painted-trail .trail-sign small {
+  margin-bottom: 2px;
+  letter-spacing: 0.025em;
+}
+.painted-trail .trail-sign strong {
+  font-weight: 750;
+  line-height: 1.14;
+}
+.painted-trail .trail-stop.current:has(.trail-marker b) .trail-sign {
+  color: #1c392f;
+}
+.painted-trail .trail-stop.completed .trail-sign {
+  background: #d2f5be;
+  border-color: #92d396;
+}
+.painted-trail .trail-stop.next .trail-sign {
+  background: #163f34;
+  color: #fff !important;
+  border-color: #def584;
+}
+.painted-trail .trail-stop.next .trail-sign small {
+  color: #d6f899;
+}
+.painted-trail .trail-stop.next .trail-marker b {
+  background: #c8f578;
+  color: #163f34;
+  border-color: #163f34;
+}
+.painted-trail .react-flow__node {
+  cursor: pointer;
+}
+.field-trigger,
+.unwritten {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  background: #fffdf2;
+  border-radius: 24px;
+  box-shadow:
+    0 3px 2px #10283631,
+    0 5px 17px #152e3e33;
+  position: absolute;
+  left: 16px;
+  top: 13px;
+  padding: 4px 15px 4px 7px;
+  font-weight: 700;
+  font-size: 14px;
+  z-index: 6;
+  min-height: 44px;
+}
+.unwritten {
+  left: auto;
+  right: 16px;
+  padding: 0 16px;
+  color: #eeecff;
+  background: #31294e;
+  border: 1px solid #dfdcff;
+}
+.unwritten svg {
+  color: #a3ffff;
+}
+.ghost-landmark {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  pointer-events: auto;
+  color: #fff;
+  filter: drop-shadow(0 0 15px #fff);
+}
+.ghost-landmark span {
+  border: 1px dashed #fff;
+  background: #28254d;
+  border-radius: 15px;
+  padding: 4px 11px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.field-zero {
+  transform: rotate(8deg);
+  filter: hue-rotate(70deg);
+}
+.field-signal {
+  position: absolute;
+  z-index: 6;
+  bottom: 93px;
+  left: 22px;
+  font-size: 27px;
+  background: #173d32;
+  color: #dcff82;
+  border-radius: 20px;
+  padding: 0 6px;
+  pointer-events: none;
+}
+@media (max-width: 819px) {
+  .painted-trail .trail-sign strong {
+    font-size: 18px;
+  }
+  .painted-trail .trail-sign small {
+    font-size: 15px;
+  }
+  .field-trigger,
+  .unwritten {
+    top: 8px;
+    font-size: 13px;
+    min-height: 42px;
+  }
+  .unwritten {
+    right: 8px;
+    padding: 0 11px;
+  }
+  .field-trigger {
+    left: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .painted-trail .react-flow__node {
+    animation: arrive 0.46s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      translate: 0 -14px;
+    }
+  }
+  .field-ring,
+  .field-signal,
+  .restored-light {
+    animation: signal 2.5s ease-in-out infinite;
+  }
+  @keyframes signal {
+    0%,
+    100% {
+      opacity: 0.7;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  .meteor {
+    animation: fall 0.8s ease-in;
+  }
+  @keyframes fall {
+    from {
+      transform: translate(320px, -430px);
+    }
+  }
+  .signal-path {
+    stroke-dasharray: 4 24;
+    animation: drift-signal 2s linear infinite;
+  }
+  @keyframes drift-signal {
+    to {
+      stroke-dashoffset: -56;
+    }
+  }
+}
+.painted-trail .trail-sign {
+  position: relative;
+  min-width: 110px;
+}
+.painted-trail .trail-stop .trail-marker {
+  flex: 0 0 134px;
+}
+.painted-trail .trail-sign small {
+  font-weight: 700;
+}
+.ghost-landmark:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 260px;
+  height: 210px;
+  left: -77px;
+  top: -25px;
+  background: radial-gradient(ellipse, #faffffeb 8%, #efffff6b 43%, transparent 68%);
+  pointer-events: none;
+}
+.ghost-landmark:focus-visible {
+  outline: 3px solid #fff;
+}
+.painted-trail .react-flow__controls-button {
+  min-height: 40px;
+  min-width: 40px;
+}
+.painted-trail .trail-stop.locked {
+  color: #24483c;
+}
+
+.painted-trail .compact-stop .trail-sign {
+  padding: 8px;
+  width: 207px;
+  max-width: none;
+  flex: none;
+}
+.painted-trail .compact-stop .trail-sign strong {
+  font-size: 24px;
+}
+.painted-trail .compact-stop .trail-sign small {
+  display: none;
+}
+.painted-trail :is(.compact-stop, .overview-only) .trail-marker b {
+  scale: 1.45;
+}
+.painted-trail .overview-only .trail-marker b {
+  scale: 2.3;
+  right: 0;
+}
+.painted-trail .overview-only .trail-sign {
+  display: none;
+}
+.painted-trail .overview-only:focus-visible .trail-sign {
+  display: block;
+}

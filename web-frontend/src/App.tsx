@@ -1,3 +1,5 @@
+import { usePreferences } from './hooks/usePreferences';
+import { Soundtrack } from './audio';
 import { lazy, Suspense } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
@@ -18,22 +20,36 @@ function WorldRoute() {
 }
 
 export default function App() {
+  const preferences = usePreferences();
   return (
-    <MotionConfig reducedMotion="user">
-      <WorldsProvider><HashRouter><RewardsProvider>
-        <Suspense fallback={<p role="status" className="p-6">Opening Wonderfield…</p>}>
-          <Routes>
-            <Route element={<AppShell />}>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/library" element={<Navigate to="/" replace />} />
-              <Route path="/create" element={<Create />} />
-              <Route path="/activity" element={<Activity />} />
-            </Route>
-            <Route path="/world/:id" element={<WorldRoute />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </RewardsProvider></HashRouter></WorldsProvider>
+    <MotionConfig reducedMotion={preferences.quiet ? 'always' : 'user'}>
+      <div className="h-full" data-reduce={preferences.quiet} data-large={preferences.large}>
+        <Soundtrack />
+        <WorldsProvider>
+          <HashRouter>
+            <RewardsProvider>
+              <Suspense
+                fallback={
+                  <p role="status" className="p-6">
+                    Opening Wonderfield…
+                  </p>
+                }
+              >
+                <Routes>
+                  <Route element={<AppShell />}>
+                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/library" element={<Navigate to="/" replace />} />
+                    <Route path="/create" element={<Create />} />
+                    <Route path="/activity" element={<Activity />} />
+                  </Route>
+                  <Route path="/world/:id" element={<WorldRoute />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </Suspense>
+            </RewardsProvider>
+          </HashRouter>
+        </WorldsProvider>
+      </div>
     </MotionConfig>
   );
 }

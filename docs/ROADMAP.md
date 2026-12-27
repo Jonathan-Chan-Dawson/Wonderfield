@@ -1,5 +1,11 @@
 # Wonderfield V3 roadmap
 
+## Wonderverse · local V3 implementation
+
+Read [Wonderverse-log.md](Wonderverse-log.md) for the current W0–W7 handoff. The [playbook](Wonderverse-Playbook.md) supersedes earlier creative directions. Live local xKiro calls now verified for creation, answering and adding lessons and cards. Keep the opt-in boundary. Painted terrain, the frontier, the four optional encounters and local sound controls are in V3. The latest usability pass adds optional onboarding, direct resume, first-attempt review links, world actions, teaching preferences and display controls. Further work includes human content review, testing physical phones and very large saves, semantic duplicate detection and more varied domain-specific simulations.
+
+## Earlier V3 checkpoints
+
 Follow [project memory](PROJECT_MEMORY.md). See [screenshots and walkthrough](V3-DEMO.md). Keep each pass independently reviewable.
 
 ## Foundation 1 · implemented

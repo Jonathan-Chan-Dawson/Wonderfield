@@ -1,0 +1,59 @@
+{
+  "title": "Tidal clocks",
+  "description": "Timing the shoreline",
+  "objective": "Explain changing tide times",
+  "difficulty": "beginner",
+  "modules": [
+    {
+      "key": "moon",
+      "title": "A lunar day",
+      "type": "overview",
+      "config": {
+        "introduction": "Compare successive lunar transits.",
+        "sections": [
+          {
+            "heading": "Catch up",
+            "body": "As Earth rotates, the Moon also moves eastward in its orbit.",
+            "example": "On average the Moon returns to the meridian about 50 minutes later each day."
+          }
+        ]
+      }
+    }
+  ],
+  "connections": [],
+  "plan": {
+    "id": "w-tides",
+    "schemaVersion": 1,
+    "generatorVersion": 1,
+    "seed": 42,
+    "revision": 0,
+    "originalGoal": "Tidal clocks",
+    "level": "beginner",
+    "timeBudget": 3,
+    "scenario": "restoration",
+    "regions": [
+      {
+        "id": "earth",
+        "title": "Earth",
+        "guidingQuestion": "When is moonrise?",
+        "biome": "frost",
+        "material": "copper",
+        "conceptIds": [
+          "moon"
+        ]
+      }
+    ],
+    "landmarks": [
+      {
+        "id": "moon",
+        "regionId": "earth",
+        "conceptId": "moon",
+        "activityId": "moon",
+        "assetKey": "hall",
+        "title": "A lunar day",
+        "minutes": 3
+      }
+    ],
+    "links": []
+  }
+}
