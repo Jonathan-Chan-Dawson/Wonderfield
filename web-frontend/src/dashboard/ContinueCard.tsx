@@ -1,27 +1,30 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Compass } from 'lucide-react';
+import { ArrowRight, Map, Sparkles } from 'lucide-react';
 import type { World } from '../types';
 import { nextModule, progressOf } from '../utils/world';
-import ProgressRing from '../common/ProgressRing';
 
-export default function ContinueCard({ world }: { world: World }) {
-  const { pct } = progressOf(world);
+export default function ContinueCard({ world, name }: { world: World; name: string }) {
+  const { done, total } = progressOf(world);
   const next = nextModule(world);
   return (
-    <Link to={'/world/' + world.id + '?continue=1'} className="wf-panel wf-resume">
-      <div className="min-w-0">
-        <p className="wf-label">
-          <Compass size={16} /> {next ? 'Continue learning' : 'Review your world'}
-        </p>
-        <h2 className="mb-1 mt-3 line-clamp-2 text-2xl font-bold">{world.title}</h2>
-        <p>{next ? 'Up next · ' + next.title : 'Every stop complete'}</p>
-        <span className="wf-link mt-2">
-          {next ? 'Resume' : 'Explore'} <ArrowRight size={18} />
-        </span>
+    <div className="wf-resume">
+      <p className="wf-label">
+        <Sparkles size={16} aria-hidden /> {name ? 'Welcome back, ' + name : 'Welcome back'}
+      </p>
+      <h1 className="line-clamp-2">{world.title}</h1>
+      <p className="wf-next line-clamp-2">
+        {next ? 'Up next · ' + next.title : done === total && total ? 'Every stop complete' : 'Explore your world'}
+      </p>
+      {total > 0 && <div className="wf-track">
+        <progress aria-label="Completed stops" value={done} max={total} />
+        {done} of {total} complete
+      </div>}
+      <div className="wf-actions">
+        <Link to={'/world/' + world.id + (next ? '?continue=1' : '')} className="wf-gold">
+          {next ? 'Resume' : 'Revisit world'} <ArrowRight size={19} aria-hidden />
+        </Link>
+        {next && <Link to={'/world/' + world.id}><Map size={18} aria-hidden /> Open world</Link>}
       </div>
-      <ProgressRing pct={pct} size={76} stroke={7} color="#18664b" track="#c5dec7">
-        <strong>{pct}%</strong>
-      </ProgressRing>
-    </Link>
+    </div>
   );
 }

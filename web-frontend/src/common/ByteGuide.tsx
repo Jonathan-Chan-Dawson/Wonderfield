@@ -11,7 +11,7 @@ const steps = [
   [
     'Start with a question',
     Search,
-    'Try a reviewed starter, or bring your own question. With Live AI, your question stays here until you choose Generate.',
+    'Preview a starter or type a topic. Open a preview to save it here. Live AI only receives your question when you choose Generate with AI.',
   ],
   [
     'Find your first stop',
@@ -21,7 +21,7 @@ const steps = [
   [
     'Follow a new idea',
     Sparkles,
-    'Discover starts from a stop. Ask leaves the map alone. Expand previews a new path you can keep or cancel. Modify changes a title, introduction or terrain right here.',
+    'From a stop, open Discover. Ask a question without saving it, preview a branch with Expand, or change a title or landscape with Modify.',
   ],
 ] as const;
 
@@ -37,7 +37,7 @@ export default function ByteGuide({ world, tour = false }: { world?: World; tour
       {tour ? (
         <button
           type="button"
-          className="wf-tour-link"
+          className="wf-tour-link" aria-haspopup="dialog"
           onClick={() => {
             go(0);
             show(true);
@@ -48,7 +48,7 @@ export default function ByteGuide({ world, tour = false }: { world?: World; tour
         </button>
       ) : (
         <button
-          aria-label="Ask Infinity"
+          aria-label="Ask Infinity" aria-haspopup="dialog"
           title="Infinity · Help and teaching style"
           onClick={() => {
             go(0);
@@ -78,7 +78,7 @@ export default function ByteGuide({ world, tour = false }: { world?: World; tour
           <div className="wf-tour">
             <div className="flex items-center gap-3">
               <InfinityBot size={70} mood={step === 0 ? 'curious' : step === 1 ? 'thinking' : 'proud'} />
-              <p className="text-sm font-semibold text-lime">Infinity · Step {step + 1} of 3</p>
+              <p className="text-sm font-semibold text-[#ffda87]">Infinity · Step {step + 1} of 3</p>
             </div>
             <div aria-live="polite">
               <h3 className="mb-2 text-2xl font-bold">{title}</h3>
@@ -113,7 +113,7 @@ export default function ByteGuide({ world, tour = false }: { world?: World; tour
             )}
           </div>
           <Link
-            className="flex min-h-12 items-center justify-between rounded-2xl bg-white p-4 font-semibold"
+            className="flex min-h-12 items-center gap-3 justify-between rounded-2xl bg-white p-4 font-semibold"
             onClick={close}
             to="/create"
             state={{ starter: 'Discover the secrets of space.' }}
