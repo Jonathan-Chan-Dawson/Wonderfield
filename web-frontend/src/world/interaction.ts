@@ -27,5 +27,7 @@ export type VillagePanelProps = {
   seed: number;
   loreEnabled: boolean;
   onChange: (next: VillageState) => void;
+  /** Fill an editable draft only. Never send a journal or submit a provider request. */
+  onDiscover?: (question: string) => void;
   onClose: () => void;
 };
