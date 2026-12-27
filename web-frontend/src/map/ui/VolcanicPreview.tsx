@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { BeaconGlyph } from './BeaconGlyph';
 import { MapIcon } from './MapIcon';
 import './fieldTools.css';
 import './volcanicPreview.css';
@@ -59,15 +60,15 @@ export function VolcanicPreview({
     <section ref={panel} tabIndex={-1} aria-labelledby={id} aria-describedby={id + '-effect'}
       className="wf-field wf-map-glass wf-volcanic nowheel nopan nodrag">
       <div className="wf-field-head">
-        <span className="wf-volcanic-source">Wonder Beacon · Preview</span>
+        <span className="wf-volcanic-source"><BeaconGlyph />Wonder Beacon · Preview</span>
         <button type="button" aria-label="Cancel" title="Cancel" onClick={onCancel}>
           <MapIcon name="close" />
         </button>
       </div>
       <h2 id={id}>Volcanic extension</h2>
-      <p id={id + '-effect'}>At the marked shore · No AI</p>
+      <p id={id + '-effect'}>Extends the shore · No AI</p>
       <details>
-        <summary>Your request</summary>
+        <summary>Original request</summary>
         <p>{question}</p>
         {Number.isFinite(units) && units >= 0 && (
           <p>{distance === 0 ? 'At the Wonder Beacon' :
@@ -80,7 +81,7 @@ export function VolcanicPreview({
           aria-describedby={id + '-scope'} onChange={event => onLesson(event.currentTarget.checked)} />
         Include an authored lesson
       </label>
-      <p id={id + '-scope'} role="status">
+      <p id={id + '-scope'} role="status" aria-atomic="true">
         {lessonUnavailable || (lesson ? 'How lava builds new land' : 'Terrain only. No lesson added.')}
         {blocked && ' Uncheck the lesson to apply terrain only.'}
       </p>

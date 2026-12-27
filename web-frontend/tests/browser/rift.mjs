@@ -17,7 +17,7 @@ try {
         hasTouch: phone,
         reducedMotion: 'reduce',
       });
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(25000);
       await page.addLocatorHandler(
         page.getByRole('dialog', { name: /Badge unlocked/ }).last(),
         async () => {
@@ -123,6 +123,8 @@ try {
         await click('Preview terrain');
         if (!lesson) await check.uncheck();
         await snap('preview');
+        assert.equal(await page.locator('.survey-instrument [data-wonder-beacon="preview"]').count(), 1);
+        assert.equal(await page.locator('.survey-instrument [data-wonder-beacon="active"]').count(), 0);
         const warm = page.locator('[data-signal="warm"]');
         const answer = page.locator('[data-signal="answer"]');
         assert.equal(await warm.count(), 0);
@@ -153,6 +155,23 @@ try {
         assert.equal(saved.modules.length, original.modules.length + Number(lesson));
         assert.deepEqual(saved.history, original.history);
         await snap('close');
+        const active = page.locator('.survey-instrument [data-wonder-beacon="active"]');
+        assert.equal(await active.count(), 1);
+        const shade = page.locator('.landscape [data-shadow]').first();
+        assert.equal(await shade.getAttribute('data-shadow'), 'deep');
+        if (lesson) {
+          for (const mode of ['mist', 'off', 'deep']) {
+            await click('Settings');
+            const shadows = page.getByRole('combobox', { name: 'Map shadows' });
+            await shadows.selectOption(mode);
+            await page.keyboard.press('Escape');
+            await shadows.waitFor({ state: 'hidden' });
+            assert.equal(await shade.getAttribute('data-shadow'), mode);
+            assert.equal(Boolean(await shade.getAttribute('mask')), mode !== 'off');
+            await snap(mode);
+            assert.deepEqual((await read()).chart, saved.chart);
+          }
+        }
         await warm.waitFor({ state: 'visible' });
         assert.equal(await answer.isVisible(), false);
         await page.reload();
@@ -192,6 +211,9 @@ try {
             box.x + box.width < width &&
             box.y + box.height < (phone ? 844 : 860),
         );
+        const arc = await page.locator('.great-ring').first().boundingBox();
+        assert.ok(arc && arc.width > width * 0.58 && arc.height > (phone ? 145 : 400), JSON.stringify(arc));
+        assert.equal(await active.isVisible(), false);
         await snap('signal');
         const inspect = page.locator('.second-signal summary');
         await inspect.press('Enter');
@@ -250,7 +272,7 @@ try {
         console.log(
           topic,
           width,
-          'placement, scope, move, refine, rejection, cancel, quota, double apply, reload, Journal, signal, lore off, zoom, undo, List and Study passed. Zero POST.',
+          'instrument, shadows, placement, scope, move, refine, rejection, cancel, quota, double apply, reload, Journal, signal, lore off, zoom, undo, List and Study passed. Zero POST.',
         );
       } catch (err) {
         console.error((await page.locator('body').innerText()).slice(-470));

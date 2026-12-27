@@ -16,7 +16,7 @@ import { project } from '../generation/chart';
 import { suggestIntent, volcanoExample } from '../../world/volcano';
 import { landing, lessonLimit, ventPoint } from '../../world/volcanicPatch';
 import { VolcanicPreview } from '../ui/VolcanicPreview';
-import lantern from '../art/wonder-beacon.png';
+import { WonderBeacon, type BeaconVariant } from '../art/WonderBeacon';
 
 export type Draft = {
   step: 'place' | 'ask';
@@ -43,28 +43,30 @@ function closest(w: World, point: Point) {
   return w.chart!.plots.reduce((a, b) => (distance(project(a)) <= distance(project(b)) ? a : b)).id;
 }
 
-export function Lantern({
+export function Instrument({
+  variant = 'preview',
   point,
   name,
   open,
   label,
 }: {
   point: Point;
+  variant?: BeaconVariant;
   name: string;
   open?: () => void;
   label?: boolean;
 }) {
   const z = useStore((s) => s.transform[2]);
-  const size = Math.max(23, Math.min(88, z * 50));
+  const size = Math.max(24, Math.min(90, z * 52));
   const style = { left: point.x, top: point.y, transform: 'translate(-50%,-100%) scale(' + 1 / z + ')' };
-  const art = <img alt="" src={lantern} width={size} height={size} draggable={false} />;
+  const art = <WonderBeacon variant={variant} size={size} />;
   if (!open)
     return (
       <span aria-hidden="true" className="survey-instrument ghost" style={style}>
         {art}
       </span>
     );
-  if (z < 0.18) return null;
+  if (z < 0.18 && variant !== 'active') return null;
   return (
     <button
       type="button"
@@ -119,7 +121,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
     return (
       <>
         <ViewportPortal>
-          <Lantern name="" point={centre} />
+          <Instrument name="" point={centre} />
         </ViewportPortal>
         <div
           onKeyDown={(e) => {

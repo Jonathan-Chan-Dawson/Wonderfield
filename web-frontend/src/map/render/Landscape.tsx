@@ -4,8 +4,10 @@ import { SecondSignal } from './SecondSignal';
 import { riverBanks } from '../generation/shore';
 import { Stonebanks, ReedCities } from '../art/civilizations/Valley';
 import { surveyPoint } from '../generation/village';
+import { FrontierLight } from '../ui/MapShadowSetting';
+import { usePreferences } from '../../hooks/usePreferences';
 import Watercourse from './Watercourse';
-import Relief, { Highlands, RiverLip } from './Relief';
+import Relief, { Sky, Highlands, RiverLip } from './Relief';
 import Village from './Village';
 import type { VillageState } from '../../world/interaction';
 import type { Scene } from '../../world/living/story';
@@ -136,6 +138,7 @@ function path(cells: Cell[], bend = false) {
 }
 
 type Props = {
+  terrainMask?: string;
   signal?: import('../../types').Point;
   map: Chart;
   regions?: Plan['regions'];
@@ -149,6 +152,7 @@ type Props = {
   moved?: boolean;
 };
 export default memo(function Landscape({
+  terrainMask,
   signal,
   map,
   regions,
@@ -165,7 +169,9 @@ export default memo(function Landscape({
   const offset = map.rift && ventOffset(roads, map.rift);
   const { objects, banks, water, groups, impact, spans } = useMemo(() => plant(map, regions), [map, regions]);
   const coast = useMemo(() => contour(tiles), [tiles]);
-  const mask = useId().replace(/:/g, '') + '-frontier';
+  const { shadow } = usePreferences();
+  const ownMask = useId().replace(/:/g, '') + '-frontier';
+  const mask = terrainMask ?? ownMask;
   // A continuous luminance mask covers the whole painted stack, including
   // vertical overhangs and independent sprites. Only known places admit light.
   const extent = useMemo(() => {
@@ -205,6 +211,15 @@ export default memo(function Landscape({
           <stop offset=".83" stopColor="white" stopOpacity=".16" />
           <stop offset="1" stopColor="white" stopOpacity="0" />
         </radialGradient>
+        {/* Soften only the two strokes, never the sprites or route details. */}
+        <filter
+          id={mask + '-feather'}
+          filterUnits="userSpaceOnUse"
+          {...extent}
+          colorInterpolationFilters="sRGB"
+        >
+          <feGaussianBlur stdDeviation="26" />
+        </filter>
         <mask id={mask} maskUnits="userSpaceOnUse" {...extent}>
           <rect {...extent} fill="#101010" />
           <path d={coast} fill="#151515" />
@@ -240,9 +255,6 @@ export default memo(function Landscape({
               fill={'url(#' + mask + '-light)'}
             />
           )}
-          {[188, 155, 130, 105, 85, 64, 48, 33, 22, 12].map((width) => (
-            <path d={coast} key={width} strokeWidth={width} fill="none" stroke="black" opacity=".11" />
-          ))}
           {banks && lore && (
             <ellipse
               cx={banks.reed.x - 52}
@@ -252,16 +264,19 @@ export default memo(function Landscape({
               fill={'url(#' + mask + '-light)'}
             />
           )}
-          {[120, 86, 58, 37, 19].map((width) => (
-            <path key={width} d={road} fill="none" strokeWidth={width} stroke="white" strokeOpacity=".14" />
-          ))}
+          <g fill="none" filter={'url(#' + mask + '-feather)'}>
+            <path d={coast} stroke="black" strokeWidth={81} strokeOpacity=".65" />
+            <path d={road} stroke="white" strokeWidth={48} strokeOpacity=".78" />
+          </g>
+          <FrontierLight mode={shadow} extent={extent} />
         </mask>
         <clipPath id="inland">
           <path d={coast} />
         </clipPath>
       </defs>
-      <g mask={'url(#' + mask + ')'}>
-        <Relief map={map} extent={extent} plate={mask + '-plate'} />
+      <Sky map={map} />
+      <g data-shadow={shadow} mask={shadow === 'off' ? undefined : 'url(#' + mask + ')'}>
+        <Relief map={map} />
         <g>
           <path d={coast} stroke="#333c3b" strokeWidth={3} fill={home.color} />
           <g clipPath="url(#inland)">
@@ -273,13 +288,14 @@ export default memo(function Landscape({
               return (
                 <g key={biome}>
                   {groups.size > 1 && (
-                    // Feather each incoming soil colour over its neighbour. These
-                    // are vector bands rather than a full-world raster blur.
-                    <g fill="none" stroke={base}>
-                      {[98, 86, 76, 66, 58, 50, 42, 35, 28, 22, 16, 10, 6, 3].map((size, i) => (
-                        <path key={size} d={d} strokeWidth={size} opacity={0.024 + i * 0.012} />
-                      ))}
-                    </g>
+                    <path
+                      d={d}
+                      stroke={base}
+                      strokeWidth={40}
+                      opacity=".83"
+                      fill={base}
+                      filter={'url(#' + mask + '-feather)'}
+                    />
                   )}
                   <path d={d} fill={base} stroke={base} strokeWidth={2} />
                   <path

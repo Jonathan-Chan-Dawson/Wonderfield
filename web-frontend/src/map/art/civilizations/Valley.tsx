@@ -3,12 +3,14 @@
 export function Stonebanks({ changed }: { changed: boolean }) {
   return (
     <g strokeLinejoin="round">
-      <ellipse rx="73" ry="18" cy="-4" fill="#0d211c" opacity=".24" />
+      <ellipse rx="95" ry="30" cx="9" cy="1" fill="url(#soil-shadow)" />
       <path fill="#574c40" d="M-74-14l47-15 77 9 13 15-23 13-85-2-32-9Z" />
       <path fill="#ad926e" d="M-75-16l32-14 77 4 22 12-11 9-92 3Z" />
       <path fill="#d9c5a0" d="M-76-17l34-14 70 2 24 11-24 7-69-1Z" />
       <path fill="#776856" d="M-52-24v-43l63-2 20 12v40l-61 3Z" />
       <path fill="#c8ac81" d="M-52-24v-43l55 5v45Z" />
+      <path fill="#685033" opacity=".38" d="M-52-67l55 4v11l-43-5-12 4Z"/>
+      <path stroke="#886b4d" opacity=".58" strokeWidth="1.4" d="M-51-51h52m-34 0v-9m-18 29h5m3-19v-5m12 27h5m9-12h7m9 1h4"/>
       <path fill="#443e38" d="M-45-23v-19q5-13 11 0v20Zm18 2v-22q6-16 12 0v23Zm18 1v-20q4-11 8 0v21Z" />
       <path stroke="#ecd4ad" strokeWidth="3" d="M-49-21v-33m17 35v-34m19 36v-34M2-15v-41" />
       <path fill="#544333" d="M-61-67l21-10 64 4 15 10v8L1-49l-62-7Z" />
@@ -31,13 +33,16 @@ export function Stonebanks({ changed }: { changed: boolean }) {
 function Sail({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
     <g transform={'translate(' + x + ' ' + y + ') scale(' + s + ')'}>
-      <path d="M-45-7l54-12 43 12-32 14-57-4Z" fill="#2d392c" opacity=".52" />
+      <ellipse cx="7" cy="1" rx="59" ry="18" fill="url(#soil-shadow)" />
+      <path fill="none" d="M-53-3q12 8 32 8m15 3q22 5 51-4M-20 13l26 2" stroke="#b3c8ad" opacity=".57" strokeWidth="2"/>
       <path d="M-46-10L7-21l43 10-9 9L4 4l-43-6Z" fill="#70492a" />
       <path d="M-46-10L7-21l43 10L2-3Z" fill="#ca9857" />
       <path stroke="#52331f" strokeWidth="3" d="M3-9V-94M-36-24l64-55" />
       <path d="M0-88Q-2-51-32-24l33 6Z" fill="#f3ce86" />
       <path d="M6-88Q44-57 38-24L6-18Q26-47 6-88Z" fill="#efe5bd" />
       <path d="M6-88Q26-47 6-18L6-88Z" fill="#b59f78" />
+      <path d="M7-83Q38-53 30-21L21-20Q33-53 7-83M-4-78Q-9-36-30-24L-17-22Z" fill="#725b4e" opacity=".39"/>
+      <path d="M8-78L20-30M-3-62L-13-29M-29-10l28 7 32-5" fill="none" stroke="#fff3d2" opacity=".78" strokeWidth="1.4"/>
       <path d="M5-90l25 7-25 4Z" fill="#ab5536" />
       <path d="M-9-40l6 5v10l-14-5Zm27-12l16-5 3 8-19 6Z" fill="#548783" />
       <path stroke="#ffe3a2" strokeWidth="2" d="M-30-7L9-4l28-6M-43-12L-2-5" />

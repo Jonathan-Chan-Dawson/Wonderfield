@@ -6,7 +6,14 @@
 }
 .wf-volcanic .wf-volcanic-source,
 .wf-volcanic [role="alert"] { color: #ffe09c; }
-.wf-volcanic .wf-volcanic-source { font-weight: 600; }
+.wf-volcanic .wf-volcanic-source {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+}
 .wf-volcanic .wf-field-head { margin-bottom: 0; }
 .wf-volcanic h2 { margin-bottom: 4px; }
 .wf-volcanic details { border-bottom: 1px solid #bbdfce44; }
@@ -26,7 +33,8 @@
   flex: none;
   accent-color: #c9f66e;
 }
-.wf-volcanic [role="status"] { color: #c4e7db; }
+.wf-volcanic [role="status"] { color: #c4e7db; margin-left: 31px; }
+.wf-volcanic .wf-volcanic-lesson:has(:disabled) { cursor: default; }
 .wf-volcanic [role="alert"] { margin-top: 8px; }
 .wf-volcanic .wf-field-row { gap: 4px; }
 .wf-volcanic .wf-field-row button { flex: 1 0 auto; }

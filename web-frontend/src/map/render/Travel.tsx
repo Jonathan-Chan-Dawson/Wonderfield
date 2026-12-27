@@ -1,4 +1,4 @@
-import { InspectSignal, signalOrigin } from './SecondSignal';
+import { InspectSignal, signalOrigin, orbitZoom } from './SecondSignal';
 import { Waymark } from '../ui/Waymark';
 import { address, areaCount } from '../generation/atlas';
 import FrontMap from './FrontMap';
@@ -31,6 +31,7 @@ export type MapActions = {
 };
 
 export function Travel({
+  terrainMask,
   world,
   area,
   travel,
@@ -44,6 +45,7 @@ export function Travel({
   state,
   scene,
 }: {
+  terrainMask: string;
   world: World;
   area: number;
   map: NonNullable<World['chart']>;
@@ -72,7 +74,8 @@ export function Travel({
   const basin = useMemo(() => village && lake(village), [village]);
   const w = useStore((s) => s.width),
     h = useStore((s) => s.height);
-  const quiet = usePreferences().quiet || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const { shadow, quiet: prefersQuiet } = usePreferences();
+  const quiet = prefersQuiet || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [labels, setLabels] = useState(false);
   const [panel, setPanel] = useState<Panel | 'satchel' | 'places'>();
   const navigate = useNavigate();
@@ -179,6 +182,7 @@ export function Travel({
         </FieldKit>
       ) : opened === 'places' ? (
         <MiniAtlas
+          terrainMask={shadow === 'off' ? undefined : terrainMask}
           world={local}
           viewport={{ x: tx, y: ty, zoom: z, width: w, height: h }}
           point={point}
@@ -251,7 +255,7 @@ export function Travel({
                 <Map />
                 Island
               </button>
-              <button onClick={() => focus(cx, cy, fit * 0.24)}>
+              <button onClick={() => focus(cx, cy, Math.min(orbitZoom(map, w, h), fit * 0.52))}>
                 <Orbit />
                 Wider view
               </button>
@@ -286,7 +290,7 @@ export function Travel({
             world={world}
             draft={draft}
             change={change}
-            added={(id,point) => actions.added(id, point??draft.point!)}
+            added={(id, point) => actions.added(id, point ?? draft.point!)}
             more={() => {
               change();
               actions.discover(draft);

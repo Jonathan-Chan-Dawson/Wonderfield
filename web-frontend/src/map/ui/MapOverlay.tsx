@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { BeaconGlyph } from './BeaconGlyph';
 import { MapIcon } from './MapIcon';
 import './mapOverlay.css';
 
@@ -137,7 +138,7 @@ export default function MapOverlay(props: MapOverlayProps) {
             </button>
             <button type="button" aria-pressed={mode === 'place'} onClick={props.onPlace}
               aria-describedby={beaconHint} title="Place a Wonder Beacon">
-              <MapIcon name="place" />Place
+              <BeaconGlyph />Place
             </button>
             <button type="button" aria-pressed={mode === 'discover'} onClick={props.onDiscover}>
               <MapIcon name="discover" />Discover

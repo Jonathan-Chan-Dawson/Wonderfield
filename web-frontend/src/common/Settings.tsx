@@ -4,6 +4,7 @@ import { AudioLines, Settings2, Sparkles, SlidersHorizontal, Map, List } from 'l
 import { useProfileName } from '../hooks/useProfile';
 import { usePreferences, setPreferences } from '../hooks/usePreferences';
 import { preferences, defaults, saveGuide } from '../services/guide';
+import { MapShadowSetting } from '../map/ui/MapShadowSetting';
 import SoundSettings from '../audio';
 import Sheet from '../study/Sheet';
 import CustomizeInfinity, { guideSummary } from './CustomizeInfinity';
@@ -102,6 +103,7 @@ function Preferences() {
           ))}
         </div>
       </div>
+      <MapShadowSetting value={p.shadow} change={(shadow) => report(setPreferences({ shadow }))} />
       <div className="divide-y divide-forest/10">
         <Toggle
           label="Larger lesson text"

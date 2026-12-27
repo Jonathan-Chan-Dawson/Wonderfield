@@ -6,6 +6,7 @@ import { highlandFeatures } from '../render/reliefGeometry';
 import { validBeacon } from '../../world/patch';
 import { lake, safeBasin, bounds } from '../generation/village';
 import { MapCamera } from './MapOverlay';
+import { BeaconGlyph } from './BeaconGlyph';
 import { MapIcon } from './MapIcon';
 import './fieldTools.css';
 
@@ -70,10 +71,10 @@ export function FieldKit({ onPlace, onClose, children }: Panel & { onPlace: Acti
         </button>
       </div>
       <h3>
-        <MapIcon name="discover" />
+        <BeaconGlyph size={32} />
         Wonder Beacon
       </h3>
-      <p>Set it anywhere on the map to ask a question and try a lesson.</p>
+      <p>Choose a spot, then preview a discovery before saving it.</p>
       <button type="button" className="wf-field-primary" onClick={onPlace}>
         <MapIcon name="place" />
         Place on map
@@ -168,7 +169,7 @@ export function DiscoverHere({
   }, [panel]);
   return (
     <section className={surface + 'wf-composer'} ref={panel} tabIndex={-1} aria-label="Discover here">
-      <label htmlFor={id}>Discover here</label>
+      <label htmlFor={id}><BeaconGlyph />Discover here</label>
       <textarea
         id={id}
         rows={2}
@@ -228,6 +229,7 @@ export function DiscoverHere({
 }
 
 type Atlas = Panel & {
+  terrainMask?: string;
   world: World;
   viewport: Point & { width: number; height: number; zoom: number };
   onCenter: (x: number, y: number) => void;
@@ -256,6 +258,7 @@ export function atlasFrame(box: Point & { width: number; height: number }, point
 }
 
 export function MiniAtlas({
+  terrainMask,
   world,
   viewport: v,
   point,
@@ -385,6 +388,7 @@ export function MiniAtlas({
               }}
             >
               <svg aria-hidden="true" viewBox={frame.join(' ')}>
+                <g mask={terrainMask ? 'url(#'+terrainMask+')' : undefined}>
                 <path d={land.coast} fill="#45796b" stroke="#9ac7ac" strokeWidth={unit * 0.36} />
                 <path d={land.ridge} fill="#abc1aa" opacity=".66" />
                 {land.river && (
@@ -396,6 +400,7 @@ export function MiniAtlas({
                     <circle cx={land.basin.x} cy={land.basin.y} r={unit * 1.5} fill="#ffb365" />
                   </>
                 )}
+                </g>
                 <path d={land.roads} strokeWidth={unit * 0.58} stroke="#fcd48b" fill="none" />
                 <rect
                   x={-v.x / z}

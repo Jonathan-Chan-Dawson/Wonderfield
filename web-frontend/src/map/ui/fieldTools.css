@@ -59,6 +59,9 @@
   max-height: calc(100% - var(--kit-top) - 12px - env(safe-area-inset-bottom));
 }
 .wf-map-ui:has(~ .wf-kit) > .wf-map-camera { display: none; }
+.wf-kit h3 { color: #ffe09c; margin-block: 8px; }
+.wf-field .wf-beacon-glyph,
+.wf-map-dock button[aria-pressed=false] .wf-beacon-glyph { color: #ffd582; }
 .wf-kit > .wf-field-primary { margin-top: 16px; width: 100%; }
 .wf-kit > div:not(.wf-field-head) { color: #fffbed; border-color: #ffffff45; }
 .wf-kit > div:not(.wf-field-head) button { background: #ffffff12; }
@@ -90,6 +93,8 @@
   width: min(420px, 100% - 24px);
 }
 .wf-placing { right: 50%; transform: translateX(50%); }
+.wf-composer label[for] { display: flex; align-items: center; gap: 8px; }
+.wf-composer > button { color: #ffe09c; text-decoration: underline; text-underline-offset: 4px; }
 .wf-composer textarea {
   display: block;
   width: 100%;

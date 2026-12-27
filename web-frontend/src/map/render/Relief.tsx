@@ -1,8 +1,8 @@
-import { segments } from './SecondSignal';
+import { segments, orbitFrame } from './SecondSignal';
 import { memo, useId, useMemo } from 'react';
 import atlas from '../art/relief.webp';
 import { hash } from '../generation/chart';
-import type { Box } from '../generation/village';
+import type { Chart } from '../generation/chart';
 import {
   cliffFaces,
   highlandFeatures,
@@ -68,90 +68,187 @@ const stars = [140, 42, 6].map((n, band) =>
   }).join(''),
 );
 
-// One broken plate repeats at different lengths around a much larger orbit.
-// The little empty sockets echo the submerged instruments in the settlement.
-function Arc({ id, plate }: { id: string; plate: string }) {
+// Each plate is built around the same pivot. Its aperture is also used by
+// the saved signal, so the path and the bevel move as one at fractional zoom.
+function Arc({ id }: { id: string }) {
+  const paint = (name: string) => 'url(#' + id + name + ')';
+  const shell =
+    'M-41 -1138L-18 -1151H52L74 -1144L92 -1154A1158 1158 0 0 1 285 -1122L287 -1113L316 -1110L347 -1088L322 -1076L344 -1063L317 -1054L328 -1042L292 -1045L266 -1013L218 -1026L197 -1016L173 -1026A1040 1040 0 0 0 9 -1040L24 -1051L-32 -1062L-15 -1083L-54 -1099L-22 -1110Z';
   return (
-    <g className="great-ring" opacity=".67">
+    <g className="great-ring" pointerEvents="none">
       <defs>
-        <g id={plate}>
+        <linearGradient id={id + 'slate'} x2=".4" y2="1">
+          <stop stopColor="#9f9582" />
+          <stop offset=".16" stopColor="#657078" />
+          <stop offset=".46" stopColor="#364753" />
+          <stop offset=".73" stopColor="#25323f" />
+          <stop offset="1" stopColor="#162034" />
+        </linearGradient>
+        <linearGradient id={id + 'edge'} x2=".89" y2=".3">
+          <stop stopColor="#6a675c" />
+          <stop offset=".21" stopColor="#ffe2a0" />
+          <stop offset=".46" stopColor="#907145" />
+          <stop offset=".7" stopColor="#ad915c" />
+          <stop offset="1" stopColor="#433f39" />
+        </linearGradient>
+        <g id={id + 'plate'}>
+          <path d={shell} transform="translate(0 25)" fill="#101a29" stroke="#344459" strokeWidth="3" />
           <path
-            d="M-36 -1108L-18 -1117H0A1117 1117 0 0 1 342 -1063L309 -1058L324 -1048L297 -1035L307 -1026A1071 1071 0 0 0 0 -1071L10 -1088L-30 -1092L-9 -1105Z"
-            fill="#192942"
-            stroke="#314359"
-            strokeWidth="1.5"
+            d="M-17 -1058L22 -1051L9 -1017L-23 -1033ZM60 -1042L86 -1038L84 -1012L73 -1009ZM223 -1042L267 -1029L255 -986L216 -998ZM296 -1054L323 -1038L320 -1017L288 -1028Z"
+            fill="#263444"
+          />
+          <path d={shell} fill={paint('slate')} stroke="#182633" strokeWidth="3" />
+          <path
+            d="M-17 -1138L53 -1141L75 -1134L99 -1144A1149 1149 0 0 1 283 -1108L315 -1101"
+            stroke={paint('edge')}
+            strokeWidth="6"
+            fill="none"
           />
           <path
-            d="M-12 -1114A1114 1114 0 0 1 331 -1064M17 -1082A1082 1082 0 0 1 311 -1036"
-            stroke={'url(#' + id + 'bronze)'}
+            d="M-9 -1121L30 -1126L8 -1090L-26 -1097ZM39 -1091L73 -1128L89 -1123L70 -1085ZM174 -1124L265 -1108L291 -1084L216 -1090L203 -1074L163 -1081ZM228 -1070L284 -1073L310 -1063L254 -1046Z"
+            fill="#23323d"
+            opacity=".87"
+          />
+          <path
+            d="M16 -1050A1050 1050 0 0 1 179 -1035M218 -1036L264 -1023L289 -1048"
+            fill="none"
+            stroke={paint('edge')}
+            strokeWidth="11"
+          />
+          <path
+            d="M20 -1057Q94 -1056 178 -1042M223 -1043L262 -1031"
+            fill="none"
+            stroke="#fff1c4"
+            strokeWidth="3"
+          />
+          <path
+            d="M-19 -1072Q96 -1079 270 -1042"
+            fill="none"
+            stroke="#d0b777"
+            strokeWidth="3"
+            strokeDasharray="20 16 54 7 5 10"
+          />
+          <path
+            d="M41 -1144L25 -1110L52 -1092L28 -1040L21 -1015M214 -1136L191 -1104L215 -1083L203 -1060L211 -1024M275 -1120L298 -1093L290 -1066"
+            fill="none"
+            stroke="#0b192b"
             strokeWidth="5"
-            fill="none"
           />
           <path
-            d="M10 -1096A1096 1096 0 0 1 301 -1054"
-            stroke="#958776"
-            strokeDasharray="16 6 2 9 66 20"
-            strokeWidth="2"
+            d="M45 -1145L30 -1112L59 -1094M220 -1137L197 -1106L223 -1080"
             fill="none"
+            stroke="#cbb986"
+            strokeWidth="2"
           />
           <g transform="translate(120 -1089)">
-            <circle r="24" fill="#182e3f" stroke="#877666" strokeWidth="3" />
-            <circle r="16" fill="#020816" stroke="#5a6473" strokeWidth="2" />
+            <circle r="49" fill="#152334" stroke={paint('edge')} strokeWidth="7" />
+            <circle r="37" fill="#415364" stroke="#ad9a70" strokeWidth="3" strokeDasharray="14 6" />
+            <circle r="26" fill="#040c1a" stroke="#071829" strokeWidth="9" />
+            <path d="M-25 7A26 26 0 0 0 24 8" fill="none" stroke="#9abccd" strokeWidth="3" />
           </g>
         </g>
       </defs>
-      {segments.map((angle) => (
-        <use key={angle} href={'#' + plate} transform={`rotate(${angle})`} />
+      {/* Surviving girders join only some plates. Two isolated ruins still
+        face the missing span, with the sheared ends of the ribs exposed. */}
+      {[
+        [-1, 45],
+        [63, 133],
+        [173, 249],
+        [277, 307],
+        [314, 351],
+      ].map(([start, end], i) => {
+        const angle = ((end - start) * Math.PI) / 180;
+        const arc = (r: number) =>
+          'M0 ' + -r + 'A' + r + ' ' + r + ' 0 0 1 ' + r * Math.sin(angle) + ' ' + -r * Math.cos(angle);
+        return (
+          <g key={start} transform={'rotate(' + start + ')'} fill="none" strokeLinecap="butt">
+            <path d={arc(1084)} stroke="#101c2b" strokeWidth={i === 3 ? 32 : 97} />
+            <path d={arc(1100)} stroke="#384757" strokeWidth={i === 3 ? 24 : 63} />
+            <path d={arc(1116)} stroke="#788087" strokeWidth="12" strokeDasharray="69 7 102 3 40 8" />
+            <path d={arc(1088)} stroke="#1d2b35" strokeWidth="15" />
+            <path d={arc(1060)} stroke="#8f7855" strokeWidth="8" strokeDasharray="11 12 126 8" />
+            <path d={arc(1041)} stroke="#544d41" strokeWidth="20" />
+            <path d={arc(1034)} stroke="#ffe3a7" strokeWidth="3.6" opacity=".86" />
+          </g>
+        );
+      })}
+      {segments.map((angle, i) => (
+        <g key={angle} transform={'rotate(' + angle + ')'}>
+          <use
+            href={'#' + id + 'plate'}
+            opacity={[0.94, 0.76, 0.86, 1, 0.87, 0.94, 0.86, 0.75, 0.97, 0.83][i]}
+          />
+          {i % 3 !== 0 && (
+            <path
+              d="M312 -1082L355 -1075L384 -1019L361 -1043L332 -1031L345 -1057Z"
+              fill="#526072"
+              stroke="#8f805e"
+              strokeWidth="3"
+            />
+          )}
+        </g>
       ))}
-      <circle r="1062" stroke="#ffd281" strokeWidth="2" strokeDasharray="2 16 2 16 4 106" fill="none" />
+      {/* The empty span stays open. Fragments continue the curve but cannot be selected. */}
+      {Array.from({ length: 55 }, (_, i) => {
+        const h = hash('plate chip ' + i);
+        const r = 930 + (h % 344),
+          a = (h >>> 10) % 360;
+        const s = 0.16 + (h % 10) * 0.075;
+        return (
+          <g
+            key={i}
+            transform={
+              'rotate(' + a + ') translate(0 ' + -r + ') rotate(' + ((h % 75) - 35) + ') scale(' + s + ')'
+            }
+          >
+            <path d="M-21 6L-8 -13L29 -5L11 8L4 22L-9 19Z" fill="#2b3b50" stroke="#455468" strokeWidth="2" />
+            <path d="M-21 6L-8 -13L29 -5L-5 -5Z" fill={i % 4 ? '#9da7aa' : '#e8c589'} />
+          </g>
+        );
+      })}
     </g>
   );
 }
 
-function Sky({ id, seed, extent, plate }: { id: string; plate: string; seed: number; extent: Box }) {
+export function Sky({ map }: { map: Chart }) {
+  const id = useId();
+  const frame = orbitFrame(map);
   return (
-    <>
+    <g
+      className="outer-sky"
+      pointerEvents="none"
+      transform={'translate(' + frame.x + ' ' + frame.y + ') scale(' + frame.sx + ' ' + frame.sy + ')'}
+    >
       <defs>
+        <radialGradient id={id + 'nebula'}>
+          <stop stopColor="#366086" stopOpacity=".44" />
+          <stop offset=".49" stopColor="#16436c" stopOpacity=".29" />
+          <stop offset="1" stopColor="#091731" stopOpacity="0" />
+        </radialGradient>
         <pattern id={id + 'stars'} width="881" height="669" patternUnits="userSpaceOnUse">
-          <rect width="881" height="669" fill="#040914" />
           {stars.map((s, i) => (
             <path
               key={i}
               d={s}
               fill="none"
-              stroke={i === 2 ? '#fff2bf' : '#d1f4ff'}
-              strokeWidth={[1.1, 2, 1.15][i]}
-              opacity={[0.48, 0.55, 0.78][i]}
+              stroke={i === 2 ? '#ffe6b6' : '#d1f4ff'}
+              strokeWidth={[1.7, 3.2, 4][i]}
+              opacity={[0.46, 0.72, 0.9][i]}
             />
           ))}
         </pattern>
-        <radialGradient id={id + 'mist'}>
-          <stop stopColor="#97ddff" />
-          <stop offset=".45" stopColor="#569ccb" stopOpacity=".6" />
-          <stop offset="1" stopColor="#2752a6" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={id + 'bronze'} x2=".78" y2="1">
-          <stop stopColor="#cc9f5f" />
-          <stop offset=".56" stopColor="#224465" />
-          <stop offset="1" stopColor="#94794a" />
-        </linearGradient>
       </defs>
-      <g className="outer-sky">
-        {/* Only the mask's bounds can be seen. Keep the tiled stars in map
-            coordinates without expanding the painted layer beyond the mask. */}
-        <rect {...extent} fill={'url(#' + id + 'stars)'} />
-        <g transform={`rotate(${-12 - (seed % 17)})`} fill={'url(#' + id + 'mist)'}>
-          <ellipse rx="1340" ry="610" opacity=".37" />
-          <ellipse cx="-360" cy="195" rx="1140" ry="123" opacity=".15" />
-        </g>
-        <g transform={`rotate(${seed % 60})`}>
-          <Arc id={id} plate={plate} />
-        </g>
+      <g transform="rotate(-29)" fill={'url(#' + id + 'nebula)'}>
+        <ellipse cy="-92" rx="2150" ry="750" />
+        <ellipse cy="185" rx="1620" ry="190" />
       </g>
-    </>
+      <rect x="-3200" y="-3800" width="6400" height="7600" fill={'url(#' + id + 'stars)'} />
+      <g transform={'rotate(' + (map.seed % 60) + ')'}>
+        <Arc id={id} />
+      </g>
+    </g>
   );
 }
-
 // Cover the last few pixels of the surface stream where it tips over the lip.
 export const RiverLip = memo(function RiverLip({ map }: ReliefProps) {
   const falls = useMemo(() => waterfall(map), [map]);
@@ -214,13 +311,19 @@ export const RiverLip = memo(function RiverLip({ map }: ReliefProps) {
   );
 });
 
-export default memo(function Relief({ map, extent, plate }: ReliefProps & { extent: Box; plate?: string }) {
+export default memo(function Relief({ map }: ReliefProps) {
   const id = useId();
   const { curtain, walls, strata, faces, falls, pools } = useMemo(() => cliffFaces(map), [map]);
   const mist = 'url(#' + id + 'mist)';
   return (
     <g aria-hidden="true">
-      <Sky id={id} seed={map.seed} extent={extent} plate={plate ?? id + 'plate'} />
+      <defs>
+        <radialGradient id={id + 'mist'}>
+          <stop stopColor="#97ddff" />
+          <stop offset=".45" stopColor="#569ccb" stopOpacity=".6" />
+          <stop offset="1" stopColor="#2752a6" stopOpacity="0" />
+        </radialGradient>
+      </defs>
       <path d={walls} fill="#282338" />
       <path d={strata} stroke="#978571" strokeWidth="3" opacity=".55" fill="none" />
       <defs>

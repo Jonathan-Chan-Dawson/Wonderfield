@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from 'react';
-type Preferences = { liveAI: boolean; view: 'list' | 'map'; quiet: boolean; large: boolean };
+import type { MapShadow } from '../map/ui/MapShadowSetting';
+type Preferences = { shadow: MapShadow; liveAI: boolean; view: 'list' | 'map'; quiet: boolean; large: boolean };
 import { preferenceKey as key, temporaryPermission } from '../services/aiPermission.js';
 export { liveAIEnabled } from '../services/aiPermission.js';
 function load(): Preferences {
-  const defaults: Preferences = { liveAI: true, view: 'map', quiet: false, large: false };
+  const defaults: Preferences = { shadow: 'deep', liveAI: true, view: 'map', quiet: false, large: false };
   try {
     const data = JSON.parse(localStorage.getItem(key) || '{}');
     return {
+      shadow: data.shadow === 'mist' || data.shadow === 'off' ? data.shadow : 'deep',
       liveAI: data.liveAI !== false,
       view: data.view === 'list' ? 'list' : 'map',
       quiet: data.quiet === true,

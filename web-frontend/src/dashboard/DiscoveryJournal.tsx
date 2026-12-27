@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, MapPin } from 'lucide-react';
+import { BeaconGlyph } from '../map/ui/BeaconGlyph';
 import type { World } from '../types';
 import { parseExpedition } from '../services/expedition';
 import './journal.css';
@@ -70,7 +71,7 @@ export default function DiscoveryJournal({ worlds, query = '' }: { worlds: World
               <p>
                 {worldTitle} · {source ?? 'AI'}
               </p>
-              <h3>{title}</h3>
+              <h3 className="flex items-center gap-2"><span className="shrink-0"><BeaconGlyph size={22} /></span>{title}</h3>
               <p>{question}</p>
             </div>
             <div className="wf-journal-actions">

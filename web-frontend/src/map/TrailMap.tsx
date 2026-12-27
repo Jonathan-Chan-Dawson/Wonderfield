@@ -1,7 +1,7 @@
 import { signalOrigin } from './render/SecondSignal';
 import { areaChart } from './generation/atlas';
 import { MapLabel } from './ui/MapOverlay';
-import { Lantern, type Draft } from './render/Beacon';
+import { Instrument, type Draft } from './render/Beacon';
 import { landing, ventPoint } from '../world/volcanicPatch';
 import { growRift } from './generation/rift';
 import { validBeacon } from '../world/patch';
@@ -12,7 +12,7 @@ import { villageScene } from '../world/living/story';
 import { activeEffect, clearings } from '../world/events';
 
 import { chapter } from '../world/story';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useId, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   useStore,
   useReactFlow,
@@ -263,7 +263,7 @@ export default function TrailMap({
     () => world.modules.filter((m) => m.completed || m.discovery).map((m) => m.id),
     [world.modules],
   );
-  const signal = useMemo(() => signalOrigin(world, area), [world, area]);
+  const terrainMask = useId().replace(/:/g, '') + '-terrain';
   const box = useMemo(() => bounds(map), [map]);
   const nodes = useMemo(() => {
     const modules = world.expedition!.expedition.modules;
@@ -335,8 +335,16 @@ export default function TrailMap({
   const { gate } = useMemo(() => clearings(map), [map]);
   const origin = world.modules.find((m) => m.id === anchor) ?? world.modules[0];
   const beacons = world.modules.filter((m) => validBeacon(m.beacon) && (m.area ?? 0) === area);
+  // Only the selected instrument (otherwise the latest saved one) projects.
+  const activeId =
+    beacons.find((m) => m.id === (inspected ?? target?.id))?.id ??
+    (world.requests ?? [])
+      .slice()
+      .reverse()
+      .find((id) => id === map.rift?.id || beacons.some((m) => m.id === id));
   const index = world.modules.findIndex((m) => m.id === inspected);
   const selected = world.modules[index];
+  const signal = useMemo(() => signalOrigin(world, area, activeId), [world, area, activeId]);
   const choose = (id: string) => {
     if (previewTools || area || !narrow) onSelect(id);
     else inspect(id);
@@ -417,6 +425,7 @@ export default function TrailMap({
         {selected && <FrameSelection map={map} id={selected.id} />}
         <ViewportPortal>
           <Landscape
+            terrainMask={terrainMask}
             signal={draft || previewTools ? undefined : signal}
             state={state}
             scene={scene}
@@ -431,7 +440,8 @@ export default function TrailMap({
           />
           {!previewTools &&
             beacons.map((m) => (
-              <Lantern
+              <Instrument
+                variant={!draft && activeId === m.id ? 'active' : 'idle'}
                 key={m.id}
                 point={m.beacon!}
                 name={m.title}
@@ -440,10 +450,14 @@ export default function TrailMap({
               />
             ))}
           {draft?.step === 'ask' && draft.point && (
-            <Lantern name="" point={draft.rift && map.rift ? ventPoint(project(map.rift)) : draft.point} />
+            <Instrument name="" point={draft.rift && map.rift ? ventPoint(project(map.rift)) : draft.point} />
           )}
           {!draft && map.rift && !map.rift.lesson && (
-            <Lantern name="Volcanic Rift" point={ventPoint(project(map.rift))} />
+            <Instrument
+              variant={activeId === map.rift.id ? 'active' : 'idle'}
+              name="Volcanic Rift"
+              point={ventPoint(project(map.rift))}
+            />
           )}
 
           {stage >= 2 && gate && (
@@ -490,6 +504,7 @@ export default function TrailMap({
         {previewTools ??
           (actions && (
             <Travel
+              terrainMask={terrainMask}
               scene={scene}
               state={state}
               world={world}

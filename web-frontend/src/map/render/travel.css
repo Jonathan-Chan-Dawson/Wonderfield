@@ -251,15 +251,6 @@
   cursor: pointer;
   z-index: 4;
 }
-.survey-instrument::before {
-  content: '';
-  position: absolute;
-  bottom: -9%;
-  width: 112%;
-  height: 36%;
-  background: radial-gradient(ellipse, #061e17bc, #16281579 42%, transparent 70%);
-}
-.survey-instrument > img {position:relative; max-width:none;}
 .survey-instrument.ghost, .painted-trail[data-placing='true'] :is(.survey-instrument,.shore-point,.trail-marker,.map-stop-name) {pointer-events:none;}
 .painted-trail[data-placing='true'] .react-flow__pane {cursor:crosshair;}
 .painted-trail[data-placing='true'] .survey-instrument.ghost {display:grid;opacity:.86;}
@@ -409,3 +400,5 @@
 .second-signal[open] {width:310px}
 .second-signal strong,.second-signal p {display:block;padding:3px 18px}
 .second-signal button {text-decoration:underline}
+
+@media(min-width:900px){.second-signal{left:22px;transform:none}}
