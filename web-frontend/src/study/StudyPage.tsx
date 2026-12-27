@@ -6,6 +6,7 @@ import Button from '../common/Button';
 import ProgressBar from '../common/ProgressBar';
 import { useWorlds } from '../hooks/useWorlds';
 import TrailMap from '../map/TrailMap';
+import WorldArrival from '../map/render/WorldArrival';
 import { parseExpedition } from '../services/expedition';
 import type { World } from '../types';
 import { nextModule, prereqsOf, progressOf, statusOf } from '../utils/world';
@@ -76,6 +77,7 @@ export default function StudyPage({ world }: { world: World }) {
       </header>
 
       <div className="relative min-h-0 flex-1">
+        <WorldArrival world={mapped} enabled={view === 'map' && !selectedId} />
         <div className={'h-full' + (view === 'list' ? ' invisible' : '')} aria-hidden={view === 'list'}>
           <TrailMap world={mapped} onSelect={setSelectedId} />
         </div>
