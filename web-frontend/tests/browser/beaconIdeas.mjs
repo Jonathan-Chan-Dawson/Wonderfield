@@ -129,6 +129,9 @@ try {
       await btn('Generate suggestions').waitFor();
       assert.equal(requests.length, 0);
       assert.match(await ideas.innerText(), width === 320 ? /\(incomplete\)/ : /\(completed\)/);
+      const box = await write.boundingBox();
+      const parent = await page.locator('.wf-beacon-composer').boundingBox();
+      assert.ok(box.width > parent.width * .78, 'Map editor must not inherit dashboard columns');
       await shot('context');
       await click('Generate suggestions');
       await btn('Retry suggestions').waitFor();
@@ -157,7 +160,7 @@ try {
       await write.fill('Edited question');
       assert.equal(lessons.length, 0);
       await click('Preview lesson');
-      await page.locator('.wf-composer [role="alert"]').waitFor();
+      await page.locator('.wf-beacon-composer [role="alert"]').waitFor();
       assert.equal(lessons.length, 1);
       assert.equal(lessons[0].focus.topic, requests[0].topic);
       assert.equal(lessons[0].focus.title, requests[0].title);

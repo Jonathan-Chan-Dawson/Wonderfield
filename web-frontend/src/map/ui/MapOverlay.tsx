@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { StudyDock, type StudyAction } from './StudyDock';
 import { BeaconGlyph } from './BeaconGlyph';
 import { MapIcon } from './MapIcon';
 import './mapOverlay.css';
@@ -21,6 +22,7 @@ export type MapSelection = {
 
 export type MapOverlayProps = CameraProps & {
   title: string;
+  study?: StudyAction;
   mode?: 'explore' | 'place' | 'discover';
   selected?: MapSelection | null;
   hideDock?: boolean;
@@ -127,7 +129,9 @@ export default function MapOverlay(props: MapOverlayProps) {
           <button type="button" onClick={props.onSettings}><MapIcon name="settings" />Settings</button>
         </div>
       </div>
-      {props.hideDock ? null : selected ? <StopSheet key={selected.id} stop={selected} /> : (
+      {props.hideDock ? null : selected ? <StopSheet key={selected.id} stop={selected} /> : props.study ? (
+        !props.placesOpen && <StudyDock study={props.study} places={props.onPlaces} beacon={props.onDiscover} />
+      ) : (
         <div className="wf-map-bottom">
           <button type="button" className="wf-map-places wf-map-glass" onClick={props.onPlaces} aria-expanded={props.placesOpen}>
             <MapIcon name="places" />Places<MapIcon name="up" />

@@ -14,6 +14,7 @@ const Create = lazy(() => import('./pages/CreateWorldPage'));
 const Activity = lazy(() => import('./pages/ActivityPage'));
 const MapPage = lazy(() => import('./pages/WorldPage'));
 const BeaconStart = lazy(() => import('./map/BeaconStart'));
+const ControlsReview = import.meta.env.DEV ? lazy(() => import('./map/ControlsReview')) : null;
 const MapReview = import.meta.env.DEV ? lazy(() => import('./map/MapReview')) : null;
 const StudyPage = lazy(() => import('./study/StudyPage'));
 
@@ -71,6 +72,7 @@ export default function App() {
                     <Route path="/create" element={<Create />} />
                     <Route path="/activity" element={<Activity />} />
                   </Route>
+                  {ControlsReview && <Route path="/compare" element={<ControlsReview />} />}
                   {MapReview && <Route path="/map-review" element={<MapReview />} />}
                   <Route path="/study" element={<StudyLibrary />} />
                   <Route path="/world/:id" element={<WorldRoute />} />

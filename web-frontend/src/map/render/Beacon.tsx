@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useReactFlow, useStore, ViewportPortal } from '@xyflow/react';
+import { layout } from '../ui/layout';
 import { MapLabel } from '../ui/MapOverlay';
 import { PlacementBar, DiscoverHere } from '../ui/FieldTools';
 import { useWorlds } from '../../hooks/useWorlds';
@@ -349,11 +350,12 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
             <BeaconIdeas
               world={world}
               kind="regular"
+              localOnly={Boolean(layout && provider === false)}
               choose={(text) => {
                 fail('');
                 change({ ...draft, question: text, useTopic: true, includeLesson: undefined });
                 requestAnimationFrame(() =>
-                  document.querySelector<HTMLTextAreaElement>('.wf-composer textarea')?.focus(),
+                  document.querySelector<HTMLTextAreaElement>('.wf-beacon-composer textarea')?.focus(),
                 );
               }}
             />
@@ -391,6 +393,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
         change({
           ...draft,
           question: text,
+          terrainMode: layout && !text.trim() ? false : draft.terrainMode,
           includeLesson: undefined,
           useTopic: text.trim() ? draft.useTopic : false,
         });

@@ -17,6 +17,7 @@ type Choices = Awaited<ReturnType<typeof requestBeaconSuggestions>>;
 type Props = {
   world: World;
   kind: 'regular' | 'abandoned';
+  localOnly?: boolean;
   choose: (question: string, intent: Choices[number]['kind']) => void;
 };
 const actions = { investigate: 'Investigate', expand: 'Expand', challenge: 'Challenge' };
@@ -51,7 +52,7 @@ export function BeaconIdeas(props: Props) {
       }}
     >
       <summary>
-        {liveAI && (visitor || import.meta.env.DEV || import.meta.env.VITE_API_URL?.trim())
+        {!props.localOnly && liveAI && (visitor || import.meta.env.DEV || import.meta.env.VITE_API_URL?.trim())
           ? 'Ask Infinity for suggestions'
           : 'Local question ideas'}
       </summary>
@@ -77,11 +78,11 @@ export function BeaconIdeas(props: Props) {
   );
 }
 
-function SuggestionRequest({ world, kind, choose }: Props) {
+function SuggestionRequest({ world, kind, choose, localOnly }: Props) {
   const { topic, title, completed } = beaconSuggestionContext(world);
   const { liveAI } = usePreferences();
   const visitor = useVisitor();
-  const available = liveAI && Boolean(visitor || import.meta.env.DEV || import.meta.env.VITE_API_URL?.trim());
+  const available = !localOnly && liveAI && Boolean(visitor || import.meta.env.DEV || import.meta.env.VITE_API_URL?.trim());
   const next = world.modules.find(
     (m) =>
       !m.completed &&
@@ -140,7 +141,7 @@ function SuggestionRequest({ world, kind, choose }: Props) {
   return (
     <div>
       {!available ? (
-        <p>{liveAI ? 'Live AI is unavailable here.' : 'Live AI is off.'}</p>
+        !localOnly && <p>{liveAI ? 'Live AI is unavailable here.' : 'Live AI is off.'}</p>
       ) : choices.length ? (
         <>
           <p tabIndex={-1} ref={response} role="status">

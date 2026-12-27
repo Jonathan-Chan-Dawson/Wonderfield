@@ -1,3 +1,5 @@
+import { nextModule } from '../../utils/world';
+import { layout } from '../ui/layout';
 import { InspectSignal, signalOrigin, orbitZoom } from './SecondSignal';
 import { Waymark } from '../ui/Waymark';
 import { address, areaCount } from '../generation/atlas';
@@ -135,6 +137,7 @@ export function Travel({
     onRecenter: home,
   };
   const island = () => focus(cx, cy, fit);
+  const next = layout && nextModule(world);
   const start = (step: 'ask' | 'place') => {
     closePanel();
     change({ ...draft, question: draft?.question ?? '', step });
@@ -151,6 +154,13 @@ export function Travel({
       {command && <FrontMap world={world} state={state} quiet={quiet} home={island} />}
       <MapOverlay
         {...controls}
+        study={layout ? outer
+          ? { label: 'Return', title: 'Back to stop', open: home }
+          : next
+            ? { label: world.modules.some(m => m.completed && m.kind !== 'root') ? 'Continue' : 'Start lesson',
+                title: next.title, open: () => open(next.id) }
+            : { label: 'Review', title: 'All stops', open: actions.list }
+          : undefined}
         title={area ? current.name : world.title}
         mode={draft?.step === 'place' ? 'place' : 'explore'}
         hideDock={!!draft || opened === 'satchel'}
@@ -172,12 +182,14 @@ export function Travel({
           setPanel('places');
         }}
         onDiscover={() => {
+          if (layout) return start('ask');
           closePanel();
           actions.discover({ step: 'ask', question: '' });
         }}
       />
       {opened === 'satchel' ? (
         <FieldKit onClose={closePanel} onPlace={() => start('place')}>
+          {layout && <button className="sd-guide" onClick={() => setPanel('guide')}>Infinity · Field guide</button>}
           <FieldNotes world={world} open={open} />
         </FieldKit>
       ) : opened === 'places' ? (

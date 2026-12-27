@@ -1,0 +1,133 @@
+.study-dock {
+  --rim: #bbdbc76b;
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  color: #fffbed;
+  font: 600 1rem/1.25 "Segoe UI", system-ui, sans-serif;
+}
+.study-dock svg { flex:none }
+.wf-map-ui .study-dock button { padding: 0 18px; min-height:52px; white-space:nowrap; gap:10px }
+.dock-a, .dock-b button {
+  background: linear-gradient(160deg,#153e39,#092426);
+  border: 1px solid var(--rim);
+  box-shadow: 0 6px 24px #00161755, inset 0 1px #ffffff17;
+}
+.dock-a { padding:6px; border-radius:22px; gap:3px }
+.wf-map-ui .dock-a .sd-study { background:#ccf77d; color:#11382a; font-weight:700 }
+.dock-a .sd-study svg:last-child {display:none}
+.dock-a .sd-beacon {color:#ffe5a6}
+.dock-b {
+  width:calc(100% - 48px);
+  gap:10px;
+  pointer-events:none;
+  align-items:end;
+}
+.wf-map-ui .dock-b button { pointer-events:auto; border-radius:20px; min-height:72px }
+.wf-map-ui .dock-b .sd-study {
+  background: #fffaeb;
+  color:#163e35;
+  text-align:left;
+  gap:16px;
+  padding-block:10px;
+  border:1px solid #e9daba;
+}
+.dock-b .sd-study span {font-size:.84rem; font-weight:600; color:#4a6255; min-width:0}
+.dock-b .sd-study strong {
+  display:block; font:700 1.2rem/1.25 Georgia,serif; color:#103b34;
+  margin-top:2px; max-width: min(36vw, 400px); overflow:hidden; text-overflow:ellipsis;
+}
+.wf-map-ui .dock-b .sd-places {flex-direction:column; gap:4px; font-size:.875rem}
+.wf-map-ui .dock-b .sd-beacon {
+  margin-left:auto;
+  color:#ffe6a6;
+  border-color:#dfbb6f;
+  background:linear-gradient(160deg,#194441,#092326);
+  padding:8px 20px 8px 12px;
+}
+.wf-map-ui .study-dock button:hover {filter:brightness(1.1)}
+.wf-map-ui .study-dock button:focus-visible {outline:3px solid #fffbed; outline-offset:3px}
+.wf-map-ui .study-dock .sd-study:focus-visible {outline:3px solid #173f36;outline-offset:-5px}
+.wf-kit .sd-guide {margin-top:12px;color:#b9f4df;text-decoration:underline;text-underline-offset:4px}
+.wf-field.wf-beacon-composer[data-layout] {
+  display:flex;
+  flex-direction:column;
+  max-height:min(70%,calc(var(--wf-visible,100dvh) - 110px));
+  overflow:hidden;
+  box-shadow: 0 12px 38px #031d2455, inset 0 1px #ffffff18;
+}
+.wf-beacon-composer[data-layout] .bm-body {overflow:auto; overscroll-behavior:contain; padding:5px; margin:-5px; scroll-padding:8px}
+.wf-beacon-composer[data-layout] .wf-field-row {flex:none;border-top:1px solid #e6fbea2b;padding-top:10px;margin-top:14px}
+.wf-beacon-composer[data-layout] .bm-body > label:first-child {font-size:1.45rem}
+.wf-beacon-composer[data-layout] textarea {min-height:84px;margin-bottom:8px}
+.wf-beacon-composer[data-layout] .wf-field-source {margin-top:4px}
+.wf-beacon-composer[data-layout] .bm-body > button.bm-example {
+  display:flex; width:100%; justify-content:flex-start; padding:10px 12px;
+  margin-top:12px; gap:10px; background:#f5dc8c10; border:1px solid #ffe09c52;
+  text-align:left; text-decoration:none; font-size:1rem; color:#ffedbd;
+}
+.wf-beacon-composer[data-layout] .bm-example:hover {background:#f5dc8c22}
+.bm-example small {display:block;font-size:.875rem;font-weight:400;color:#ceeadc}
+.bm-example svg:last-child {margin-left:auto}
+.wf-beacon-composer[data-layout] .beacon-ideas summary {font-weight:500;text-decoration:none;color:#c3eddf;gap:8px}
+.wf-beacon-composer[data-layout] .beacon-ideas summary::before {content:'+';font-size:1.2em}
+.wf-beacon-composer[data-layout] .beacon-ideas[open] summary::before {content:'−'}
+.wf-beacon-composer[data-layout] .bm-body > details:not(.beacon-ideas) summary {font-size:.94rem}
+@media (max-width:816px) {
+  .wf-field.wf-beacon-composer[data-layout]:has(.bm-body:focus-within) {
+    max-height:max(160px,min(60%,var(--wf-visible,100dvh) - 82px));
+  }
+}
+@media (max-height:500px) {
+  .wf-field.wf-beacon-composer[data-layout] {max-height:calc(100dvh - 90px);padding-block:10px}
+  .wf-beacon-composer[data-layout] .wf-field-row {margin-top:8px;padding-top:6px}
+}
+.wf-beacon-composer[data-layout] .bm-body > label:not([for]) {padding-block:10px}
+.wf-field.wf-beacon-composer[data-layout=b] {border-color:#c9a661;width:min(382px,100% - 24px);border-radius:24px}
+.bm-head, .bm-choices button {display:flex;align-items:center;gap:10px}
+.bm-head h2 {flex:1}
+.bm-choices {margin-top:14px;overflow:auto;scroll-padding-block:8px}
+.wf-field .bm-choices button {
+  display:flex;
+  width:100%;
+  text-align:left;
+  justify-content:flex-start;
+  gap:13px;
+  padding:16px 10px;
+  border-radius:0;
+  border-top:1px solid #f6dda435;
+}
+.bm-choices svg {color:#f5d685;width:21px}
+.bm-choices svg:last-child {margin-left:auto;width:17px}
+.bm-choices small {display:block;font-size:.9rem;font-weight:400;color:#c5dfd6;margin-top:3px}
+.wf-field .bm-choices button:focus-visible {outline-offset:-3px}
+.wf-field .bm-choices button:hover {background:#214b43}
+.wf-map-ui:has(.study-dock) > .wf-map-camera {bottom:122px}
+@container(max-width:51rem) {
+  .study-dock {bottom:max(14px,env(safe-area-inset-bottom)); width:min(460px,100% - 24px)}
+  .study-dock .sd-wide {display:none}
+  .wf-map-ui .study-dock button {padding-inline:8px;gap:4px;flex-direction:column;font-size:.875rem;flex:1;line-height:1.18;white-space:normal}
+  .wf-map-ui .dock-a .sd-study {flex:1.45}
+  .wf-map-ui .dock-a .sd-beacon {gap:0}
+  .wf-map-ui .dock-b {gap:7px}
+  .wf-map-ui .dock-b button {padding:5px;flex:0 0 68px;font-size:.8rem;min-height:74px;gap:2px}
+  .wf-map-ui .dock-b .sd-beacon {padding:4px;gap:2px;white-space:nowrap}
+  .wf-map-ui .dock-b .sd-study {flex:1; align-items:flex-start; padding:10px;gap:0}
+  .dock-b .sd-study svg {display:none}
+  .dock-b .sd-study span {width:100%}
+  .dock-b .sd-study strong {max-width:100%;font-size:1rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .wf-map-ui .dock-b button {min-height:80px}
+  .wf-map-ui .dock-b .sd-study {padding:7px}
+  .wf-map-ui .dock-b {align-items:stretch}
+}
+@media(max-width:816px) {
+  .wf-field.wf-beacon-composer[data-layout] {max-height:max(168px,min(56%,var(--wf-visible,100dvh) - 90px))}
+  .wf-field.wf-beacon-composer[data-layout=b] {width:auto}
+  .wf-field .bm-choices button {padding:13px 5px;gap:10px}
+  .wf-beacon-composer[data-layout] .bm-head h2 {font-size:1.2rem}
+}
+@media(forced-colors:active){.study-dock button {border:1px solid ButtonText}}

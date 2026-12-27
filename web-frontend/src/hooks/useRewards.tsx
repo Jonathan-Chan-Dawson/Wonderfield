@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AnimatePresence, motion } from 'framer-motion';
 import { PartyPopper, Unlock } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
+import { layout } from '../map/ui/layout';
 import { useWorlds } from './useWorlds';
 import { ACHIEVEMENTS, computeStats, type Achievement } from '../utils/stats';
 import { uid } from '../utils/format';
@@ -32,6 +33,8 @@ export function RewardsProvider({ children }: { children: ReactNode }) {
 
   // Unlock achievements. On first run with existing data, mark what is already earned as seen.
   useEffect(() => {
+    // Opening the comparison fixture is not a learner achievement.
+    if (layout) return;
     const earned = ACHIEVEMENTS.filter((a) => a.test(computeStats(worlds)));
     let seen: string[] | null = null;
     try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null'); } catch { /* ignore */ }

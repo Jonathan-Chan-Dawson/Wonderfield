@@ -87,15 +87,15 @@
 .wf-atlas .wf-map-camera { box-shadow: none; background: #ffffff08; }
 .wf-atlas .wf-map-camera button { width: 44px; height: 44px; }
 .wf-field summary { text-decoration: underline; text-underline-offset: 4px; }
-.wf-placing, .wf-composer {
+.wf-placing, .wf-beacon-composer {
   bottom: calc(20px + env(safe-area-inset-bottom) + var(--wf-keyboard, 0px));
   max-height: min(60%, calc(var(--wf-visible, 100dvh) - 110px));
   width: min(420px, 100% - 24px);
 }
 .wf-placing { right: 50%; transform: translateX(50%); }
-.wf-composer label[for] { display: flex; align-items: center; gap: 8px; }
-.wf-composer > button { color: #ffe09c; text-decoration: underline; text-underline-offset: 4px; }
-.wf-composer textarea {
+.wf-beacon-composer label[for] { display: flex; align-items: center; gap: 8px; }
+.wf-beacon-composer .bm-body > button { color: #ffe09c; text-decoration: underline; text-underline-offset: 4px; }
+.wf-beacon-composer textarea {
   display: block;
   width: 100%;
   min-height: 54px;
@@ -107,16 +107,16 @@
   color: #0b3029;
   font: 400 1rem/1.35 "Segoe UI", sans-serif;
 }
-.wf-composer textarea::placeholder { color: #425955; }
-.wf-composer [role=alert] { color: #ffe09c; }
-.wf-composer .wf-field-primary { margin-left: auto; }
+.wf-beacon-composer textarea::placeholder { color: #425955; }
+.wf-beacon-composer [role=alert] { color: #ffe09c; }
+.wf-beacon-composer .wf-field-primary { margin-left: auto; }
 .wf-field-row > .wf-field-primary { flex-grow: 1; }
 @media (min-width: 817px) and (max-width: 1050px) {
   .wf-atlas { bottom: calc(102px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 816px) {
   .wf-field { --pad: 14px; right: max(12px, env(safe-area-inset-right)); }
-  .wf-atlas, .wf-placing, .wf-composer {
+  .wf-atlas, .wf-placing, .wf-beacon-composer {
     left: max(12px, env(safe-area-inset-left));
     width: auto;
     transform: none;
@@ -126,10 +126,10 @@
   .wf-atlas button.wf-atlas-map { height: clamp(60px, 16dvh, 135px); }
   .wf-field-row { gap: 6px; }
   .wf-field-row > button { padding-inline: 4px; }
-  .wf-composer .wf-field-row > .wf-field-primary { padding-inline: 8px; }
-  .wf-composer { max-height: max(140px, min(54%, var(--wf-visible, 100dvh) - 105px)); }
+  .wf-beacon-composer .wf-field-row > .wf-field-primary { padding-inline: 8px; }
+  .wf-beacon-composer { max-height: max(140px, min(54%, var(--wf-visible, 100dvh) - 105px)); }
   /* Give wrapped errors room without covering the map or the phone keyboard. */
-  .wf-composer:has([role="alert"]) {
+  .wf-beacon-composer:has([role="alert"]) {
     max-height: max(140px, min(max(54%, 27rem), var(--wf-visible, 100dvh) - 105px));
   }
   .wf-map-ui:has(~ .wf-kit) .wf-map-bottom,
