@@ -2,6 +2,12 @@
 
 Read this before a new pass. Update it with evidence at each handoff. Latest direction from Jonathan on December 26, 2026 takes precedence over earlier planning prompts.
 
+## V4 · lakeside handoff
+
+[The Living World](Wonderverse-V4.md) extends the [V3 playbook](Wonderverse-Playbook.md). 01 owns the map, host, world saves, plan integration and this record. 02 owns interactions, story and Discovery. 03 owns the website, settings and sound. [04 Education](Wonderverse-Education.md) owns lesson content, trusted activities, teaching AI and the paired activity validators. The activity endpoint retains its own limits. Large worlds grow by deliberate expansions.
+
+The 01 host at 2d11d23 includes a generated shore on eligible new maps, seven sites, a list, layered relief, zoom controls, a shared read-only preview, settlement-scoped state and study context. 02's question editor and 03's library and reviewed sample are now integrated locally. Tests exercise 32 seeds, reachability, a dry map, state isolation, reload and undo. Older charts retain their saved geometry. See the plan for pending work. No new provider runs in this milestone.
+
 ## Wonderverse · painted map and sound · current V3
 
 Work in the independent V3 checkout. Keep the two deployment roots and preserve old Expo and Vite saves. The Wonderverse playbook, its thinking amendment and [implementation log](Wonderverse-log.md) supersede the dashboard and map assumptions below. xKiro has returned real provider results locally. It can time out. Continue to require an explicit AI action and show the actual outcome.

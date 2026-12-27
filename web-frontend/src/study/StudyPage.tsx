@@ -31,6 +31,7 @@ export default function StudyPage({ world }: { world: World }) {
   const { updateWorld } = useWorlds();
   const [place, visit] = useState<string>();
   const [unwritten, setUnwritten] = useState(false);
+  const [draft, setDraft] = useState<string>();
   const [discover, setDiscover] = useState(false);
   const [newStop, setNewStop] = useState<string>();
   const [anchor, focus] = useState(world.modules[0]?.id);
@@ -242,6 +243,13 @@ export default function StudyPage({ world }: { world: World }) {
             state={parseVillageState(mapped.villages?.[village.id])}
             loreEnabled={!mapped.story?.off}
             onChange={next=>updateWorld(id, prev=>saveVillage(prev,village.id,revision(mapped),next))}
+            onDiscover={question => {
+              visit(undefined);
+              focus(village.approach);
+              setUnwritten(false);
+              setDraft(question.slice(0, 600));
+              setDiscover(true);
+            }}
             onClose={()=>visit(undefined)}
           />
           <button className="mt-4 min-h-11 font-semibold underline" onClick={()=>visit('places')}>All village locations</button>
@@ -249,6 +257,7 @@ export default function StudyPage({ world }: { world: World }) {
       )}
       {discover && world.chart && (
         <Discovery
+          initialQuestion={draft}
           unwritten={unwritten}
           added={(key) => {
             cue('expand');
@@ -257,8 +266,9 @@ export default function StudyPage({ world }: { world: World }) {
           }}
           world={mapped}
           initial={world.modules.some((m) => m.id === anchor) ? anchor : world.modules[0].id}
-          close={() => setDiscover(false)}
+          close={() => { setDraft(undefined); setDiscover(false); }}
           open={(key) => {
+            setDraft(undefined);
             setDiscover(false);
             select(key);
           }}

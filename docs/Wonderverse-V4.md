@@ -230,15 +230,16 @@ Keep two relevant suggestions, the expandable menu and natural language. On an a
 - Dormant, responsive and revealed geometry share attachment points. A bearing under the lake, a road conduit and a planted arch become legible together. At a later encounter the Pilgrim’s walking supports articulate below the island and the Warden aligns protective rings. Viewed from the bridge, a moving shadow and a paired light signal the change. Pulled back, ranks of hollow sentinels face outward. A choice reroutes the signal. Returning to the bridge shows the same consequence. Save only the choice and phase. Derive poses from stable pivots and a deterministic phase. Reduced motion shows still poses. Future engine families require a distinct interaction before production.
 - Sound begins in silence by default. Preserve the existing independent channels. A quiet mill and wash can recede as the camera pulls out. Fade to a short gap at the edge. An optional bell has a matching visible pulse and text. No duplicated audio contexts or autoplay. Narration can be replayed, skipped or switched off. No penalty for silence.
 
-## 9. Three-agent handoff
+## 9. Four implementation leads
 
-The two engineering responsibilities remain distinct. Experience now owns the website and sound as a third independent workstream. Use one writer per file, isolated worktrees and local commits. Before each milestone read the authorized peer’s latest relevant update. Send path, compatible signature, test evidence, remaining risk and commit only when something changes. No direct edits to another tree. No automatic push, merge, deploy or remote writes.
+The four leads share V3 at 7f2aa13. Education builds from 075e6c4 with the initial study work included. Use one writer per file, isolated worktrees and local commits. Before each milestone read the authorized peer’s latest relevant update. Send path, compatible signature, test evidence, remaining risk and commit only when something changes. No direct edits to another tree. No automatic push, merge, deploy or remote writes.
 
 | Owner | Files in web-frontend/src unless stated | Boundary |
 | --- | --- | --- |
-| 01 World Engine · 5173/8000 | map/, pages/WorldPage.tsx, App.tsx routes, types.ts, world/interaction.ts and patch.ts, study/StudyPage.tsx host, save handling, paired validation changes and integration | Projection, generation, rendering, world state and final QA. Owns this playbook |
-| 02 Living World · 5174/8001 | world/living/, Discovery, FieldGuide, story, events, study/Study.tsx, scoped study presentation and activities, dedicated tests | Behavior, learning and story. No direct writes to geography, camera, audio mixer or storage |
+| 01 World Engine · 5173/8000 | map/, pages/WorldPage.tsx, App.tsx routes, types.ts, world/interaction.ts and patch.ts, study/StudyPage.tsx host, study/Sheet.tsx and studyWorld.ts, save handling, world and plan validation, integration | Projection, generation, rendering, world state and final QA. Owns this playbook |
+| 02 Living World · 5174/8001 | world/living/, Discovery, FieldGuide, story, events, thinking menu and investigations, dedicated tests | Behavior, Infinity, Zero and narrative. No direct writes to geography, camera, audio mixer or storage |
 | 03 Experience | AppShell, dashboard, Home, Create, library, progress, website styles, onboarding, global settings/preferences and audio | Consumes a read-only preview, preserves local audio preferences and cue API. Coordinates navigation changes with 01 |
+| [04 Education](Wonderverse-Education.md) · 5176/8003 | study/Study.tsx and scoped study UI, activity registry, teaching prompts, Python generation, assessment and feedback | Maintains activity validation in backend/contracts.py and src/services/expedition.ts with fixtures. Coordinate schema edits with 01 before changing shared files. |
 
 ### Approved boundaries
 
@@ -247,6 +248,16 @@ The two engineering responsibilities remain distinct. Experience now owns the we
 - 02 derives scene from local state and story preference. 01 paints the allowed result at matching scales. The scene is cosmetic to study. For A1, Study can receive the current resolved plan on charted worlds. For A4, Discovery can receive an optional initialQuestion. Both must work without these props. Audio uses the single cue API for open, signal and completion with visible equivalents.
 - 03 uses the default WorldPreview from map/render/WorldPreview with a read-only world prop. The proposed world and saved world share a chart. A legacy map keeps its trail. Lazy mount only near the viewport. Ask 01 for a route update. Use the catalog and provider health before advertising generation.
 - Proposed expansion catalog targets 120 distinct reusable features, staged across landforms, water, wildlife, settlements, machinery, transport, signals, celestial structures and anomalies. Give each a silhouette or behavior, terrain conditions, exclusions, rarity, detail threshold and spoiler state. A new color, rotated copy or name alone never counts. A typical island should show only a small compatible subset. Publish tested coverage separately from design targets.
+
+### A front the learner can shape
+
+Prove the wide view first, followed by the regional consequence and the individual unit. An earned encounter opens the same editable corridor on the map and in the accessible formation desk. Place, move or remove up to six beacons between the home island (26,58) and the far shore (77,35). Save integer percentages in the settlement frame. Split the total between guards, wings and the remaining relays, and direct protection toward homes or the passage. Compare two plans on one seed. There is no winning arrangement, timer or required upgrade. Undo should restore a prior order independently of learning and expansion history. Paint the Warden out of coordinated sections built by many guardians with asymmetric moving gaps. Never substitute a rigid ring. A physical story location must be distinguishable from an actual second saved world.
+
+### Returning to the crossing
+
+Keep an actor’s identity, orders and appearance separate. The same settlement bridge has one guardian on watch. Four obsidian plates hang clear of the ground around a cyan opening. In flight they unfold into the Veil with paired filaments. On patrol the wings fold into a Mourner’s long hooded mantle. The compact Null is smaller than a doorway. The same chipped gold edge and opening identify the unit. Use the existing village scene and settlement ID for the first encounter. Keep late states out of early descriptions, navigation, thumbnails and markup. Disabling lore conceals them and retains prior choices.
+
+The cold edge of a second sun rises behind the ridge. The Pilgrim carries the existing terrain on jointed supports. Pulling back reveals the Warden as concentric interlocking ranks with a continuous aperture through which a passage can be opened. Reuse sector geometry for distant units. A decision at the observatory or submerged ring changes the route home. Show its consequence at the dock. Preserve all educational progress during replay. Offer instantaneous travel, a motion bypass, and the location list at every scale.
 
 ### Save and rendering decisions
 
