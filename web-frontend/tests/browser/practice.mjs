@@ -9,7 +9,7 @@ const browser = await chromium.launch({
   args: ['--disable-background-networking'],
 });
 const shared = process.argv.includes('--shared');
-const origin = shared ? 'http://127.0.0.1:5173' : 'http://127.0.0.1:5176';
+const origin = shared ? (process.env.WONDERFIELD_TEST_URL || 'http://127.0.0.1:5173') : 'http://127.0.0.1:5176';
 
 try {
   for (const width of [390, 1366, 320]) {

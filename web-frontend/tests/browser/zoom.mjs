@@ -6,7 +6,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE
   ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined,
   args: ['--disable-background-networking'] });
-const origin = 'http://127.0.0.1:5173';
+const origin = (process.env.WONDERFIELD_TEST_URL || 'http://127.0.0.1:5173');
 
 async function exercise(width) {
   const phone = width === 390;
@@ -80,13 +80,27 @@ async function exercise(width) {
       const el = document.querySelector('.react-flow__viewport');
       return new DOMMatrix(getComputedStyle(el).transform).a === 0.045;
     });
-    const bounds = await view.evaluate(el => {
-      const rect = el.querySelector('.outer-sky > rect');
-      const mask = el.querySelector('mask[id$="-frontier"]');
-      const box = node => ['x', 'y', 'width', 'height'].map(key => node.getAttribute(key));
-      return [box(rect), box(mask)];
+    // Orbit has its own projection. The stars must fill the terrain extent
+    // without being dimmed or clipped by the shared exploration mask.
+    const sky = await view.evaluate(el => {
+      const stars = el.querySelector('.outer-sky > rect');
+      const mask = el.querySelector('mask[id$="-terrain"]');
+      const terrain = el.querySelector('[data-shadow]');
+      const frame = stars.parentElement.transform.baseVal.getItem(0).matrix;
+      const scale = stars.parentElement.transform.baseVal.getItem(1).matrix;
+      const box = stars.getBBox();
+      const left = frame.e + box.x * scale.a;
+      const top = frame.f + box.y * scale.d;
+      const { x, y, width, height } = mask;
+      return {
+        covers: left <= x.baseVal.value && top <= y.baseVal.value &&
+          left + box.width * scale.a >= x.baseVal.value + width.baseVal.value &&
+          top + box.height * scale.d >= y.baseVal.value + height.baseVal.value,
+        independent: !stars.closest('[mask]') && terrain.getAttribute('mask') === 'url(#' + mask.id + ')',
+      };
     });
-    assert.deepEqual(bounds[0], bounds[1], 'Star field should cover only the visible mask');
+    assert.ok(sky.covers, 'The projected star field covers the entire terrain');
+    assert.ok(sky.independent, 'Only terrain receives the exploration mask');
     await travel.click();
     const readout = page.getByLabel('Map zoom');
     assert.equal(await readout.textContent(), '5%', 'Opening Places should use the latest zoom');

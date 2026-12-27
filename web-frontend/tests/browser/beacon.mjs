@@ -7,7 +7,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE
   ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined,
   args: ['--disable-background-networking'] });
-const origin = 'http://127.0.0.1:5173';
+const origin = (process.env.WONDERFIELD_TEST_URL || 'http://127.0.0.1:5173');
 const question = 'Why does the Moon return later each day?';
 const [lesson] = fixture.modules;
 const legacy = process.argv.includes('--legacy');

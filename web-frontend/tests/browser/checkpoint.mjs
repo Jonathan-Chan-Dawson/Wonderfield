@@ -6,7 +6,7 @@ const { chromium } = await import(
 );
 import fixture from '../tides.json' with { type: 'json' };
 
-const origin = 'http://127.0.0.1:5173',
+const origin = (process.env.WONDERFIELD_TEST_URL || 'http://127.0.0.1:5173'),
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
 const question = 'Why does the Moon return later each day?',
   first = 'What is a lunar day?',
@@ -23,7 +23,7 @@ try {
     const posts = [],
       errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.routeWebSocket('ws://127.0.0.1:5173/**', () => {});
+    await page.routeWebSocket(origin.replace(/^http/, 'ws') + '/**', () => {});
     await page.route('**/*', (route) => {
       const req = route.request(),
         url = new URL(req.url()),

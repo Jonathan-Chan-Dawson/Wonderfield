@@ -10,7 +10,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
   args: ['--disable-background-networking'],
 });
-const origin = 'http://127.0.0.1:5173';
+const origin = (process.env.WONDERFIELD_TEST_URL || 'http://127.0.0.1:5173');
 const trace = [];
 // Only JSON travels over stdin. The API's completion dependency has no network path.
 const localApi = String.raw`
@@ -54,7 +54,7 @@ async function exercise(width) {
   const page = await session.newPage();
   page.setDefaultTimeout(20000);
   // Keep Vite reloads out of an in-flight cancellation test.
-  await page.routeWebSocket('ws://127.0.0.1:5173/**', () => {});
+  await page.routeWebSocket(origin.replace(/^http/, 'ws') + '/**', () => {});
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   let reply, delay;
