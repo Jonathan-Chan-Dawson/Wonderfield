@@ -6,8 +6,6 @@ import { highlandFeatures } from '../render/reliefGeometry';
 import { validBeacon } from '../../world/patch';
 import { lake, safeBasin, bounds } from '../generation/village';
 import { MapCamera } from './MapOverlay';
-import { layout } from './layout';
-import { BeaconMenu } from './StudyDock';
 import { BeaconGlyph } from './BeaconGlyph';
 import { MapIcon } from './MapIcon';
 import './fieldTools.css';
@@ -141,11 +139,6 @@ export function DiscoverHere({
 }: Composer) {
   const panel = usePanel(onCancel);
   const id = useId();
-  const [menu, setMenu] = useState(layout === 'b' && !placed && !question);
-  const choosing = menu && !placed && !question;
-  useEffect(() => {
-    if (layout && !choosing) panel.current?.querySelector('textarea')?.focus({ preventScroll: true });
-  }, [choosing, panel]);
   const notify = useRef(onPanelTop);
   useEffect(() => {
     notify.current = onPanelTop;
@@ -175,16 +168,14 @@ export function DiscoverHere({
       viewport?.removeEventListener('resize', resize);
       viewport?.removeEventListener('scroll', resize);
     };
-  }, [panel, choosing]);
+  }, [panel]);
   return (
     <section className={surface + 'wf-beacon-composer'} ref={panel} tabIndex={-1}
-      data-layout={layout} aria-label={choosing ? 'Wonder Beacon' : 'Discover here'}>
-      {choosing ? <BeaconMenu ask={() => setMenu(false)} place={onMove}
-        example={example && (() => { setMenu(false); example(); })} close={onCancel} /> : <>
+      aria-label="Discover here">
       <div className="bm-body">
       <label htmlFor={id}>
         <BeaconGlyph />
-        {layout && !placed ? 'Wonder Beacon' : 'Discover here'}
+        {!placed ? 'Wonder Beacon' : 'Discover here'}
       </label>
       <textarea
         id={id}
@@ -196,8 +187,8 @@ export function DiscoverHere({
         onChange={(e) => onQuestion(e.currentTarget.value)}
       />
       {example && !question && (
-        <button className="bm-example" type="button" onClick={example}>
-          {layout ? <><Mountain size={22} /><span>Grow volcanic land<small>Local preview · Optional lesson</small></span><ArrowRight size={18} /></> : 'Try a volcanic extension'}
+        <button className="bm-example" type="button" aria-label="Grow volcanic land" onClick={example}>
+          <Mountain size={22} /><span>Grow volcanic land<small>Local preview · Optional lesson</small></span><ArrowRight size={18} />
         </button>
       )}
       {ideas}
@@ -219,7 +210,7 @@ export function DiscoverHere({
         )}
       </div>
       {error && <p role="alert">{error}</p>}
-      {!local && children && (!layout || question || placed) && (
+      {!local && children && (question || placed) && (
         <details>
           <summary>More options</summary>
           {children}
@@ -241,10 +232,9 @@ export function DiscoverHere({
           disabled={busy || (placed && (!question.trim() || (!local && provider === false)))}
           onClick={placed ? onConfirm : onMove}
         >
-          {placed ? (local ? 'Preview terrain' : 'Preview lesson') : layout && !question ? 'Place on map' : 'Choose location'}
+          {placed ? (local ? 'Preview terrain' : 'Preview lesson') : !question ? 'Place on map' : 'Choose location'}
         </button>
       </div>
-      </>}
     </section>
   );
 }

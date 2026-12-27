@@ -1,5 +1,5 @@
 import { nextModule } from '../../utils/world';
-import { layout } from '../ui/layout';
+import { volcanoExample } from '../../world/volcano';
 import { InspectSignal, signalOrigin, orbitZoom } from './SecondSignal';
 import { Waymark } from '../ui/Waymark';
 import { address, areaCount } from '../generation/atlas';
@@ -137,7 +137,7 @@ export function Travel({
     onRecenter: home,
   };
   const island = () => focus(cx, cy, fit);
-  const next = layout && nextModule(world);
+  const next = nextModule(world);
   const start = (step: 'ask' | 'place') => {
     closePanel();
     change({ ...draft, question: draft?.question ?? '', step });
@@ -154,42 +154,38 @@ export function Travel({
       {command && <FrontMap world={world} state={state} quiet={quiet} home={island} />}
       <MapOverlay
         {...controls}
-        study={layout ? outer
-          ? { label: 'Return', title: 'Back to stop', open: home }
+        study={outer
+          ? { label: 'Return to map', title: 'Current stop', open: home }
           : next
             ? { label: world.modules.some(m => m.completed && m.kind !== 'root') ? 'Continue' : 'Start lesson',
                 title: next.title, open: () => open(next.id) }
-            : { label: 'Review', title: 'All stops', open: actions.list }
-          : undefined}
+            : { label: 'Review', title: 'All stops', open: actions.list }}
+        onGrow={!area && !world.chart?.rift ? () => {
+          closePanel();
+          change({ step: 'ask', question: volcanoExample, terrainMode: true });
+        } : undefined}
         title={area ? current.name : world.title}
-        mode={draft?.step === 'place' ? 'place' : 'explore'}
         hideDock={!!draft || opened === 'satchel'}
         placesOpen={opened === 'places'}
         selected={selected}
         onBack={() => navigate('/')}
         onDetails={() => setPanel('details')}
         onSettings={() => setPanel('settings')}
-        onGuide={() => setPanel('guide')}
         onJournal={() => setParams({ journal: '1' })}
         onSatchel={() => setPanel('satchel')}
         onPlace={() => start('place')}
-        onExplore={() => {
-          actions.explore();
-          island();
-        }}
         onPlaces={() => {
           showAreas(false);
           setPanel('places');
         }}
         onDiscover={() => {
-          if (layout) return start('ask');
           closePanel();
           actions.discover({ step: 'ask', question: '' });
         }}
       />
       {opened === 'satchel' ? (
         <FieldKit onClose={closePanel} onPlace={() => start('place')}>
-          {layout && <button className="sd-guide" onClick={() => setPanel('guide')}>Infinity · Field guide</button>}
+          <button className="sd-guide" onClick={() => setPanel('guide')}>Infinity · Field guide</button>
           <FieldNotes world={world} open={open} />
         </FieldKit>
       ) : opened === 'places' ? (

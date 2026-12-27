@@ -189,7 +189,8 @@ try {
       const click = name => page.getByRole('button', { name, exact: true }).click();
       await click('Choose a spot');
       await click('Cancel');
-      await click('Discover');
+      await click('Wonder Beacon');
+      await click('Ask a question');
       const field = page.getByLabel('Follow-up question');
       await field.fill('Does sound cross space?');
       await page.getByText(/server needs an update/).first().waitFor();

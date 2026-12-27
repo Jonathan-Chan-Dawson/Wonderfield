@@ -128,7 +128,8 @@ async function exercise(width) {
   const contents = (value) => JSON.parse(value).map((world) => ({ ...world, lastOpenedAt: undefined }));
   assert.deepEqual(contents(before), contents(initial));
   await page.keyboard.press('Escape');
-  await button('Discover').click();
+  await button('Wonder Beacon').click();
+  await button('Ask a question').click();
   await field.waitFor();
   const base = trace.length;
   const answer = (introduction, example = 'Compare two lamps behind a single pane.') => ({

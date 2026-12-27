@@ -74,7 +74,7 @@ try {
           await page.keyboard.press('ArrowRight');
           await page.keyboard.press('Enter');
         }
-        await click('Try a volcanic extension');
+        await click('Grow volcanic land');
         await click('Preview terrain');
         const check = page.getByRole('checkbox', { name: /Include an authored lesson/ });
         assert.equal(await check.isChecked(), true);
@@ -117,9 +117,18 @@ try {
         await page.keyboard.press('Escape');
         await btn('Field Kit').waitFor();
         assert.deepEqual((await read()).chart, original.chart);
-        await click('Place');
+        const trigger = btn('Wonder Beacon');
+        await trigger.press('Enter');
+        await page.keyboard.press('ArrowUp');
+        assert.ok(await btn('Grow volcanic land').evaluate(el => el === document.activeElement));
+        await page.keyboard.press('Enter');
+        await page.locator('.wf-beacon-composer textarea').press('Escape');
+        await trigger.waitFor();
+        assert.ok(await trigger.evaluate(el => el === document.activeElement));
+        await click('Wonder Beacon');
+        await click('Place on map');
         await click('Place here');
-        await click('Try a volcanic extension');
+        await click('Grow volcanic land');
         await click('Preview terrain');
         if (!lesson) await check.uncheck();
         await snap('preview');

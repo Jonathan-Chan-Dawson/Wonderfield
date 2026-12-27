@@ -91,7 +91,13 @@ try {
       const journal = page.getByRole('dialog', { name: 'Journal' });
       if (await journal.isVisible()) await page.keyboard.press('Escape');
       await journal.waitFor({ state: 'hidden' });
-      await button('Discover').press('Enter');
+      const beacon = button('Wonder Beacon');
+      await beacon.press('Enter');
+      await button('Ask a question').waitFor();
+      await page.keyboard.press('Escape');
+      assert.ok(await beacon.evaluate(el => document.activeElement === el));
+      await beacon.press('Enter');
+      await button('Ask a question').press('Enter');
       const field = page.getByLabel('Follow-up question');
       await field.fill('   ');
       assert.ok(await button('Ask AI').isDisabled());

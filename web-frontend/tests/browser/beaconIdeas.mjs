@@ -121,7 +121,8 @@ try {
       );
       await page.reload();
       await page.goto(origin + '/#/world/' + id);
-      await click('Place');
+      await click('Wonder Beacon');
+      await click('Place on map');
       await click('Place here');
       const before = await worlds();
       await write.fill('Preserve this draft');
@@ -197,7 +198,8 @@ try {
       assert.deepEqual(await worlds(), before);
       await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ liveAI: false })), prefs);
       await page.reload();
-      await click('Place');
+      await click('Wonder Beacon');
+      await click('Place on map');
       await click('Place here');
       await ideas.locator('summary').press('Enter');
       await list.first().waitFor();

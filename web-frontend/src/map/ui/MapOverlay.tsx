@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { StudyDock, type StudyAction } from './StudyDock';
-import { BeaconGlyph } from './BeaconGlyph';
 import { MapIcon } from './MapIcon';
 import './mapOverlay.css';
 
@@ -22,8 +21,8 @@ export type MapSelection = {
 
 export type MapOverlayProps = CameraProps & {
   title: string;
-  study?: StudyAction;
-  mode?: 'explore' | 'place' | 'discover';
+  study: StudyAction;
+  onGrow?: Action;
   selected?: MapSelection | null;
   hideDock?: boolean;
   placesOpen?: boolean;
@@ -33,8 +32,6 @@ export type MapOverlayProps = CameraProps & {
   onSatchel: Action;
   onSettings: Action;
   onPlaces: Action;
-  onGuide: Action;
-  onExplore: Action;
   onPlace: Action;
   onDiscover: Action;
 };
@@ -108,10 +105,28 @@ function StopSheet({ stop }: { stop: MapSelection }) {
 }
 
 export default function MapOverlay(props: MapOverlayProps) {
-  const { title, mode = 'explore', selected } = props;
+  const { title, selected } = props;
   const beaconHint = useId();
+  const group = useRef<HTMLDivElement>(null);
+  const returnTo = useRef<'places' | 'beacon' | null>(null);
+  const dockVisible = !props.hideDock && !selected && !props.placesOpen;
+
+  // Placement and Places unmount the dock. Restore the new button only when
+  // another destination (a lesson or dialog, for example) hasn't taken focus.
+  function fromDock(button: 'places' | 'beacon', action: Action) {
+    return () => {
+      returnTo.current = button;
+      action();
+    };
+  }
+  useEffect(() => {
+    if (!dockVisible || !returnTo.current) return;
+    if (document.activeElement === document.body)
+      group.current?.querySelector<HTMLButtonElement>('.sd-' + returnTo.current)?.focus({ preventScroll: true });
+    returnTo.current = null;
+  }, [dockVisible]);
   return (
-    <div className="wf-map-ui nopan nodrag nowheel" role="group" aria-label="World controls" data-places={props.placesOpen}>
+    <div ref={group} className="wf-map-ui nopan nodrag nowheel" role="group" aria-label="World controls" data-places={props.placesOpen}>
       <span id={beaconHint} className="sr-only">Place the Wonder Beacon anywhere on the map.</span>
       <div className="wf-map-top">
         <div className="wf-map-world wf-map-glass">
@@ -129,29 +144,10 @@ export default function MapOverlay(props: MapOverlayProps) {
           <button type="button" onClick={props.onSettings}><MapIcon name="settings" />Settings</button>
         </div>
       </div>
-      {props.hideDock ? null : selected ? <StopSheet key={selected.id} stop={selected} /> : props.study ? (
-        !props.placesOpen && <StudyDock study={props.study} places={props.onPlaces} beacon={props.onDiscover} />
-      ) : (
-        <div className="wf-map-bottom">
-          <button type="button" className="wf-map-places wf-map-glass" onClick={props.onPlaces} aria-expanded={props.placesOpen}>
-            <MapIcon name="places" />Places<MapIcon name="up" />
-          </button>
-          <div className="wf-map-dock wf-map-glass" role="group" aria-label="Map actions">
-            <button type="button" aria-pressed={mode === 'explore'} onClick={props.onExplore}>
-              <MapIcon name="explore" />Explore
-            </button>
-            <button type="button" aria-pressed={mode === 'place'} onClick={props.onPlace}
-              aria-describedby={beaconHint} title="Place a Wonder Beacon">
-              <BeaconGlyph />Place
-            </button>
-            <button type="button" aria-pressed={mode === 'discover'} onClick={props.onDiscover}>
-              <MapIcon name="discover" />Discover
-            </button>
-          </div>
-          <button type="button" className="wf-map-infinity wf-map-glass" onClick={props.onGuide}>
-            <MapIcon name="infinity" />Infinity
-          </button>
-        </div>
+      {props.hideDock ? null : selected ? <StopSheet key={selected.id} stop={selected} /> : (
+        dockVisible && <StudyDock study={props.study} places={fromDock('places', props.onPlaces)}
+          ask={props.onDiscover} place={fromDock('beacon', props.onPlace)}
+          grow={props.onGrow && fromDock('beacon', props.onGrow)} />
       )}
       {!props.hideDock && !props.placesOpen && <MapCamera onZoomIn={props.onZoomIn} onZoomOut={props.onZoomOut} onRecenter={props.onRecenter} />}
     </div>

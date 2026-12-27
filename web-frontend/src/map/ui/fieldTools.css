@@ -60,12 +60,10 @@
 }
 .wf-map-ui:has(~ .wf-kit) > .wf-map-camera { display: none; }
 .wf-kit h3 { color: #ffe09c; margin-block: 8px; }
-.wf-field .wf-beacon-glyph,
-.wf-map-dock button[aria-pressed=false] .wf-beacon-glyph { color: #ffd582; }
+.wf-field .wf-beacon-glyph { color: #ffd582; }
 .wf-kit > .wf-field-primary { margin-top: 16px; width: 100%; }
 .wf-kit > div:not(.wf-field-head) { color: #fffbed; border-color: #ffffff45; }
 .wf-kit > div:not(.wf-field-head) button { background: #ffffff12; }
-.wf-map-ui[data-places=true] .wf-map-places { visibility: hidden; }
 .wf-atlas {
   width: min(312px, 100% - 24px);
   left: max(22px, env(safe-area-inset-left));
@@ -132,8 +130,6 @@
   .wf-beacon-composer:has([role="alert"]) {
     max-height: max(140px, min(max(54%, 27rem), var(--wf-visible, 100dvh) - 105px));
   }
-  .wf-map-ui:has(~ .wf-kit) .wf-map-bottom,
-  .wf-map-ui[data-places=true] .wf-map-bottom { display: none; }
 }
 @media (max-height: 500px) {
   .wf-atlas { bottom: max(8px, env(safe-area-inset-bottom)); max-height: 65dvh; }

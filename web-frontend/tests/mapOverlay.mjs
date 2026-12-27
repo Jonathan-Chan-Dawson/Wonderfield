@@ -17,27 +17,26 @@ const actions = Object.fromEntries([
   'Back', 'Details', 'Journal', 'Satchel', 'Settings', 'Explore', 'Place', 'Discover',
   'Guide', 'Places', 'Recenter', 'ZoomIn', 'ZoomOut',
 ].map(name => ['on' + name, idle]));
-const render = props => renderToStaticMarkup(createElement(MapOverlay, { ...actions, title: 'Lake & sky', ...props }));
+const render = props => renderToStaticMarkup(createElement(MapOverlay, {
+  ...actions, title: 'Lake & sky', study: { label: 'Continue', title: 'Waves & tides', open: idle }, ...props,
+}));
 const stop = { id: 'lake', title: 'Summer', type: 'Lesson', number: 4, onOpen: idle, onClose: idle };
 
-test('map controls have one active action and no persistent stop or progress panel', () => {
-  for (const mode of ['explore', 'place', 'discover']) {
-    const html = render({ mode });
-    assert.equal(html.match(/aria-pressed="true"/g)?.length, 1);
-    assert.equal(html.match(/aria-pressed="true"[^>]*>.*?<\/svg>(\w+)<\/button>/)?.[1].toLowerCase(), mode);
-    assert.match(html, /Lake &amp; sky · World details/);
-    assert.match(html, /Zoom in/);
-    assert.doesNotMatch(html, /role="dialog"|XP/);
-  }
+test('one study action exposes the saved title and keeps the map controls compact', () => {
+  const html = render({});
+  assert.match(html, /Lake &amp; sky · World details/);
+  assert.match(html, /Zoom in/);
+  assert.match(html, /Continue.*Waves &amp; tides/);
+  assert.match(html, /Places.*aria-label="Wonder Beacon" aria-expanded="false"/);
+  assert.doesNotMatch(html, /aria-pressed|role="dialog"|XP|>Explore<|>Discover</);
 });
 
-test('Field Kit and Place share a Beacon hint without changing their short names', () => {
-  const html = render({});
-  const id = html.match(/id="([^"]+)" class="sr-only">Place the Wonder Beacon anywhere on the map\./)?.[1];
-  assert.ok(id);
-  const names = [...html.matchAll(/aria-describedby="([^"]+)"[^>]*>.*?<\/svg>([\w ]+)<\/button>/g)]
-    .filter(([, ref]) => ref === id).map(([, , name]) => name);
-  assert.deepEqual(names, ['Field Kit', 'Place']);
+test('the dock yields to the atlas and placement, and keeps Field Kit reachable', () => {
+  for (const props of [{ placesOpen: true }, { hideDock: true }]) {
+    const html = render(props);
+    assert.match(html, /Field Kit/);
+    assert.doesNotMatch(html, /Map actions|Map camera/);
+  }
 });
 
 test('a selected discovery replaces the dock and exposes only actions available for the stop', () => {
