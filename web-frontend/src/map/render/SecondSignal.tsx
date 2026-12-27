@@ -1,4 +1,5 @@
 import { bounds } from '../generation/village';
+import { BeaconIdeas } from '../ui/BeaconIdeas';
 import { WonderBeacon } from '../art/WonderBeacon';
 import { useRef, useState } from 'react';
 import { key, project, type Chart } from '../generation/chart';
@@ -116,7 +117,7 @@ function Receiver() {
   );
 }
 
-export function InspectSignal({ ask }: { ask: (question: string) => void }) {
+export function InspectSignal({ world, ask }: { world: World; ask: (question: string) => void }) {
   const panel = useRef<HTMLDetailsElement>(null);
   const [traced, trace] = useState(false);
   function close() {
@@ -188,6 +189,7 @@ export function InspectSignal({ ask }: { ask: (question: string) => void }) {
             Explore a related question
           </button>
           <button onClick={() => follow('')}>Ask my own</button>
+          <BeaconIdeas world={world} kind="abandoned" choose={follow} />
         </section>
       )}
       <button onClick={close}>Later</button>

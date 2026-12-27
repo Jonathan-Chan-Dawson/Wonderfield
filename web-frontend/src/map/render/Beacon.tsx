@@ -16,6 +16,7 @@ import { project } from '../generation/chart';
 import { suggestIntent, volcanoExample } from '../../world/volcano';
 import { landing, lessonLimit, ventPoint } from '../../world/volcanicPatch';
 import { VolcanicPreview } from '../ui/VolcanicPreview';
+import { BeaconIdeas, focusForIdeas } from '../ui/BeaconIdeas';
 import { WonderBeacon, type BeaconVariant } from '../art/WonderBeacon';
 
 export type Draft = {
@@ -26,6 +27,7 @@ export type Draft = {
   rift?: Patch;
   terrainMode?: boolean;
   includeLesson?: boolean;
+  useTopic?: boolean;
 };
 type Props = {
   area: number;
@@ -243,6 +245,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
   const other =
     world.modules.find((m) => neighbors.includes(m.id) && m.completed) ??
     world.modules.find((m) => neighbors.includes(m.id));
+  const context = focusForIdeas(world);
   const current = projected && projected !== world && proposal && proposal.change.kind === 'expand';
   async function request() {
     if (!validBeacon(point) || !question.trim() || flight.current) return;
@@ -268,8 +271,9 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
             anchorId: 'beacon',
             requestId,
             revision: 0,
-            topic: 'Independent question',
-            title: 'Follow the question alone',
+            ...(draft.useTopic && context
+              ? context
+              : { topic: 'Independent question', title: 'Follow the question alone' }),
             activity: 'overview',
           },
         },
@@ -337,6 +341,34 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
   }
   return (
     <DiscoverHere
+      ideas={
+        !local &&
+        !busy && (
+          <>
+            <BeaconIdeas
+              world={world}
+              kind="regular"
+              choose={(text) => {
+                fail('');
+                change({ ...draft, question: text, useTopic: true, includeLesson: undefined });
+                requestAnimationFrame(() =>
+                  document.querySelector<HTMLTextAreaElement>('.wf-composer textarea')?.focus(),
+                );
+              }}
+            />
+            {context && liveAI && provider !== false && question && (
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={!!draft.useTopic}
+                  onChange={(e) => change({ ...draft, useTopic: e.currentTarget.checked })}
+                />
+                Include {context.topic} / {context.title} in lesson preview
+              </label>
+            )}
+          </>
+        )
+      }
       example={
         !area && !world.chart?.rift
           ? () => {
@@ -355,13 +387,18 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
       question={question}
       onQuestion={(text) => {
         fail('');
-        change({ ...draft, question: text, includeLesson: undefined });
+        change({
+          ...draft,
+          question: text,
+          includeLesson: undefined,
+          useTopic: text.trim() ? draft.useTopic : false,
+        });
       }}
       placed={!!point}
       busy={busy}
-      error={local || liveAI ? error : 'Live AI is off in Settings.'}
+      error={local || liveAI ? error : undefined}
       provider={liveAI ? provider : false}
-      onCheck={() => recheck(check + 1)}
+      onCheck={liveAI ? () => recheck(check + 1) : undefined}
       onMove={() => {
         fail('');
         change({ ...draft, step: 'place', moving: true });

@@ -13,7 +13,7 @@ function label(value: string) {
 
 // A completion is evidence of an activity, never of mastery. Resolve IDs locally
 // against the current save and send neither the event nor the original prompt.
-function context(world: World) {
+export function beaconSuggestionContext(world: World) {
   const source = world.expedition?.expedition;
   const eligible = world.modules.filter(m => !m.edited && !m.practiceOf);
   const recent = world.history.find(e => e.type === 'completed' &&
@@ -31,7 +31,7 @@ function context(world: World) {
 
 /** Only the two display labels accepted by the existing focused lesson request. */
 export function beaconLessonFocus(world: World) {
-  const { topic, title } = context(world);
+  const { topic, title } = beaconSuggestionContext(world);
   return { topic, title };
 }
 
@@ -76,7 +76,7 @@ export async function requestBeaconSuggestions(
   signal.throwIfAborted();
   if (!liveAIEnabled()) throw new ExpeditionError('disabled');
   if (kind !== 'regular' && kind !== 'abandoned') throw new ExpeditionError('input');
-  const data = context(world);
+  const data = beaconSuggestionContext(world);
   const controller = new AbortController();
   const cancel = () => controller.abort(signal.reason);
   signal.addEventListener('abort', cancel, { once: true });

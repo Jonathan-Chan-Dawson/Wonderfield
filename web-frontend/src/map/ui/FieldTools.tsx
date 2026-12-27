@@ -105,6 +105,7 @@ export function PlacementBar({ onConfirm, onCancel }: Placement) {
 
 type Composer = Placement & {
   local?: string;
+  ideas?: ReactNode;
   example?: () => void;
   question: string;
   onQuestion: (text: string) => void;
@@ -122,6 +123,7 @@ type Composer = Placement & {
 export function DiscoverHere({
   local,
   example,
+  ideas,
   question,
   onQuestion,
   placed,
@@ -169,7 +171,10 @@ export function DiscoverHere({
   }, [panel]);
   return (
     <section className={surface + 'wf-composer'} ref={panel} tabIndex={-1} aria-label="Discover here">
-      <label htmlFor={id}><BeaconGlyph />Discover here</label>
+      <label htmlFor={id}>
+        <BeaconGlyph />
+        Discover here
+      </label>
       <textarea
         id={id}
         rows={2}
@@ -184,12 +189,15 @@ export function DiscoverHere({
           Try a volcanic extension
         </button>
       )}
+      {ideas}
       <div className="wf-field-source" role="status">
         {local ??
           (busy
             ? 'Preparing preview…'
             : provider === false
-              ? 'Live AI unavailable'
+              ? onCheck
+                ? 'Live AI unavailable'
+                : 'Live AI is off in Settings.'
               : provider
                 ? 'Live AI · ' + provider
                 : 'Live AI preview')}
@@ -388,18 +396,18 @@ export function MiniAtlas({
               }}
             >
               <svg aria-hidden="true" viewBox={frame.join(' ')}>
-                <g mask={terrainMask ? 'url(#'+terrainMask+')' : undefined}>
-                <path d={land.coast} fill="#45796b" stroke="#9ac7ac" strokeWidth={unit * 0.36} />
-                <path d={land.ridge} fill="#abc1aa" opacity=".66" />
-                {land.river && (
-                  <polyline points={land.river} stroke="#6be1ed" strokeWidth={unit * 1.35} fill="none" />
-                )}
-                {land.basin && (
-                  <>
-                    <path d={land.basin.shape} fill="#155477" stroke="#69dbeb" strokeWidth={unit * 0.48} />
-                    <circle cx={land.basin.x} cy={land.basin.y} r={unit * 1.5} fill="#ffb365" />
-                  </>
-                )}
+                <g mask={terrainMask ? 'url(#' + terrainMask + ')' : undefined}>
+                  <path d={land.coast} fill="#45796b" stroke="#9ac7ac" strokeWidth={unit * 0.36} />
+                  <path d={land.ridge} fill="#abc1aa" opacity=".66" />
+                  {land.river && (
+                    <polyline points={land.river} stroke="#6be1ed" strokeWidth={unit * 1.35} fill="none" />
+                  )}
+                  {land.basin && (
+                    <>
+                      <path d={land.basin.shape} fill="#155477" stroke="#69dbeb" strokeWidth={unit * 0.48} />
+                      <circle cx={land.basin.x} cy={land.basin.y} r={unit * 1.5} fill="#ffb365" />
+                    </>
+                  )}
                 </g>
                 <path d={land.roads} strokeWidth={unit * 0.58} stroke="#fcd48b" fill="none" />
                 <rect

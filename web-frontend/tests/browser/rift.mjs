@@ -215,14 +215,14 @@ try {
         assert.ok(arc && arc.width > width * 0.58 && arc.height > (phone ? 145 : 400), JSON.stringify(arc));
         assert.equal(await active.isVisible(), false);
         await snap('signal');
-        const inspect = page.locator('.second-signal summary');
+        const inspect = page.locator('.second-signal > summary');
         await inspect.press('Enter');
         await page.getByText('The signal came back twice.').waitFor();
         await snap('inspect');
         await btn('Trace reply').press('Enter');
         const receiver = page.getByRole('region', { name: 'Abandoned Wonder Beacon' });
         await receiver.waitFor();
-        const correction = receiver.locator('summary');
+        const correction = receiver.locator('.ink > summary');
         await correction.press('Enter');
         await page.getByText(/That’s my handwriting/).waitFor();
         await snap('trace');
