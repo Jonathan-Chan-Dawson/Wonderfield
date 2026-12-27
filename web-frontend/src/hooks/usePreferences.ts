@@ -1,11 +1,17 @@
+import { connected, subscribeVisitor, forgetVisitor } from '../services/visitor.js';
 import { useSyncExternalStore } from 'react';
-type Preferences = { view: 'list' | 'map'; quiet: boolean; large: boolean };
-const key = 'wonderfield.preferences.v1';
+import type { MapShadow } from '../map/ui/MapShadowSetting';
+type Preferences = { shadow: MapShadow; liveAI: boolean; view: 'list' | 'map'; quiet: boolean; large: boolean };
+import { preferenceKey as key, temporaryPermission } from '../services/aiPermission.js';
+export { liveAIEnabled } from '../services/aiPermission.js';
+export const useVisitor = () => useSyncExternalStore(subscribeVisitor, connected);
 function load(): Preferences {
-  const defaults: Preferences = { view: 'map', quiet: false, large: false };
+  const defaults: Preferences = { shadow: 'deep', liveAI: true, view: 'map', quiet: false, large: false };
   try {
     const data = JSON.parse(localStorage.getItem(key) || '{}');
     return {
+      shadow: data.shadow === 'mist' || data.shadow === 'off' ? data.shadow : 'deep',
+      liveAI: data.liveAI !== false,
       view: data.view === 'list' ? 'list' : 'map',
       quiet: data.quiet === true,
       large: data.large === true,
@@ -16,6 +22,14 @@ function load(): Preferences {
 }
 let current = load();
 const listeners = new Set<() => void>();
+if (typeof window !== 'undefined' && window.addEventListener)
+  window.addEventListener('storage', (event) => {
+    if (event.key !== key && event.key !== null) return;
+    temporaryPermission(undefined);
+    current = load();
+    if (!current.liveAI) forgetVisitor();
+    listeners.forEach((f) => f());
+  });
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => {
@@ -25,11 +39,17 @@ const subscribe = (listener: () => void) => {
 export const usePreferences = () => useSyncExternalStore(subscribe, () => current);
 export function setPreferences(patch: Partial<Preferences>) {
   current = { ...current, ...patch };
-  listeners.forEach((f) => f());
+  let saved = false;
   try {
-    localStorage.setItem(key, JSON.stringify(current));
-    return true;
+    const old = JSON.parse(localStorage.getItem(key) || '{}');
+    if (patch.liveAI === undefined && old?.liveAI === false) current.liveAI = false;
+    localStorage.setItem(key, JSON.stringify({ ...old, ...current }));
+    saved = true;
   } catch {
-    return false;
+    /* Keep the permission in memory if this browser blocks storage. */
   }
+  if (!current.liveAI) forgetVisitor();
+  temporaryPermission(saved ? undefined : current.liveAI);
+  listeners.forEach((f) => f());
+  return saved;
 }

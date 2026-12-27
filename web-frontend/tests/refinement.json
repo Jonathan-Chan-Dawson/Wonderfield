@@ -1,0 +1,17 @@
+{
+  "prompt": "Shorten this paragraph.",
+  "path": "quick",
+  "activity": "overview",
+  "refine": {
+    "requestId": "edit-test",
+    "target": "solar-orbits",
+    "revision": 1,
+    "field": "example",
+    "action": "shorten",
+    "section": {
+      "heading": "The Planets",
+      "body": "Gravity bends a moving planet’s path around the Sun.",
+      "example": "Earth keeps moving sideways as the Sun’s gravity pulls it inward. Its path curves around the Sun into an orbit."
+    }
+  }
+}

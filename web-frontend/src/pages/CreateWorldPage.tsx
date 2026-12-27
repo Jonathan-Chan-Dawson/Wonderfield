@@ -1,3 +1,7 @@
+import { usePreferences, useVisitor } from '../hooks/usePreferences';
+import { WorldBrief } from '../dashboard/WorldBrief';
+import { sizes, type WorldSize } from '../map/generation/atlas';
+import { branching } from '../world/routes';
 import Settings from '../common/Settings';
 import { activities } from '../activities/presentation';
 import Thinking, { phrase, detectMove, type Move } from '../common/Thinking';
@@ -35,7 +39,9 @@ export default function CreateWorldPage() {
   const { addWorld } = useWorlds();
   const [live, setLive] = useState<string | false>();
   const [mode, setMode] = useState<'ai' | 'catalog' | 'sample'>();
-  const [path, setPath] = useState<ExpeditionPath>('quick');
+  const [size, setSize] = useState<WorldSize>('standard');
+  const path: ExpeditionPath = size === 'small' ? 'quick' : 'full';
+  const [brief, review] = useState(false);
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
   const [preview, setPreview] = useState<ExpeditionResult>();
@@ -52,15 +58,24 @@ export default function CreateWorldPage() {
     const local = typeof starter === 'string';
     setMode(local ? 'catalog' : undefined);
     setPrompt(local ? starter : incoming);
-    setPath('quick');
-    setPreview(local ? reviewed(starter, 'quick') : undefined);
+    setSize('standard');
+    review(false);
+    const sample = local && reviewed(starter, 'full');
+    setPreview(sample ? branching(sample, starter) : undefined);
     setComparison('');
     setMove(undefined);
     setError('');
     document.querySelector('main')?.scrollTo({ top: 0 });
   }, [location, incoming]);
+  const { liveAI } = usePreferences();
+  const visitor = useVisitor();
   const [retry, refresh] = useState(0);
   useEffect(() => {
+    if (!liveAI) {
+      setLive(false);
+      if (mode === 'ai') setMode('catalog');
+      return;
+    }
     setLive(undefined);
     const health = new AbortController();
     const timer = setTimeout(() => {
@@ -78,7 +93,7 @@ export default function CreateWorldPage() {
       health.abort();
       request.current?.abort();
     };
-  }, [retry]);
+  }, [retry, liveAI, visitor]);
   const submit = async () => {
     const question = prompt.trim();
     if (busy || loading || request.current || preview || (source === 'ai' && !live)) return;
@@ -90,13 +105,17 @@ export default function CreateWorldPage() {
       const match = reviewed(question, path);
       if (match) {
         setMode('catalog');
-        setPreview(match);
+        setPreview(path === 'full' ? branching(match, question) : match);
       } else
         setError(
           live
             ? 'Choose Live AI in Map source to generate a custom path.'
             : 'No starter path matches yet. Try one of the topics below or choose an editable outline.',
         );
+      return;
+    }
+    if (!brief) {
+      review(true);
       return;
     }
     setMode('ai');
@@ -113,7 +132,7 @@ export default function CreateWorldPage() {
       );
       if (result.origin !== 'provider')
         throw Error('Live AI did not respond. Choose starter lessons for reviewed content.');
-      if (!controller.signal.aborted) setPreview(result);
+      if (!controller.signal.aborted) setPreview(path === 'full' ? branching(result, question) : result);
     } catch (err) {
       if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Try again.');
     } finally {
@@ -124,6 +143,7 @@ export default function CreateWorldPage() {
   const open = () => {
     if (!preview) return;
     const world = makeWorld(preview, preview.expedition.plan?.originalGoal ?? prompt.trim());
+    world.atlas = { version: 1, size };
     addWorld(world);
     navigate('/world/' + world.id);
   };
@@ -136,7 +156,44 @@ export default function CreateWorldPage() {
     document.querySelector('main')?.scrollTo({ top: 0 });
   };
 
+  const routes = preview?.expedition.plan?.regions.filter((r) => /^route-[012]$/.test(r.id));
   const locked = busy || loading;
+  if (brief && !preview) {
+    const sample = source === 'catalog' && reviewed(prompt.trim(), path);
+    const match = sample
+      ? (path === 'full' ? branching(sample, prompt.trim()) : sample).expedition
+      : undefined;
+    return (
+      <WorldBrief
+        question={source === 'ai' ? phrase(prompt.trim(), move, comparison) : prompt.trim()}
+        source={source}
+        choose={(s) => {
+          setMode(s);
+          setError('');
+        }}
+        size={size}
+        setSize={setSize}
+        areaCounts={sizes}
+        live={live}
+        off={!liveAI}
+        match={match}
+        loading={loading}
+        busy={busy}
+        error={error || creationError || ''}
+        notice=""
+        edit={() => {
+          review(false);
+          setError('');
+          requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea')?.focus());
+        }}
+        submit={submit}
+        cancel={() => request.current?.abort()}
+        recheck={() => refresh((v) => v + 1)}
+      >
+        <Settings teaching />
+      </WorldBrief>
+    );
+  }
   return (
     <>
       <div className="mb-5">
@@ -144,7 +201,7 @@ export default function CreateWorldPage() {
         <p className="wf-muted mt-2">
           {preview
             ? 'Check the learning goal and stops before saving in this browser.'
-            : 'Start with a short path. You can add new stops as you explore.'}
+            : 'Choose a quick path or explore a larger world at your own pace.'}
         </p>
       </div>
       {preview ? (
@@ -154,38 +211,81 @@ export default function CreateWorldPage() {
             {sourceLabel(preview.origin)} · {preview.expedition.modules.length} stops · About{' '}
             {preview.expedition.plan?.timeBudget ?? preview.expedition.modules.length * 3} min
           </p>
+          <p className="mt-2 text-sm capitalize">
+            {size} · {sizes[size]} {sizes[size] === 1 ? 'area' : 'connected areas'}
+          </p>
+          {sizes[size] > 1 && (
+            <p className="text-sm">
+              Lessons start at Home. Travel to the other regions through Places. Add activities there with a
+              Beacon.
+            </p>
+          )}
           <h2 className="wf-heading mb-2 mt-3">{preview.expedition.title}</h2>
           <p className="max-w-3xl text-ink-700">{preview.expedition.objective}</p>
-          <ol className="my-5 divide-y divide-forest/10 border-y border-forest/10">
-            {preview.expedition.modules.map((m, i) => {
-              const { label, icon: Icon } = activities[m.type];
-              return (
-                <li key={m.key} className="flex items-center gap-3 py-3">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sage-soft font-semibold">
-                    {i + 1}
-                  </span>
-                  <div className="flex flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <strong>{m.title}</strong>
-                    <span className="flex items-center gap-1.5 text-sm text-ink-700">
-                      <Icon size={16} />
-                      {label}
+          {routes?.length === 3 ? (
+            <section className="my-5">
+              <h3 className="mb-3 font-semibold">Three routes open now</h3>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {routes.map((route, i) => {
+                  const Icon = activities[preview.expedition.modules[i].type].icon;
+                  return (
+                    <details key={route.id} className="rounded-2xl border border-forest/20 bg-sage-soft p-4">
+                      <summary className="cursor-pointer">
+                        <Icon className="mb-1 mr-2 inline" size={18} />
+                        <b>{route.title}</b> · {route.conceptIds.length}
+                      </summary>
+                      <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
+                        {route.conceptIds.map((key) => (
+                          <li key={key}>{preview.expedition.modules.find((m) => m.key === key)?.title}</li>
+                        ))}
+                      </ol>
+                    </details>
+                  );
+                })}
+              </div>
+              <p className="mt-3 text-sm">
+                All {preview.expedition.modules.length} activities are ready. Explore any route first. Use a
+                Beacon later to add new material.
+              </p>
+            </section>
+          ) : (
+            <ol className="my-5 divide-y divide-forest/10 border-y border-forest/10">
+              {preview.expedition.modules.map((m, i) => {
+                const { label, icon: Icon } = activities[m.type];
+                return (
+                  <li key={m.key} className="flex items-center gap-3 py-3">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sage-soft font-semibold">
+                      {i + 1}
                     </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+                    <div className="flex flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                      <strong>{m.title}</strong>
+                      <span className="flex items-center gap-1.5 text-sm text-ink-700">
+                        <Icon size={16} />
+                        {label}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
           <p className="mb-5 text-ink-700">
             {preview.origin === 'provider'
               ? 'AI can make mistakes. Check important claims as you learn.'
-              : 'Start at the stop marked Next. You can switch to List at any time.'}
+              : 'Reviewed material. No AI request.'}
           </p>
           <div className="flex flex-wrap items-center gap-5">
             <Button onClick={open}>
               <Map size={17} />
               Open map
             </Button>
-            <button className="wf-link" onClick={() => setPreview(undefined)}>
+            <button
+              className="wf-link"
+              onClick={() => {
+                setPreview(undefined);
+                review(false);
+              }}
+            >
               Edit question
             </button>
           </div>
@@ -216,16 +316,18 @@ export default function CreateWorldPage() {
                 </label>
                 {source !== 'sample' && (
                   <label className="text-sm font-semibold">
-                    Path length
+                    World size
                     <select
-                      aria-label="Path length"
+                      aria-label="World size"
                       className="wf-input mt-1"
-                      value={path}
+                      value={size}
                       disabled={locked}
-                      onChange={(e) => setPath(e.target.value as ExpeditionPath)}
+                      onChange={(e) => setSize(e.target.value as WorldSize)}
                     >
-                      <option value="quick">Quick · 3 stops</option>
-                      <option value="full">Full · 5 stops</option>
+                      <option value="small">Small · quick path</option>
+                      <option value="standard">Standard · branching</option>
+                      <option value="large">Large · 4 areas</option>
+                      <option value="massive">Massive · 36 areas</option>
                     </select>
                   </label>
                 )}
@@ -315,7 +417,7 @@ export default function CreateWorldPage() {
                         <Map size={18} />
                       )}
                       {source === 'ai'
-                        ? 'Generate with AI'
+                        ? 'Review world'
                         : source === 'sample'
                           ? loading
                             ? 'Opening…'

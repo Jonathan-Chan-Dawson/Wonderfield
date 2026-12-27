@@ -1,0 +1,14 @@
+.beacon-ideas { color:#fffbed; font-size:.96rem; line-height:1.38; overflow-wrap:anywhere }
+.second-signal .beacon-ideas, .wf-field .beacon-ideas {margin:4px 0; border:0; padding:0}
+.beacon-ideas > summary { padding-block:10px; min-height:44px; color:#bbebff; cursor:pointer }
+.beacon-ideas > div { padding:10px; border-radius:14px; background:#001d26b3 }
+.second-signal .beacon-ideas > div { margin:0 10px }
+.beacon-ideas > div p, .second-signal .beacon-ideas p { padding:0 4px 5px }
+.beacon-ideas b { color:#ffe099 }
+.beacon-ideas button.beacon-choice, .beacon-ideas button.beacon-send {
+  display:block; width:100%; text-align:left; padding:10px; margin:4px 0; border-radius:10px;
+  background:#244647; text-decoration:none; color:#fffbed; min-height:44px;
+}
+.beacon-ideas button.beacon-choice b { display:block; font-size:.88em }
+.beacon-ideas button.beacon-send { background:#c9f66e; color:#092326; font-weight:bold; text-align:center }
+.beacon-ideas button:hover { filter:brightness(1.12) }

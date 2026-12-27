@@ -1,0 +1,27 @@
+{
+  "legacy": [
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview"},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","guide":{"style":"coach","humor":false}}
+  ],
+  "valid": [
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","strategy":"example"},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","context":"A red lamp behind ideal blue glass gave a dark screen.","strategy":"contrast","guide":{"style":"coach","humor":false,"approach":"adaptive","tone":"calm","creativity":"imaginative","challenge":"gentle","length":"standard"}},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","context":"A red lamp behind ideal blue glass gave a dark screen.","strategy":"example","guide":{"style":"coach","humor":false,"approach":"direct","tone":"warm","creativity":"grounded","challenge":"challenging"}},
+    {"prompt":"Another hint please.","path":"quick","activity":"overview","context":"A red lamp behind ideal blue glass gave a dark screen.","strategy":"step","guide":{"style":"coach","humor":false,"length":"detailed","approach":"guided","tone":"curious","creativity":"balanced","challenge":"balanced"}},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","guide":{"style":"coach","humor":false,"tone":"warm"}}
+  ],
+  "invalid": [
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","context":"  ","strategy":"contrast"},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"quiz","context":"A red lamp behind ideal blue glass gave a dark screen.","strategy":"contrast"},
+    {"prompt":"Why did the spot vanish?","path":"full","activity":"overview","context":"A red lamp behind ideal blue glass gave a dark screen.","strategy":"contrast"},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","context":"A red lamp behind ideal blue glass gave a dark screen.","strategy":"debug"},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","context":"A red lamp behind ideal blue glass gave a dark screen.","strategy":true},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","guide":{"style":"coach","humor":false,"approach":"rival"}},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","guide":{"style":"coach","humor":false,"tone":3}},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","guide":{"style":"coach","humor":false,"challenge":"hard"}},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","guide":{"style":"coach","humor":false,"creativity":"extra"}},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","guide":{"style":"curious","humor":false}},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","guide":{"style":"coach","humor":1}},
+    {"prompt":"Why did the spot vanish?","path":"quick","activity":"overview","guide":{"style":"coach","humor":false,"memory":"private notes"}}
+  ]
+}

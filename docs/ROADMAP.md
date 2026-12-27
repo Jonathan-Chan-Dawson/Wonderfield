@@ -1,8 +1,14 @@
-# Wonderfield V3 roadmap
+# Wonderfield roadmap
 
 ## V4 · current direction
 
+The [Infinity test candidate](PROJECT_MEMORY.md#infinity--first-shared-test-candidate) covers reasoning checks, alternate explanations, independent teaching preferences and Teach Infinity. Hold this revision for hands-on review. The next separate polish pass covers editable prompts, vocabulary, reading scale, practice amount and offline hints during typed and multiple-choice recall. Preserve legacy large text and first-attempt evidence. No automatic progression to learning memory, history or adaptive journeys.
+
+Direct study takes priority. Keep definitions, decks and follow-up questions accessible without a map. Evidence of learning stays separate from optional backstory and world mechanics. Retain the painted landscape.
+
 Follow [the V4 plan](Wonderverse-V4.md) for the village, chart stability, rendering and four-way ownership. [Education](Wonderverse-Education.md) owns the teaching pass on top of 23256c7. Discovery and local practice stay with Living World. The playable V3 baseline follows.
+
+The 01 build supports direct lookup, ungraded recall, explicit follow-ups and the floating map controls. Field Kit or Place starts a free-position Wonder Beacon. Discover also works before choosing a location. Preview and try one activity, then keep it or cancel. The Journal reopens the saved lesson or locates the exact point. New worlds support regional travel from Places. See [the V4 evidence](PROJECT_MEMORY.md#v4--field-kit-and-regional-travel). Further work includes physical phone checks, generated accuracy review and scoped section editing on 04. Keep activity-only requests independent of geography.
 
 ## Wonderverse · local V3 implementation
 

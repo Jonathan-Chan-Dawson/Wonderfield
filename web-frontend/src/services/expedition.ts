@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
-import type { Guide } from './guide';
+import { connected, visitorURL, postAI } from './visitor.js';
+import { liveAIEnabled } from './aiPermission.js';
 
 export type ExpeditionPath = 'quick' | 'full';
 
@@ -158,6 +159,7 @@ export type Expedition = {
 };
 
 type ErrorCode =
+  | 'disabled'
   | 'setup'
   | 'quota'
   | 'incomplete'
@@ -169,23 +171,24 @@ type ErrorCode =
   | 'unavailable'
   | 'invalid';
 const messages: Record<ErrorCode, string> = {
+  disabled: 'Live AI is off in Settings.',
   setup: 'Check the provider key and model in the backend settings.',
   quota: 'Generation allowance reached. Open a starter lesson or try after the limit resets.',
   incomplete: 'The answer was cut short. Try a quick path or a narrower question.',
   busy: 'The provider is busy. Try again in a minute or use a starter lesson.',
   unconfigured: 'The expedition service is unavailable here.',
   input: 'Enter a question between 1 and 600 characters.',
-  unsupported: 'The reviewed expedition catalog covers Python and minimax.',
-  timeout: 'The expedition request took too long.',
+  unsupported: 'The connected server does not support this request. Your draft is still here.',
+  timeout: 'The request took too long. Try again with a shorter question.',
   unavailable: 'The expedition service is temporarily unavailable.',
-  invalid: 'The expedition could not be verified.',
+  invalid: 'We couldn’t verify the activity. Try asking about one idea.',
 };
 
 export class ExpeditionError extends Error {
   readonly code: ErrorCode;
 
   constructor(code: ErrorCode) {
-    super(messages[code]);
+    super(code === 'setup' && connected() ? 'Check your xKiro key in Settings and try again.' : messages[code]);
     this.name = 'ExpeditionError';
     this.code = code;
   }
@@ -338,9 +341,38 @@ export function parseExpedition(value: unknown): Expedition {
 export type ExpeditionOrigin = 'reviewed' | 'provider' | 'unknown';
 export type ExpeditionResult = { expedition: Expedition; origin: ExpeditionOrigin };
 
+export type StudyKind = 'overview' | 'flashcards' | 'quiz';
+export const axes = {
+  approach: ['adaptive', 'direct', 'guided'],
+  tone: ['curious', 'warm', 'calm'],
+  challenge: ['gentle', 'balanced', 'challenging'],
+  creativity: ['grounded', 'balanced', 'imaginative'],
+} as const;
+export type Choices = { [K in keyof typeof axes]: (typeof axes)[K][number] };
+export type Guide = Partial<Choices> & {
+  style: 'direct' | 'coach' | 'rival' | 'clumsy';
+  humor: boolean;
+  length?: 'brief' | 'standard' | 'detailed';
+};
+export type StudyGuide = Guide;
+export type Strategy = 'example' | 'contrast' | 'step';
+type Method = import('../common/Thinking').Move | null;
+export type Refinement = {
+  requestId: string;
+  target: string;
+  revision: number;
+  section: Section;
+  field: 'body' | 'example';
+  action: 'shorten' | 'simplify' | 'another' | 'custom';
+};
+
 const timeoutMs = 45_000;
 
+// Read at the request boundary too. A menu may have been opened before the
+// user switched off Live AI in another tab or in the overlay.
 export async function providerAvailable(signal: AbortSignal) {
+  if (!liveAIEnabled()) return false;
+  if (connected()) return 'xKiro';
   try {
     const url = apiEndpoint();
     url.pathname = url.pathname.slice(0, -'/api/v1/worlds/generate'.length) + '/health';
@@ -360,7 +392,58 @@ export async function providerAvailable(signal: AbortSignal) {
   }
 }
 
-function apiEndpoint(): URL {
+// Older servers reject unknown keys. Check the actual selected value in
+// each optional enum independently, even if other settings are supported.
+const guideFields = ['length', 'approach', 'tone', 'challenge', 'creativity'] as const;
+const guideValues = { ...axes, length: ['brief', 'standard', 'detailed'] };
+function checkGuide(guide: Guide) {
+  const values = fields(guide, ['style', 'humor', ...guideFields]);
+  if (typeof values.humor !== 'boolean' || !['direct', 'coach', 'rival', 'clumsy'].includes(guide.style))
+    invalid();
+  for (const key of guideFields) {
+    if (values[key] != null && !guideValues[key].some((choice) => choice === values[key])) invalid();
+  }
+}
+const methods: Strategy[] = ['example', 'contrast', 'step'];
+type EnumField = { enum?: unknown; anyOf?: { enum?: unknown }[] };
+function values(field?: EnumField): string[] {
+  const options = field?.enum ?? field?.anyOf?.find((item) => Array.isArray(item?.enum))?.enum;
+  return Array.isArray(options) ? options.filter((x) => typeof x === 'string') : [];
+}
+function capabilities(schemas: Record<string, { properties?: Record<string, EnumField> }> | undefined) {
+  const fields = schemas?.Guide?.properties;
+  const request = schemas?.Request?.properties;
+  const standalone = request ? !!(request.activity && request.context) : undefined;
+  const guide = Object.fromEntries(guideFields.map((k) => [k, values(fields?.[k])]));
+  return {
+    guide,
+    standalone,
+    length: ['brief', 'standard', 'detailed'].every((value) => guide.length.includes(value)),
+    strategies: standalone ? methods.filter((x) => values(request?.strategy).includes(x)) : [],
+  };
+}
+let supported: ReturnType<typeof capabilities> | undefined;
+export async function teachingSupport(signal: AbortSignal) {
+  if (!liveAIEnabled()) return;
+  try {
+    const url = connected() ? visitorURL('schema') : apiEndpoint();
+    if (!connected()) url.pathname = url.pathname.replace(/\/api\/v1\/worlds\/generate$/, '/openapi.json');
+    const response = await fetch(url, { signal, redirect: 'error', credentials: connected() ? 'same-origin' : 'omit', cache: 'no-store' });
+    if (response.ok) {
+      const result = capabilities((await response.json())?.components?.schemas);
+      if (!signal.aborted && liveAIEnabled()) return (supported = result);
+    }
+  } catch {
+    /* Unknown support leaves ordinary requests available. */
+  }
+  if (!signal.aborted) supported = undefined;
+}
+export async function supportsGuideLength(signal: AbortSignal) {
+  return !!(await teachingSupport(signal))?.length;
+}
+
+export function apiEndpoint(path: 'worlds/generate' | 'beacons/suggestions' = 'worlds/generate'): URL {
+  if (connected()) return visitorURL(path === 'worlds/generate' ? 'generate' : 'suggest');
   const base = import.meta.env?.VITE_API_URL?.trim() || (import.meta.env?.DEV ? 'http://localhost:8000' : '');
   try {
     const url = new URL(base);
@@ -373,7 +456,7 @@ function apiEndpoint(): URL {
     ) {
       throw new ExpeditionError('unconfigured');
     }
-    url.pathname = url.pathname.replace(/\/+$/, '') + '/api/v1/worlds/generate';
+    url.pathname = url.pathname.replace(/\/+$/, '') + '/api/v1/' + path;
     return url;
   } catch {
     throw new ExpeditionError('unconfigured');
@@ -384,20 +467,23 @@ export async function requestExpeditionResult(
   prompt: string,
   path: ExpeditionPath,
   signal?: AbortSignal,
-  guide?: Guide,
-  options?: {
-    wonderverse: true;
-    move?: import('../common/Thinking').Move;
-    focus?: {
-      anchorId: string;
-      topic: string;
-      title: string;
-      intent: 'ask' | 'expand';
-      activity: 'overview' | 'flashcards' | 'quiz';
-      revision: number;
-      requestId: string;
-    };
-  },
+  guide?: StudyGuide,
+  options?:
+    | { activity: StudyKind; move?: Method; context?: string; strategy?: Strategy }
+    | { activity: 'overview'; refine: Refinement }
+    | {
+        wonderverse: true;
+        move?: Method;
+        focus?: {
+          anchorId: string;
+          topic: string;
+          title: string;
+          intent: 'ask' | 'expand';
+          activity: 'overview' | 'flashcards' | 'quiz';
+          revision: number;
+          requestId: string;
+        };
+      },
 ): Promise<ExpeditionResult> {
   signal?.throwIfAborted();
   const question = prompt.trim();
@@ -413,13 +499,39 @@ export async function requestExpeditionResult(
   }, timeoutMs);
 
   try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: question, path, guide, ...options }),
-      redirect: 'error',
-      signal: controller.signal,
-    });
+    if (!liveAIEnabled()) throw new ExpeditionError('disabled');
+    const strategy = options && 'strategy' in options ? options.strategy : undefined;
+    if (guide !== undefined) checkGuide(guide);
+    if (
+      strategy != null &&
+      (!methods.includes(strategy) ||
+        !options ||
+        !('activity' in options) ||
+        options.activity !== 'overview' ||
+        path !== 'quick' ||
+        'refine' in options ||
+        'focus' in options ||
+        'wonderverse' in options)
+    )
+      invalid();
+    if (options && 'context' in options && options.context != null) text(options.context);
+    if (strategy || guideFields.some((field) => guide?.[field] !== undefined)) {
+      const caps = supported ?? (await teachingSupport(controller.signal));
+      if (strategy && !caps?.strategies.includes(strategy)) throw new ExpeditionError('unsupported');
+      if (guide) {
+        const choices = guide;
+        const extras = guideFields.flatMap((field) => {
+          const value = choices[field];
+          return value && caps?.guide[field].includes(value) ? [[field, value]] : [];
+        });
+        guide = { style: choices.style, humor: choices.humor, ...Object.fromEntries(extras) };
+      }
+    }
+    if (options && 'activity' in options && supported?.standalone === false)
+      throw new ExpeditionError('unsupported');
+    if (!liveAIEnabled()) throw new ExpeditionError('disabled');
+    controller.signal.throwIfAborted();
+    const response = await postAI(endpoint, JSON.stringify({ prompt: question, path, guide, ...options }), controller.signal);
     if (response.status === 504) throw new ExpeditionError('timeout');
     if (!response.ok) {
       // Never display arbitrary upstream error text.
@@ -435,10 +547,50 @@ export async function requestExpeditionResult(
       throw new ExpeditionError(response.status === 422 ? 'unsupported' : 'unavailable');
     }
     const body: unknown = await response.json();
+    if (!liveAIEnabled()) throw new ExpeditionError('disabled');
     signal?.throwIfAborted();
     const source = response.headers.get('X-Wonderfield-Source');
     const origin = source === 'reviewed' || source === 'provider' ? source : 'unknown';
-    return { expedition: parseExpedition(body), origin };
+    const expedition = parseExpedition(body);
+    if (origin === 'provider') {
+      checkGeneratedActivities(expedition);
+      const single =
+        options && ('focus' in options ? options.focus : 'activity' in options && !('refine' in options));
+      const [first] = expedition.modules;
+      if (single && first.type === 'overview') {
+        const answer = first.config.introduction;
+        if (
+          strategy &&
+          options &&
+          'context' in options &&
+          answer.replace(/\s+/g, ' ') === options.context?.trim().replace(/\s+/g, ' ')
+        )
+          invalid();
+        if (oneSentence(question) && /[.!?]\s+\S/.test(answer)) invalid();
+        if (hintOnly(question)) {
+          const text = [
+            first.title,
+            answer,
+            ...first.config.sections.flatMap((s) => [s.heading, s.body, s.example]),
+          ];
+          const solution =
+            /\b(?:(?:final answer|solution|answer)\s*(?:is\b|[:=])|(?:so|therefore|hence)[, ]+\s*[a-z]\s*=\s*[-+]?\d)/i;
+          if (text.some((s) => solution.test(s))) invalid();
+        }
+      }
+    }
+    // A focused preview can become an AI discovery in an otherwise reviewed world.
+    // Reject an unlabeled fallback or an unrelated route before it can be kept.
+    if (options && 'focus' in options && options.focus) {
+      if (
+        origin !== 'provider' ||
+        !expedition.plan ||
+        expedition.modules.length !== 1 ||
+        expedition.modules[0].type !== options.focus.activity
+      )
+        invalid();
+    }
+    return { expedition, origin };
   } catch (error) {
     signal?.throwIfAborted();
     if (timedOut) throw new ExpeditionError('timeout');
@@ -449,6 +601,159 @@ export async function requestExpeditionResult(
     clearTimeout(timeout);
     signal?.removeEventListener('abort', cancel);
   }
+}
+
+// Apply generation-only checks at the network boundary. Existing saves and
+// reviewed decks can contain larger sets and still use the original reader.
+function checkGeneratedActivities({ modules, description }: Expedition) {
+  const visible = (s: string) => s.replace(/\s+/g, ' ');
+  for (const item of modules) {
+    if (item.type === 'flashcards') {
+      const { cards } = item.config;
+      if (
+        cards.length < 2 ||
+        cards.length > 5 ||
+        new Set(cards.map((c) => visible(c.front))).size !== cards.length ||
+        cards.some((c) => visible(c.front) === visible(c.back))
+      )
+        invalid();
+    } else if (item.type === 'quiz') {
+      const { questions } = item.config;
+      for (const { options, prompt } of questions) {
+        if (options.some((option) => /^(?:no idea|i don['’]t know|not sure)\.?$/i.test(option))) invalid();
+        if (
+          options.every((option) => /^-?\d{1,9}(?:\.\d{1,6})?$/.test(option)) &&
+          !/\b(?:precision|decimal places?|significant|format|round\w*)\b/i.test(prompt) &&
+          new Set(options.map(Number)).size !== options.length
+        )
+          invalid();
+      }
+      if (
+        questions.length < 2 ||
+        questions.length > 4 ||
+        new Set(questions.map((q) => q.prompt)).size !== questions.length ||
+        questions.some(
+          (q) =>
+            new Set(q.options.map(visible)).size !== q.options.length ||
+            visible(q.explanation) === visible(q.options[q.answer]),
+        )
+      )
+        invalid();
+    } else if (item.type === 'overview') {
+      if (
+        [description, item.config.introduction].some((lead) =>
+          /^(?:Earth['’]s (?:tilted orbit|orbital tilt) causes? (?:the )?seasons|one hemisphere always tilts toward the sun)[.!]?$/i.test(
+            lead.trim(),
+          ),
+        )
+      )
+        invalid();
+      const { sections } = item.config;
+      if (
+        sections.length > 3 ||
+        sections.some((s) => s.body === s.example) ||
+        new Set(sections.map((s) => s.heading.toLowerCase())).size !== sections.length
+      )
+        invalid();
+    }
+  }
+}
+
+type StudyOptions = { guide?: StudyGuide; move?: Method; context?: string; strategy?: Strategy };
+
+/** Only pass an excerpt explicitly selected for this request. No history or retry. */
+export async function requestStudyModule(
+  prompt: string,
+  activity: StudyKind,
+  signal?: AbortSignal,
+  preferences?: StudyOptions,
+) {
+  const context = preferences?.context?.trim() || undefined;
+  if (context && [...context].length > 600) throw new ExpeditionError('input');
+  const { expedition, origin } = await requestExpeditionResult(prompt, 'quick', signal, preferences?.guide, {
+    activity,
+    move: preferences?.move,
+    strategy: preferences?.strategy,
+    context,
+  });
+  const [module] = expedition.modules;
+  if (origin !== 'provider' || expedition.plan || expedition.modules.length !== 1 || module.type !== activity)
+    invalid();
+  return { module, origin } as const;
+}
+
+// Match requests for help, not subject vocabulary such as a Python type hint.
+// Shared cases in tests/teaching.json also exercise the provider instructions.
+export const hintOnly = (question: string) =>
+  /(?:^|[.!?]\s*)(?:please[ ,]+)?(?:any (?:hints?|clues?|nudges?)(?=\s*(?:$|[.,!?:]|please\b|for\b))|(?:can|could|would) you (?:give|offer) (?:a|one|another) (?:hint|clue|nudge)\b(?! of\b)|(?:don['’]t|do not) solve (?:it|this)(?=\s*(?:$|[.,!?:]|please\b|for me\b)))/i.test(question) ||
+  /\b(?:hint only|no spoilers?|without (?:giving (?:away )?|revealing )?(?:the |an )?(?:answer|solution)|(?:don['’]t|do not) (?:tell me|give me|reveal) (?:the )?(?:answer|solution))\b/i.test(
+    question,
+  ) ||
+  /\b(?:give me|(?:can|could|may) i (?:get|have)|just|only|i need|i want) (?:a |one |another )?(?:small |little |first |second |more |next )?(?:hint|clue|nudge)\b(?! of\b)/i.test(
+    question,
+  ) ||
+  /(?:^|[.!?]\s*)(?:please[ ,]+)?(?:a |another |one more |next )?(?:hint|clue|nudge)\b(?=\s*(?:$|[.,!?:]|please\b|for\b|at the next step\b))/i.test(
+    question,
+  );
+
+export const oneSentence = (question: string) => /\b(?:one|1|single)[ -]sentence\b/i.test(question);
+
+/** Keep examples for ordinary answers, including caveats and explicitly requested worked steps. */
+export async function requestStudyAnswer(prompt: string, signal?: AbortSignal, preferences?: StudyOptions) {
+  const result = await requestStudyModule(prompt, 'overview', signal, preferences);
+  if (result.module.type !== 'overview') invalid();
+  const { introduction, sections } = result.module.config;
+  return {
+    answer: introduction,
+    sections: hintOnly(prompt) || oneSentence(prompt) ? [] : sections,
+    origin: result.origin,
+  };
+}
+
+/** A proposal never carries private work or the authority to change a different paragraph. */
+export async function requestRefinement(prompt: string, edit: Refinement, signal?: AbortSignal) {
+  const { field, action } = edit;
+  if (
+    !['body', 'example'].includes(field) ||
+    !['shorten', 'simplify', 'another', 'custom'].includes(action) ||
+    (action === 'another' && field !== 'example')
+  )
+    invalid();
+  const refine = {
+    requestId: key(edit.requestId),
+    target: key(edit.target),
+    revision: integer(edit.revision, 0, 2147483647),
+    section: section(edit.section),
+    field,
+    action,
+  };
+  const { expedition, origin } = await requestExpeditionResult(prompt, 'quick', signal, undefined, {
+    activity: 'overview',
+    refine,
+  });
+  const [module] = expedition.modules;
+  if (
+    origin !== 'provider' ||
+    expedition.plan ||
+    expedition.modules.length !== 1 ||
+    module.type !== 'overview' ||
+    module.key !== refine.requestId ||
+    module.title !== refine.target ||
+    module.config.sections.length !== 1
+  )
+    invalid();
+  const [proposed] = module.config.sections;
+  const keep = field === 'body' ? 'example' : 'body';
+  const visible = (s: string) => s.replace(/\s+/g, ' ');
+  const replacement = proposed[field];
+  if (
+    proposed.heading !== refine.section.heading ||
+    proposed[keep] !== refine.section[keep] ||
+    [refine.section.body, refine.section.example].map(visible).includes(visible(replacement)) ||
+    (action === 'shorten' && [...replacement].length >= [...refine.section[field]].length)
+  )
+    invalid();
+  return { ...refine, replacement, origin };
 }
 
 export async function requestExpedition(

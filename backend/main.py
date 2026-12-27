@@ -2,6 +2,7 @@
 import asyncio
 import os
 from collections import deque
+from contextlib import asynccontextmanager
 from time import monotonic
 from typing import Literal
 from urllib.parse import urlsplit
@@ -13,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
+from .beacon_suggestions import BeaconContext, BeaconQuestions, suggest
 from .contracts import Request, World
 from .generation import (
     Completion, FreeAllowanceExhausted, IncompleteProposal, InvalidProposal, ProviderBusy,
@@ -127,16 +129,13 @@ def create_app(*, complete: Completion | None = None, provider_timeout: float = 
     def module_types() -> list[str]:
         return ["overview", "flashcards", "quiz", "minimax"]
 
-    # Omit absent explanations so optional fields match the reviewed client fixtures.
-    @app.post("/api/v1/worlds/generate", response_model_exclude_none=True)
-    async def create_world(request: Request, response: Response, http_request: HTTPRequest) -> World:
+    @asynccontextmanager
+    async def generation_attempt(http_request: HTTPRequest, response: Response):
+        """Both endpoints share the same local-only quota and sanitized errors."""
         if local_limit is not None:
             local_limit.acquire(http_request)
         try:
-            if provider is None:
-                world = await run_in_threadpool(generate, request)
-            else:
-                world = await asyncio.wait_for(provider(request), timeout=provider_timeout)
+            yield
         except UnknownTopic:
             raise _generation_error(422, "invalid", "Choose Python or minimax for the reviewed catalog.") from None
         except TimeoutError:
@@ -166,7 +165,21 @@ def create_app(*, complete: Completion | None = None, provider_timeout: float = 
                 local_limit.release()
         response.headers[SOURCE_HEADER] = "reviewed" if provider is None else "provider"
         response.headers["Cache-Control"] = "no-store"
-        return world
+
+    @app.post("/api/v1/beacons/suggestions")
+    async def suggestions(request: BeaconContext, response: Response, http_request: HTTPRequest) -> BeaconQuestions:
+        if complete is None:
+            raise _generation_error(503, "setup", "Live suggestions are unavailable.")
+        async with generation_attempt(http_request, response):
+            return await asyncio.wait_for(suggest(complete, request), timeout=provider_timeout)
+
+    # Omit absent explanations so optional fields match the reviewed client fixtures.
+    @app.post("/api/v1/worlds/generate", response_model_exclude_none=True)
+    async def create_world(request: Request, response: Response, http_request: HTTPRequest) -> World:
+        async with generation_attempt(http_request, response):
+            if provider is None:
+                return await run_in_threadpool(generate, request)
+            return await asyncio.wait_for(provider(request), timeout=provider_timeout)
 
     return app
 

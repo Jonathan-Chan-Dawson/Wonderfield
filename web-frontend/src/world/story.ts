@@ -1,6 +1,7 @@
 import type { World } from '../types';
 export type Story = {
   off?: boolean;
+  finds?: string[];
   occupied?: boolean;
   separated?: boolean;
   choice?: 'Stabilize' | 'Isolate' | 'Study';

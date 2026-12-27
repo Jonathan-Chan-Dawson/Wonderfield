@@ -1,0 +1,30 @@
+.glass-bench {
+  margin: 0;
+  padding: 5px 10px 10px;
+  background: #112f35;
+  color: #fffbec;
+  border-radius: 6px;
+}
+.glass-bench svg {
+  display: block;
+  width: 100%;
+}
+.glass-bench figcaption {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  font-size: 0.9em;
+}
+.glass-bench figcaption :nth-child(2) {
+  text-align: center;
+}
+.glass-bench figcaption strong {
+  text-align: right;
+}
+@media (max-width: 360px) {
+  .glass-bench figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+}

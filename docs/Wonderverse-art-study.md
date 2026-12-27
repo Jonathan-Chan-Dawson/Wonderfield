@@ -1,5 +1,16 @@
 # Map style study
 
+## V4 map inventory
+
+| Owner and source | Runtime art | Placement and state |
+| --- | --- | --- |
+| 01, supplied original transparent lantern | `src/map/art/wonder-beacon.png` | One master, bottom center at the chosen point. A draft and a saved lantern share it. |
+| 01, local vector artwork | `src/map/art/civilizations/Valley.tsx` | Stonebanks archive and Reed Cities landing. Two silhouettes. The changed landing is a state of the same object. |
+| 02, illustrated guide observations | `src/world/living/art/` | Flood stone, mooring and shared rope. These are inspection sketches only. |
+| 03, interface waymarks | `src/map/ui/Waymark.tsx` | The lakeside emblem replaces a generic house. Other symbols await suitable markers. |
+
+For a new shore object, start from the saved channel in `map/generation/shore.ts`. Select a stable dry or shallow site using a named seed and reject footprints near roads and lesson doors. Reserve the same footprint before scenery scatter. Draw it under the terrain mask in `render/Landscape.tsx` and place any accessible target separately. Compare the same seed across zoom, reload and lore-off. Preserve old coordinates if art changes. The independent valley pilot and other cultural silhouettes are outside this inventory.
+
 ## Selected direction and production assets
 
 The later nine-way comparison settled on option 2. The original four-way study below records the earlier exploration. [Map assets](../web-frontend/src/map/art/) contain four WebP atlases from the built-in image generator, packed for use in SVG. Sprite.tsx contains source rectangles, anchors, palette assignments and building variations. These are generated illustrations. Ground, water and props are combined at runtime. No third-party game files or pregenerated full islands.

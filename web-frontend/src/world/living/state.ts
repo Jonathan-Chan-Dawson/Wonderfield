@@ -15,7 +15,7 @@ export const records = {
   wheel: 'Water turned the repaired wheel.',
   house: 'Two cups stood on the windowsill.',
   tracing: 'A broken circle was etched beneath the dock.',
-  clock: 'The kitchen clock stopped at 4:17.',
+  clock: 'The kitchen clock ticks. Someone has just wound it.',
   ring: 'A gap in the submerged ring faces the observatory.',
   bell: 'Four returns carried the same missing beat.',
   survey: 'The underdrawing continues past the last printed bank.',

@@ -81,7 +81,7 @@ export default function ModuleListView({
                             {label}
                           </span>
                           <span>{m.minutes} min</span>
-                          {m.discovery && <span>AI branch</span>}
+                          {m.discovery && <span>{m.discoveryOrigin==='authored'?'Authored lesson':'AI branch'}</span>}
                           {m.mastery?.firstScore !== undefined && (
                             <span>First pass {m.mastery.firstScore}%</span>
                           )}

@@ -43,6 +43,8 @@ def test_demo():
 
 def test_reviewed_quick_path_keeps_its_order_scores_and_edges():
     with TestClient(app) as client:
+        response = client.post(PATH, json={"prompt": "Python", "activity": "flashcards", "path": "quick"})
+        assert response.status_code == 502 and response.headers[ERROR_HEADER] == "setup"
         quick = client.post(PATH, json={"prompt": MINIMAX_PROMPT, "path": "quick"}).json()
         assert [module["key"] for module in quick["modules"]] == ["root", "lab", "final"]
         assert quick["modules"][1]["config"]["scores"] == [8, 2, 4, 6]
@@ -170,10 +172,12 @@ def test_malformed_unavailable_and_timeout_errors_are_safe_and_cancel_the_wait()
     assert cancelled.is_set()
 
 @pytest.mark.parametrize(("style", "phrase"), [("coach", "prediction"), ("direct", "concise answer"),
-                                            ("rival", "playful rival"), ("clumsy", "immediately correct")])
+                                            ("rival", "harder example"), ("clumsy", "immediately correct")])
 def test_teaching_preferences_are_bounded(style, phrase):
     async def complete(instructions, body, schema):
-        assert phrase in instructions and "gentle joke" in instructions
+        assert phrase in instructions and "warm and concise" in instructions
+        assert "Teach only the requested subject" in instructions
+        assert "playful rival" not in instructions and "gentle joke" not in instructions
         assert body["guide"] == {"style": style, "humor": True}
         return json.dumps(_world())
 

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci && node scripts/stage-visitor.mjs",
+  "functions": {
+    "api/visitor.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{node_modules/**,dist/**,tests/**,src/**,public/**}"
+    }
+  }
+}

@@ -10,6 +10,38 @@ class Guide(Strict):
     """Optional teaching preferences, never free-form system instructions."""
     style: Literal['coach', 'direct', 'rival', 'clumsy']
     humor: bool
+    length: Literal['brief', 'standard', 'detailed'] | None = None
+    approach: Literal['adaptive', 'direct', 'guided'] | None = None
+    tone: Literal['curious', 'warm', 'calm'] | None = None
+    challenge: Literal['gentle', 'balanced', 'challenging'] | None = None
+    creativity: Literal['grounded', 'balanced', 'imaginative'] | None = None
+
+
+class Section(Strict):
+    heading: Text
+    body: Text
+    example: Text
+
+
+class Refinement(Strict):
+    """Only the chosen field may change. No grades, notes, profile or route data."""
+    requestId: Key
+    target: Key
+    revision: int = Field(ge=0, le=2_147_483_647)
+    section: Section
+    field: Literal["body", "example"]
+    action: Literal["shorten", "simplify", "another", "custom"]
+
+    @model_validator(mode="after")
+    def example_scope(self):
+        if self.action == "another" and self.field != "example":
+            raise ValueError("A new example can only replace an example")
+        return self
+
+
+class Replacement(Strict):
+    """The provider supplies text only. It cannot redirect or apply the edit."""
+    replacement: Text
 
 
 class Request(Strict):
@@ -19,12 +51,23 @@ class Request(Strict):
     wonderverse: Literal[True] | None = None
     move: Move | None = None
     focus: Focus | None = None
+    activity: Literal["overview", "flashcards", "quiz"] | None = None
+    context: Text | None = None
+    strategy: Literal["example", "contrast", "step"] | None = None
+    refine: Refinement | None = None
 
-
-class Section(Strict):
-    heading: Text
-    body: Text
-    example: Text
+    @model_validator(mode="after")
+    def separate_standalone(self):
+        """A standalone activity never creates a plan or changes a saved world."""
+        if self.activity and (self.focus or self.wonderverse):
+            raise ValueError("Choose a standalone activity or a world")
+        if self.context and (not self.activity or self.refine):
+            raise ValueError("Selected context belongs to one standalone activity")
+        if self.strategy and (self.path != "quick" or self.activity != "overview" or self.refine):
+            raise ValueError("A strategy retry needs a standalone quick overview")
+        if self.refine and (self.activity != "overview" or self.path != "quick" or self.move or self.guide):
+            raise ValueError("Refine one paragraph independently")
+        return self
 
 
 class Lesson(Strict):

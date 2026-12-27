@@ -1,12 +1,94 @@
 # Wonderfield project memory
 
-Read this before a new pass. Update it with evidence at each handoff. Latest direction from Jonathan on December 26, 2026 takes precedence over earlier planning prompts.
+Read this before a new pass. Update it with evidence at each handoff. The latest approved interface and study priorities take precedence over earlier planning prompts.
+
+## V4 review after V3.1
+
+The V4 review includes the hex-based Wonder Beacon work below. It uses the shared exploration mask and orbital projection from `7e8b487`, the optional receiver encounter from `3dd2bcc` and the suggestion service from `553676d`. The review base is the V3.1 tree at `52cd8dc`. The separate islands and PixiJS experiments remain outside this release.
+
+The receiver note and Infinity’s correction are authored. The optional `POST /api/v1/beacons/suggestions` request returns three study questions through the same provider limits as lesson generation. The response cannot select map edits or story events. Test with `python -m pytest backend`, then run `node --test tests/*.mjs src/map/**/*.test.mjs src/world/*.test.mjs` in web-frontend. For the Vite browser checks set `WONDERFIELD_TEST_URL` to the isolated local app origin. The suggestion tests use fixed provider replies. Vercel provides the optional same-origin xKiro visitor handler in the web project. Start without a key for local question ideas. Use `tests/browser/visitor.mjs` against a production build for the simulated visitor and audio checks.
+
+## V4.1 · Wonder Beacon and The Second Signal
+
+The delivery branch `feat/v41-hex-wonder-beacon` extends the V4 chart from `4504939`. The separate islands and renderer trials remain experiments.
+
+- Pass A (`cb919eb`) uses the existing world, requests, patches and Journal. From `#/beacon`, choose a spot, then **Try a volcanic extension** and **Preview terrain**. On a map the same tool is in **Field Kit → Place on map**. One connected shelf can grow at an eligible edge of the home chart. A checked lesson adds one authored activity. Moving or refining the same question preserves the checkbox. A changed question is evaluated again. Keep the normal stop limit and protect completed or annotated work from Undo.
+- With story enabled, use **Places → Wider view → Inspect signal** after applying. The gold trace and blue socket derive from the latest supported saved home Beacon. The preview has no signal. The optional disclosure is static. Later or Escape dismisses it. Ordinary camera position can persist, and the cue itself writes nothing. Only completing the activity grants its normal 10 XP once.
+- Run `node tests/browser/rift.mjs` against Vite on 127.0.0.1:5211 with local Playwright and Chrome. Override WONDERFIELD_TEST_URL, PLAYWRIGHT_MODULE, CHROME_PATH or WONDERFIELD_CAPTURE_DIR as needed. Isolated reviewed Space and Python saves exercise both scopes at 1366 and 390 pixels, with no provider traffic. See also `tests/rift.mjs` for coast, eligibility, score and rollback invariants.
+
+## Infinity · first shared test candidate
+
+The V4 host combines scoped contributions from Living World (aa867c0, optional explanation controls), Experience (b29102f, style and preference preview), and Education (1d3e1ea and fe9c765, rule exercises, generation and shared validation cases). Only the optical bench and checked model are needed from the blue glass experiment. No provider or map is needed for practice.
+
+- From `/#/study`, `/#/beacon` or Discover choose **Try hints without AI**. Under Subject, choose Blue glass or Algebra rules. Compare two reasons for a blue spot, test the red lamp, revise the rule, identify a missing input and predict a new case. These are authored choices. Exiting discards the practice state.
+- In Settings → Infinity, open **Customize Infinity**. Each setting has a local example. The request boundary checks each selected enum value independently and drops unsupported preferences. Restore teaching defaults leaves the Live AI switch untouched.
+- On a compatible service, ask a question in Study or Discover. **Try another explanation** opens a draft. Edit or remove the excerpt, then explicitly request the new explanation. The method can change while preserving the literal question and hint constraints. No transcript, scores, notes or map data are sent by this path.
+- Test with Vite on 127.0.0.1:5173. In web-frontend, run `node tests/browser/practice.mjs --shared`, `node tests/browser/teaching.mjs` and `node tests/browser/beacon.mjs` with local Playwright, Chromium and Python. Teaching uses a FastAPI TestClient with fixed completions. Practice includes a separate pre-standalone schema. The Vite URL alone does not enable the simulated server.
+
+Local evidence at 320, 390 and 1366 pixels includes reasoning, transfer, nested Escape, disabled AI, canceled and invalid retries, preference reload and old-server fallback. Practice at 320 also uses 200% text. The completed FastAPI run made ten explicit simulated submissions per width. Beacon regressions used four intercepted submissions covering rejection, cancellation and two Journal returns. No live generations. Browser emulation does not measure physical phone keyboards or live model quality.
+
+## V4 · Field Kit and regional travel
+
+Run the Vite host on 127.0.0.1:5173. Start at `/#/beacon`, `/#/study` or `/#/create`. A saved chart is authoritative. New Full material can split into connected lesson, recall and challenge routes when the content and prerequisites permit it. Quick and older saves retain their paths. Small and Standard use one area. Large has four and Massive has 36, with on-demand local charts. Additional terrain carries no automatic teaching content. The v1 limit remains 20 activities per save across all areas.
+
+01 integrated the map, regional addressing, position and save guards. 02 supplied question-first Discovery (ff867aa, 2ddfe15, a00a292) and optional field finds (1feb1a4, e559f46). 03 supplied the Field Kit and minimap controls (383655d), permission gate (5a0454e), waymark (9dffd56) and local review (a675beb). 04 supplied independent study and paired teaching checks (ba23a91, 2dc8324, 019a4d9). These are scoped adaptations. No branch merges.
+
+Local evidence includes a reviewed Python world, travel to F6, a moved lunar Beacon, one tried preview, Keep, return to Home, reload, Journal search and both return links. At 390 and 1366, the original chart and module count plus one matched, with less than 0.1 map unit position error. FastAPI used a simulated completion. The source header in those tests exercises the provider branch only. No new live generation was tested. An older running backend may lack Request.activity, Request.context and Guide.length. Check the schema before relying on those paths.
+
+The local teaching checkpoint `16b2b85` includes 04's 019a4d9 validator update, four authored exercises from a7126f1 and compatible parts of 03's e37a5ff length check. The integration also uses 02's a00a292 lunar prompts. Use **Try hints without AI** at `/#/beacon` to try the authored exercises. The older API on 8000 can serve the existing focus path. Its public schema lacks standalone activities and selected context. The UI disables incompatible actions and omits unsupported guide length. No automatic provider fallback or replay runs in the product.
+
+Regression sequence from `web-frontend` with local Playwright and a running Vite server on 5173
+
+- `node tests/browser/beacon.mjs` intercepts provider responses and checks placement, cancellation, Keep, Journal and return.
+- `node tests/browser/teaching.mjs` exercises V4 Discover through FastAPI TestClient with a fixture completion. Set WONDERFIELD_TEST_PYTHON to a Python interpreter with backend requirements. It also switches off AI from another tab and checks the existing dialog, direct study and Create.
+- `node tests/browser/practice.mjs --shared` verifies all four authored exercises on desktop and two phone widths. The scripts accept PLAYWRIGHT_MODULE and CHROME_PATH when the binaries are installed outside the checkout.
+
+At this checkpoint 143 backend tests, 98 web tests, scoped lint, web typecheck and production build passed. Opening the F6 picker destination to two animation frames took 247 ms at 1366 px and 370 ms at 390 px on this development machine. Treat these as two observations. No physical phone or production benchmark was performed.
+
+## V4 · floating map controls and placement
+
+The local 01 branch now incorporates the approved map-only handoffs. New responsive controls and labels come from 03 through `527ef64`, shoreline details from 02 at `5d19f73` with the ordinary clock wording from `26a0538` and optional Field Guide record from `796bf69`. The Beacon tests adapt 04’s `309c182` to 01’s existing Study component. No branch merges or unrelated product imports.
+
+- Open [the local entry](http://127.0.0.1:5173/#/beacon) and choose Find this spot. On an existing map use Satchel or Place. A valid clearing needs both a survey point and room for the branch. After expansion that site may be full. Both controls offer the same remaining stops. The map uses the current module IDs, chart, progress and Journal. The small brass object previews a placement. Only Keep here saves a new lesson.
+- The painted map uses contact shadows, blended soil boundaries and shore shading that retreats around completed stops. Close views keep open space dark. Places contains the map list, camera views and minimap. On phone the stop sheet temporarily reframes the camera. Escape returns from an activity to its trigger, then back to the selected marker and previous camera. Satchel also lists local notes. The optional lake reflection uses the saved settlement seed, remains absent before the bell and disappears with lore off.
+- QA used local Chrome at 1366 × 860, 390 × 844 and 320 × 640, plus doubled text and reduced motion. The approved-view comparison replays a previously generated Solstice Daylight Test alongside reviewed Space content. `node tests/browser/beacon.mjs` from web-frontend uses the tides fixture in isolated Chromium with external requests blocked. Set PLAYWRIGHT_MODULE and CHROME_PATH if needed for installed tools. Verified wrong-source refusal, preview, practice, cancel, Keep here, reload, search, Reopen, Show on map, matching placements and focus return. No new live generation. Physical phone performance remains unverified.
+
+## V4 · integrated Wonder Beacon and Discovery Journal
+
+Use [the 01 entry](http://127.0.0.1:5173/#/beacon) and FastAPI on port 8000. The initial integration covered local Beacon changes only. Adapted 02’s 910eb3d and ae2d90a anchored preview and tests, 03’s f1bfbf1 and 480353a search and Journal, and 04’s cee059d focused response checks. No branch merges, remote updates or separate activity API imports. The four branches still own their respective code. Independent website, study and story experiments remain separate.
+
+- **Flow.** Choose a lesson on a saved map or open the reviewed Space starter. Find this spot centers a brass instrument and the lesson together. Place beacon starts an editable question. An explicit request previews one playable activity. Keeping it appends one validated plot and related connection. The Journal reads the existing module question and activity key. Reopen uses `?stop=`, Show on map uses `?locate=`. Both preserve the reviewed origin of the base world and the AI origin of the added activity. Undo removes the entry. No extra database, world copy or generation on return.
+- **Live evidence.** One 390 px Chrome run on 01 generated “Why Noon Shadows Change” through xKiro, HTTP 200 with provider source. The location, saved lesson and question survived reload and both Journal paths with one POST total. One summary referred incorrectly to a tilted orbit. The activity itself refers to axial tilt. Use the objective for previews and module descriptions. Validation checks structure and source, not factual accuracy.
+- **Replay evidence.** Reused that response at 1366, 390 and 320 px in isolated profiles. Confirmed marker and preview building consistency, camera center through reload, preserved original plots and shoreline, keyboard access, Settings, Journal, undo and unchanged chart on return. The narrower run started at the quiz. 02 separately checked cancel and retry using their hemisphere response. Desktop pan bounds now allow centering coastal stops. The phone minimap starts collapsed.
+- **Checks.** 66 web tests, 72 backend tests with a TestClient deprecation warning, typecheck, scoped ESLint (45 files) and production build passed. A regression test covers newer private notes, stale revisions, first score, lesson section order, history and undo. Chrome viewports are emulated. Retain the review checkpoint before more art or a default interface choice.
+
+## V4 · map review
+
+The development-only `#/map-review` comparison uses the same seeded Space map for both options. Trail starts near the current lesson and Atlas at the island. No new art production until review. Chrome checked 1366, 390 and 320 px widths, switch, keyboard, flashcard reveal, exact return, lake, island, zoom and exit. No API requests or world saves in that comparison. See [review rationale](Wonderverse-V4.md#playable-layout-review).
+
+## V4 · grounded Discovery on 01
+
+The brass instrument follows the selected lesson, with a matching List action. The trigger uses `initial` (module ID) and `unwritten=true` with no draft. The toolbar still opens general Discovery. Dry ground, road, village and lesson clearance are covered for 96 placements across 32 seeds. At capacity the marker disappears. Close and Island show an ink-dark edge. Wider view reveals the sky. The river now has tapered banks, stones and riffles, with a painted basin and alpine snow above greener valleys.
+
+Chrome at 1366×820 and 390×844 covered reviewed Space and Python, second lesson by keyboard, same camera on return, cancel, apply, reload and undo. The expansion response was the intercepted tides fixture. Original plots and village survived, and undo restored the chart. This run verified the 01 host, not provider output. This was the pre-integration map proof. The Beacon integration above supersedes it. Keep activity-only requests independent of expansion.
+
+## V4 · direct study before map extensions
+
+Use the [V4 plan](Wonderverse-V4.md) and [education guide](Wonderverse-Education.md). Home links to `#/study` for definitions and `#/study?deck=` for practice. Term links accept `?term=orbit`. The library reuses the reviewed decks and the existing card player. Independent practice has no prerequisites, touches no XP, never completes a world module and needs no server. Live follow-up is an explicit separate action. The optional 04 host props are present. QuickStudy and other work from the separate branches after 73ce9d8 are pending user-authorized integration.
+
+Browser checks at 1366, 390 and 320 covered search, retry, finish, draft, simulated 503 and both entry points. A private recall answer was absent from the outbound test payload. No new live submissions. Reviewed examples remain distinct from provider replies. World Engine has no educational validator edits in progress.
 
 ## V4 · lakeside handoff
 
 [The Living World](Wonderverse-V4.md) extends the [V3 playbook](Wonderverse-Playbook.md). 01 owns the map, host, world saves, plan integration and this record. 02 owns interactions, story and Discovery. 03 owns the website, settings and sound. [04 Education](Wonderverse-Education.md) owns lesson content, trusted activities, teaching AI and the paired activity validators. The activity endpoint retains its own limits. Large worlds grow by deliberate expansions.
 
 The 01 host at 2d11d23 includes a generated shore on eligible new maps, seven sites, a list, layered relief, zoom controls, a shared read-only preview, settlement-scoped state and study context. 02's question editor and 03's library and reviewed sample are now integrated locally. Tests exercise 32 seeds, reachability, a dry map, state isolation, reload and undo. Older charts retain their saved geometry. See the plan for pending work. No new provider runs in this milestone.
+
+### First wide crossing · feat/wonderfield-v4
+
+The current V4 branch began at 73ce9d8. Keep stable/v3 and the demo isolated. No further imports between branches. The shared Front in 9d856f1 is optional in VillageState. World Engine validates it at the save boundary and computes a deterministic projection using the settlement seed. 02 is implementing an independent compatible encounter desk. Home, the opposite shore in the fiction and saved worlds have distinct identities.
+
+With an isolated late-story checkpoint on a reviewed Python world, 1366×820 and 390×844 Chrome verified a 70/10 split sheltering 12 streets with one run and a 15/60 split sheltering two with 15 runs. Drag, add, undo, reload and village return passed. The 10,000 units are grouped into 100 formations. These are local fictional outcomes, never assessment results. Projection tests include 40 seeds, repeated points and allocation extremes. The in-session undo stack covers 20 edits. Reload retains the chosen plan.
 
 ## Wonderverse · painted map and sound · current V3
 

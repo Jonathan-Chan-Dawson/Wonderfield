@@ -1,9 +1,21 @@
-import type { World } from '../types';
+import type { Point, World } from '../types';
 import { parseExpedition, type Expedition, type Plan } from '../services/expedition';
+import { areaOf } from '../map/generation/atlas';
 import { chart, type Chart } from '../map/generation/chart';
 
+import { growRift } from '../map/generation/rift';
+import { landing, localAddition, supported, type VolcanicChange } from './volcanicPatch';
+
 export type Change =
-  | { kind: 'expand'; addition: Expedition; question: string }
+  | VolcanicChange
+  | {
+      kind: 'expand';
+      addition: Expedition;
+      question: string;
+      beacon?: Point;
+      area?: number;
+      practice?: boolean;
+    }
   | { kind: 'intro'; body: string }
   | { kind: 'activity'; title: string }
   | { kind: 'region'; biome: Plan['regions'][number]['biome'] }
@@ -16,15 +28,23 @@ export type Patch = {
   change: Change;
 };
 export type Undo = {
+  riftId?: string;
+  appliedRevision?: number;
   intro?: string;
   edited?: boolean;
   before: Plan;
   chart: Chart;
   title: string;
   added?: string;
+  practice?: string;
   anchorId: string;
   oldTitle: string;
 };
+// World units, independent of zoom or device. Reject corrupt positions before
+// including them in camera extents, without removing an otherwise valid save.
+export const validBeacon = (p?: Point): p is Point =>
+  !!p && [p.x, p.y].every((n) => Number.isFinite(n) && Math.abs(n) <= 1000000);
+
 export const revision = (w: World) => w.expedition?.expedition.plan?.revision ?? 0;
 
 // A reviewed path needs no provider to acquire region metadata.
@@ -94,7 +114,7 @@ export function applyPatch(w: World, p: Patch): World {
     return w;
   const before = planFor(w);
   let plan = { ...before, revision: before.revision + 1 };
-  const change = p.change;
+  let change: Change = p.change;
   let modules = w.modules,
     edges = w.edges,
     map = w.chart,
@@ -102,8 +122,34 @@ export function applyPatch(w: World, p: Patch): World {
     items = e.modules,
     connections = e.connections;
   const undo: Undo = { before, chart: map, title, anchorId: anchor.id, oldTitle: anchor.title };
+  if (change.kind === 'volcano') {
+    if (!supported(w, change) || modules.some((m) => m.id === p.requestId)) return w;
+    const site = landing(w, change.point);
+    if (!site || site.anchor.id !== anchor.id) return w;
+    undo.riftId = p.requestId;
+    undo.appliedRevision = plan.revision;
+    map = growRift(map, site, {
+      ...site.cell,
+      id: p.requestId,
+      question: change.question,
+      lesson: change.lesson,
+      anchorId: anchor.id,
+    });
+    if (change.lesson) change = localAddition(w, change, site.cell);
+  }
   if (change.kind === 'expand') {
-    if (modules.length >= 20 || connections.length >= 60) return w;
+    const room = change.practice ? 2 : 1;
+    if (
+      modules.length + room > 20 ||
+      connections.length + room > 60 ||
+      !change.question.trim() ||
+      [...change.question].length > 600
+    )
+      return w;
+    const point = change.beacon;
+    const area = areaOf(w, change.area);
+    if (change.area !== undefined && (change.area !== area || !point)) return w;
+    if (point !== undefined && !validBeacon(point)) return w;
     const a = parseExpedition(change.addition);
     const id = p.requestId,
       stop = a.modules[0],
@@ -126,7 +172,7 @@ export function applyPatch(w: World, p: Patch): World {
         ...anchor,
         id,
         title: stop.title,
-        description: a.description,
+        description: a.objective,
         objectives: [a.objective],
         studyNote: undefined,
         mastery: undefined,
@@ -137,6 +183,10 @@ export function applyPatch(w: World, p: Patch): World {
         completed: false,
         position: { x: 0, y: 0 },
         discovery: change.question,
+        discoveryOrigin: undo.riftId ? 'authored' : 'provider',
+        practiceOf: undefined,
+        area: area || undefined,
+        beacon: point && { x: point.x, y: point.y },
       },
     ];
     plan = {
@@ -146,10 +196,63 @@ export function applyPatch(w: World, p: Patch): World {
       landmarks: [...plan.landmarks, { ...role, id, activityId: id, conceptId: id, regionId: id }],
       links: [
         ...plan.links,
-        { fromId: anchor.id, toId: id, relation: 'related', required: false, reason: a.description },
+        { fromId: anchor.id, toId: id, relation: 'related', required: false, reason: a.objective },
       ],
     };
     undo.added = id;
+    // Optional second stop reuses the exact worked explanation as a recall
+    // card. One provider answer, one journal entry, one atomic undo.
+    if (change.practice) {
+      if (stop.type !== 'overview') return w;
+      const deck = id + '-deck',
+        deckTitle = [...stop.title].slice(0, 65).join('') + ' · Recall';
+      if (modules.some((m) => m.id === deck)) return w;
+      const cards = stop.config.sections.map((s) => ({
+        front: s.heading,
+        back: s.body,
+        explanation: s.example,
+      }));
+      const entry = { key: deck, title: deckTitle, type: 'flashcards' as const, config: { cards } };
+      const follow = { source: id, target: deck, relationship: 'practice' as const };
+      items = [...items, entry];
+      modules = [
+        ...modules,
+        {
+          ...modules[modules.length - 1],
+          id: deck,
+          title: deckTitle,
+          minutes: 2,
+          practiceOf: id,
+          discovery: undefined,
+          beacon: undefined,
+        },
+      ];
+      edges = [...edges, { ...follow, id: 'edge-' + deck }];
+      connections = [...connections, follow];
+      plan = {
+        ...plan,
+        timeBudget: plan.timeBudget + 2,
+        regions: plan.regions.map((r) => (r.id === id ? { ...r, conceptIds: [id, deck] } : r)),
+        landmarks: [
+          ...plan.landmarks,
+          {
+            ...role,
+            id: deck,
+            activityId: deck,
+            conceptId: deck,
+            regionId: id,
+            title: deckTitle,
+            minutes: 2,
+            assetKey: 'archive',
+          },
+        ],
+        links: [
+          ...plan.links,
+          { fromId: id, toId: deck, relation: 'practice', required: false, reason: a.objective },
+        ],
+      };
+      undo.practice = deck;
+    }
   } else if (change.kind === 'intro') {
     const m = items.find((m) => m.key === anchor.id);
     if (m?.type !== 'overview') return w;
@@ -167,9 +270,12 @@ export function applyPatch(w: World, p: Patch): World {
     plan.regions = plan.regions.map((r) =>
       r.conceptIds.includes(anchor.id) ? { ...r, biome: change.biome } : r,
     );
-  } else title = change.title;
+  } else if (change.kind === 'world') title = change.title;
   const expedition = parseExpedition({ ...e, title, modules: items, connections, plan });
-  if (undo.added) map = chart(expedition, map.seed, map, anchor.id);
+  if (!undo.riftId && undo.added && !(change.kind === 'expand' && change.area)) {
+    const local = new Set(modules.filter((m) => !m.area).map((m) => m.id));
+    map = chart({ ...expedition, modules: items.filter((m) => local.has(m.key)) }, map.seed, map, anchor.id);
+  }
   return {
     ...w,
     title,
@@ -182,18 +288,43 @@ export function applyPatch(w: World, p: Patch): World {
   };
 }
 
+// A studied or annotated branch is no longer disposable. An old preview or
+// previous tab must never remove a later edit or an unrelated coastline.
+export function blockedRiftUndo(w: World) {
+  const u = w.undo;
+  if (!u?.riftId) return;
+  if (
+    w.chart?.rift?.id !== u.riftId ||
+    revision(w) !== u.appliedRevision ||
+    w.requests?.[w.requests.length - 1] !== u.riftId
+  )
+    return 'The map has changed. This extension cannot be undone.';
+  const stop = w.modules.find((m) => m.id === u.added);
+  if (
+    u.added &&
+    (!stop ||
+      stop.edited ||
+      stop.studyNote ||
+      stop.completed ||
+      stop.mastery ||
+      w.history.some((entry) => entry.moduleId === u.added))
+  )
+    return 'This extension contains saved work. It is protected from undo.';
+}
+
 // Only roll back the last structural change. Never rewind another stop's score or notes.
 export function undoPatch(w: World): World {
   const u = w.undo,
     e = w.expedition?.expedition;
-  if (!u || !e) return w;
+  if (!u || !e || blockedRiftUndo(w)) return w;
+  const keep = (id: string) => id !== u.added && id !== u.practice;
   const plan = { ...u.before, revision: revision(w) + 1 };
   const expedition = parseExpedition({
     ...e,
     title: u.title,
     plan,
     modules: e.modules
-      .filter((m) => m.key !== u.added)
+      .filter((m) => keep(m.key))
       .map((m) =>
         m.key === u.anchorId
           ? u.intro && m.type === 'overview'
@@ -201,7 +332,7 @@ export function undoPatch(w: World): World {
             : { ...m, title: u.oldTitle }
           : m,
       ),
-    connections: e.connections.filter((c) => c.target !== u.added),
+    connections: e.connections.filter((c) => keep(c.target) && keep(c.source)),
   });
   return {
     ...w,
@@ -209,12 +340,14 @@ export function undoPatch(w: World): World {
     title: u.title,
     chart: u.chart,
     modules: w.modules
-      .filter((m) => m.id !== u.added)
+      .filter((m) => keep(m.id))
       .map((m) =>
-        m.id === u.anchorId ? { ...m, title: u.oldTitle, ...(u.intro ? { edited: u.edited } : {}) } : m,
+        !u.riftId && m.id === u.anchorId
+          ? { ...m, title: u.oldTitle, ...(u.intro ? { edited: u.edited } : {}) }
+          : m,
       ),
-    edges: w.edges.filter((c) => c.target !== u.added),
-    history: w.history.filter((h) => h.moduleId !== u.added),
+    edges: w.edges.filter((c) => keep(c.target) && keep(c.source)),
+    history: w.history.filter((h) => keep(h.moduleId)),
     expedition: { ...w.expedition!, expedition },
   };
 }
