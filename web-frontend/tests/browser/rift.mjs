@@ -219,6 +219,31 @@ try {
         await inspect.press('Enter');
         await page.getByText('The signal came back twice.').waitFor();
         await snap('inspect');
+        await btn('Trace reply').press('Enter');
+        const receiver = page.getByRole('region', { name: 'Abandoned Wonder Beacon' });
+        await receiver.waitFor();
+        const correction = receiver.locator('summary');
+        await correction.press('Enter');
+        await page.getByText(/That’s my handwriting/).waitFor();
+        await snap('trace');
+        await btn('Explore a related question').press('Enter');
+        const composer = page.getByRole('dialog').locator('textarea').first();
+        await composer.waitFor();
+        assert.match(await composer.inputValue(), /echo from a second transmitter/);
+        await snap('ask');
+        await composer.fill('What would the echo sound like?');
+        await composer.press('Escape');
+        await composer.waitFor({ state: 'hidden' });
+        assert.ok(await inspect.evaluate((el) => document.activeElement === el));
+        await inspect.press('Enter');
+        await btn('Trace reply').press('Enter');
+        await btn('Ask my own').press('Enter');
+        await composer.waitFor();
+        assert.equal(await composer.inputValue(), '');
+        await composer.press('Escape');
+        await composer.waitFor({ state: 'hidden' });
+        await inspect.press('Enter');
+
         await inspect.press('Escape');
         assert.equal(await page.getByText('The signal came back twice.').isVisible(), false);
         await inspect.press('Enter');
@@ -272,7 +297,7 @@ try {
         console.log(
           topic,
           width,
-          'instrument, shadows, placement, scope, move, refine, rejection, cancel, quota, double apply, reload, Journal, signal, lore off, zoom, undo, List and Study passed. Zero POST.',
+          'instrument, shadows, placement, scope, move, refine, rejection, cancel, quota, double apply, reload, Journal, signal, abandoned Beacon, lore off, zoom, undo, List and Study passed. Zero POST.',
         );
       } catch (err) {
         console.error((await page.locator('body').innerText()).slice(-470));

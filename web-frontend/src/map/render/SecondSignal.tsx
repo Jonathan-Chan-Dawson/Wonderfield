@@ -1,5 +1,6 @@
 import { bounds } from '../generation/village';
-import { useRef } from 'react';
+import { WonderBeacon } from '../art/WonderBeacon';
+import { useRef, useState } from 'react';
 import { key, project, type Chart } from '../generation/chart';
 import type { World, Point } from '../../types';
 import { validBeacon } from '../../world/patch';
@@ -97,17 +98,44 @@ export function SecondSignal({ map, source, id }: { map: Chart; source: Point; i
     </g>
   );
 }
-export function InspectSignal() {
+const echo = 'How could we tell an echo from a second transmitter?';
+
+function Receiver() {
+  return (
+    <div className="reply-receiver" aria-hidden="true">
+      <span />
+      <WonderBeacon size={78} variant="abandoned" />
+      <svg viewBox="0 0 160 105" fill="none">
+        <path d="M33 100Q77 95 55 72T65 37M112 99Q92 95 102 84T109 64" stroke="#798451" strokeWidth="2" />
+        <path
+          d="M54 68Q33 68 38 54Q48 55 54 68M61 81Q61 66 70 65Q71 77 61 81M52 48Q55 34 44 31Q40 43 52 48M104 84Q101 70 118 72Q112 83 104 84M96 95Q90 90 88 79Q99 83 96 95"
+          fill="#93a862"
+        />
+      </svg>
+    </div>
+  );
+}
+
+export function InspectSignal({ ask }: { ask: (question: string) => void }) {
   const panel = useRef<HTMLDetailsElement>(null);
+  const [traced, trace] = useState(false);
   function close() {
     if (!panel.current) return;
     panel.current.open = false;
+    trace(false);
     panel.current.querySelector('summary')?.focus();
+  }
+  function follow(question: string) {
+    close();
+    ask(question);
   }
   return (
     <details
       ref={panel}
       className="second-signal nowheel nopan nodrag"
+      onToggle={(e) => {
+        if (!e.currentTarget.open) trace(false);
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && panel.current?.open) {
           e.stopPropagation();
@@ -115,10 +143,53 @@ export function InspectSignal() {
         }
       }}
     >
-      <summary>Inspect signal</summary>
-      <strong>The Second Signal</strong>
-      <p>Your Wonder Beacon glows gold. One socket in the broken ring answers in blue.</p>
-      <p>The signal came back twice.</p>
+      <summary>
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        >
+          <path d="M15 4a8.5 8.5 0 1 1-6 0M5 13c-12 11 26-2 15-4" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" />
+          <circle cx="12" cy="2" r="1" />
+        </svg>
+        Inspect signal
+      </summary>
+      {!traced && (
+        <>
+          <strong>The Second Signal</strong>
+          <p>Your Wonder Beacon glows gold. One socket in the broken ring answers in blue.</p>
+          <p>The signal came back twice.</p>
+        </>
+      )}
+      <button className="trace-reply" aria-expanded={traced} onClick={() => trace(!traced)}>
+        {traced ? 'Back to signal' : 'Trace reply'}
+      </button>
+      {traced && (
+        <section aria-label="Abandoned Wonder Beacon">
+          <Receiver />
+          <strong>Abandoned Wonder Beacon</strong>
+          <p className="reply-source">Story · Recovered note</p>
+          <blockquote>
+            <del aria-label="Crossed out I">I</del> We shut down the transmitter. The receiver kept answering.
+          </blockquote>
+          <details className="ink">
+            <summary>Inspect the correction</summary>
+            <p>Someone crossed out “I” and wrote “we”.</p>
+            <p>
+              <b>Infinity</b> “That’s my handwriting. I don’t remember writing this.”
+            </p>
+          </details>
+          <button className="reply-question" onClick={() => follow(echo)}>
+            Explore a related question
+          </button>
+          <button onClick={() => follow('')}>Ask my own</button>
+        </section>
+      )}
       <button onClick={close}>Later</button>
     </details>
   );

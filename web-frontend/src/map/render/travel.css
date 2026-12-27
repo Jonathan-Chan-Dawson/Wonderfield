@@ -402,3 +402,23 @@
 .second-signal button {text-decoration:underline}
 
 @media(min-width:900px){.second-signal{left:22px;transform:none}}
+
+.second-signal[open] {
+  width:338px; max-height:calc(100% - 204px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overscroll-behavior:contain;
+}
+.second-signal summary svg {display:inline-block;vertical-align:middle;margin-right:8px}
+.second-signal .trace-reply,.second-signal .reply-question {
+  border-radius:14px;background:#28484d;color:#e1ffff;margin:6px 12px;text-decoration:none;
+}
+.second-signal .reply-question {background:#c9f66e;color:#092326;font-weight:bold}
+.second-signal .reply-source {font-size:.87em;color:#a2efcd}
+.second-signal blockquote {margin:7px 15px;padding:9px 14px;color:#ffefbf;font:italic 1.15rem/1.32 Georgia,serif;border-left:2px solid #dfb67e}
+.second-signal del {text-decoration-color:#e09e7b;text-decoration-thickness:2px}
+.second-signal .ink {margin-bottom:6px}
+.second-signal .ink>summary {text-decoration:underline}
+.reply-receiver {height:112px;position:relative;display:flex;justify-content:center;align-items:end;padding-bottom:9px;overflow:hidden;background:radial-gradient(ellipse at 50% 86%,#304950,transparent 50%),linear-gradient(transparent,#041922 82%,transparent)}
+.reply-receiver span {position:absolute;top:0;bottom:76px;left:50%;width:2px;background:linear-gradient(transparent,#74e5ff);filter:drop-shadow(0 0 4px #7ff)}
+.reply-receiver>svg:last-child {position:absolute;bottom:5px;width:160px}
+@media(max-width:899px){.second-signal[open]{max-height:calc(100% - 264px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}}
+@media(max-height:520px){.second-signal[open]{max-height:calc(100% - 100px)}}
