@@ -440,7 +440,7 @@ export async function supportsGuideLength(signal: AbortSignal) {
   return !!(await teachingSupport(signal))?.length;
 }
 
-function apiEndpoint(): URL {
+export function apiEndpoint(path: 'worlds/generate' | 'beacons/suggestions' = 'worlds/generate'): URL {
   const base = import.meta.env?.VITE_API_URL?.trim() || (import.meta.env?.DEV ? 'http://localhost:8000' : '');
   try {
     const url = new URL(base);
@@ -453,7 +453,7 @@ function apiEndpoint(): URL {
     ) {
       throw new ExpeditionError('unconfigured');
     }
-    url.pathname = url.pathname.replace(/\/+$/, '') + '/api/v1/worlds/generate';
+    url.pathname = url.pathname.replace(/\/+$/, '') + '/api/v1/' + path;
     return url;
   } catch {
     throw new ExpeditionError('unconfigured');
