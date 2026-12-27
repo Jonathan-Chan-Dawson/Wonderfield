@@ -1,15 +1,31 @@
-import { useState } from 'react';
-
+import { useSyncExternalStore } from 'react';
 const KEY = 'wonderfield.profile.v1';
-
-export function useProfileName() {
-  const [name, setName] = useState<string>(() => {
-    try { return JSON.parse(localStorage.getItem(KEY) ?? '{}').name ?? ''; } catch { return ''; }
-  });
-  const save = (n: string) => {
-    const clean = n.trim().slice(0, 24);
-    setName(clean);
-    try { localStorage.setItem(KEY, JSON.stringify({ name: clean })); } catch { /* ignore */ }
+function readName() {
+  try {
+    const value = JSON.parse(localStorage.getItem(KEY) ?? '{}').name;
+    return typeof value === 'string' ? value.slice(0, 24) : '';
+  } catch {
+    return '';
+  }
+}
+let name = readName();
+const listeners = new Set<() => void>();
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
   };
-  return { name, save };
+}
+function save(n: string) {
+  name = n.trim().slice(0, 24);
+  listeners.forEach((fn) => fn());
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ name }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function useProfileName() {
+  return { name: useSyncExternalStore(subscribe, () => name), save };
 }

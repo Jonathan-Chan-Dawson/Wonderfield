@@ -7,7 +7,7 @@ import { useWorlds } from '@/worlds/store';
 import { WorldCard } from '@/worlds/WorldCard';
 import { registry } from '@/modules/registry';
 
-export default function Home() {
+export default function Create() {
   const { worlds, save } = useWorlds();
   const [prompt, set] = useState('');
   const [path, select] = useState<'full' | 'quick'>('full');
@@ -71,7 +71,12 @@ export default function Home() {
           value={prompt}
         />
         <View style={s.row}>
-          {examples.map((t) => (
+          {[
+            ...examples,
+            ...['Space', 'Machine learning', 'Psychology', 'Internet'].map(
+              (prompt) => ({ id: prompt, prompt }),
+            ),
+          ].map((t) => (
             <Pressable
               accessibilityRole="button"
               disabled={busy}
@@ -154,7 +159,7 @@ export default function Home() {
         <T size={13} color={prompt.trim() && !plan ? c.gold : c.muted}>
           {prompt.trim() && !plan && !api
             ? 'This topic isn’t in the demo yet. Try Python or minimax.'
-            : 'Curated demo  ·  Python and minimax  ·  No live AI'}
+            : 'Sample paths · No live AI'}
         </T>
         {error && (
           <T accessibilityRole="alert" color={c.gold}>

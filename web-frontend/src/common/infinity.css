@@ -1,0 +1,11 @@
+.infinity-bot { display:block; overflow:visible; flex-shrink:0; }
+.bot-head,.bot-eyes { transform-origin:center; transform-box:fill-box; }
+.infinity-bot:is(.curious,.playful) .bot-head { transform:rotate(-7deg); }
+.infinity-bot.thinking .bot-head { transform:rotate(6deg); }
+@media(prefers-reduced-motion:no-preference){
+  .bot-head { transition: transform .2s ease; }
+  .bot-eyes { animation: infinity-blink 5.6s infinite; }
+  .infinity-bot.proud .bot-head { animation: infinity-bounce .45s ease-out; }
+  @keyframes infinity-blink { 0%,92%,96%,100%{transform:scaleY(1)}94%{transform:scaleY(.09)} }
+  @keyframes infinity-bounce { 45%{transform:translateY(-6px) rotate(6deg)} }
+}

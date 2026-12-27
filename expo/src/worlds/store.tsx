@@ -6,8 +6,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { library, type World } from './model';
-const storageKey = 'wonderfield.v1';
+import { type World } from './model';
+import { readLibrary, writeLibrary } from '@/services/storage';
 const Context = createContext<{
   worlds: World[];
   save: (w: World) => void;
@@ -23,19 +23,22 @@ export function Provider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Browser storage is unavailable during server rendering.
     let cancelled = false;
-    queueMicrotask(() => {
-      if (cancelled) return;
-      try {
-        const raw = localStorage.getItem(storageKey);
-        set(library.parse(JSON.parse(raw ?? '[]')));
-        enable(true);
-      } catch {
-        warn(
-          'Session only · Browser storage unavailable or invalid. Existing data left untouched.',
-        );
-      }
-      start(true);
-    });
+    readLibrary()
+      .then((items) => {
+        if (!cancelled) {
+          set(items);
+          enable(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled)
+          warn(
+            'Session only · Storage unavailable or invalid. Existing data left untouched.',
+          );
+      })
+      .finally(() => {
+        if (!cancelled) start(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -43,18 +46,19 @@ export function Provider({ children }: { children: ReactNode }) {
   function commit(next: World[]) {
     set(next);
     if (persistent)
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(library.parse(next)));
-      } catch {
-        warn('Save failed · Changes are available for this session only.');
-      }
+      writeLibrary(next).catch(() =>
+        warn('Save failed · Changes may only last this session.'),
+      );
   }
   function remove(id: string) {
     commit(worlds.filter((w) => w.id !== id));
   }
   function save(w: World) {
+    const earned = { ...w.earned };
+    for (const [k, p] of Object.entries(w.progress))
+      if (p.done) earned[k] ??= Date.now();
     commit([
-      { ...w, updated: Date.now() },
+      { ...w, earned, updated: Date.now() },
       ...worlds.filter((x) => x.id !== w.id),
     ]);
   }

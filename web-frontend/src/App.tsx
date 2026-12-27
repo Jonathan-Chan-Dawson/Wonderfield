@@ -1,31 +1,55 @@
+import { usePreferences } from './hooks/usePreferences';
+import { Soundtrack } from './audio';
+import { lazy, Suspense } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { WorldsProvider } from './hooks/useWorlds';
+import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { WorldsProvider, useWorlds } from './hooks/useWorlds';
 import { RewardsProvider } from './hooks/useRewards';
-import AppShell from './AppShell';
-import DashboardPage from './pages/DashboardPage';
-import CreateWorldPage from './pages/CreateWorldPage';
-import ActivityPage from './pages/ActivityPage';
-import WorldPage from './pages/WorldPage';
+
+const AppShell = lazy(() => import('./AppShell'));
+const Dashboard = lazy(() => import('./pages/DashboardPage'));
+const Create = lazy(() => import('./pages/CreateWorldPage'));
+const Activity = lazy(() => import('./pages/ActivityPage'));
+const MapPage = lazy(() => import('./pages/WorldPage'));
+const StudyPage = lazy(() => import('./study/StudyPage'));
+
+function WorldRoute() {
+  const { id } = useParams();
+  const world = useWorlds().getWorld(id);
+  return world?.expedition ? <StudyPage key={id} world={world} /> : <MapPage key={id} />;
+}
 
 export default function App() {
+  const preferences = usePreferences();
   return (
-    <MotionConfig reducedMotion="user">
-    <WorldsProvider>
-      <RewardsProvider>
-      <HashRouter>
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/create" element={<CreateWorldPage />} />
-            <Route path="/activity" element={<ActivityPage />} />
-          </Route>
-          <Route path="/world/:id" element={<WorldPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </HashRouter>
-      </RewardsProvider>
-    </WorldsProvider>
+    <MotionConfig reducedMotion={preferences.quiet ? 'always' : 'user'}>
+      <div className="h-full" data-reduce={preferences.quiet} data-large={preferences.large}>
+        <Soundtrack />
+        <WorldsProvider>
+          <HashRouter>
+            <RewardsProvider>
+              <Suspense
+                fallback={
+                  <p role="status" className="p-6">
+                    Opening Wonderfield…
+                  </p>
+                }
+              >
+                <Routes>
+                  <Route element={<AppShell />}>
+                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/library" element={<Navigate to="/" replace />} />
+                    <Route path="/create" element={<Create />} />
+                    <Route path="/activity" element={<Activity />} />
+                  </Route>
+                  <Route path="/world/:id" element={<WorldRoute />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </Suspense>
+            </RewardsProvider>
+          </HashRouter>
+        </WorldsProvider>
+      </div>
     </MotionConfig>
   );
 }

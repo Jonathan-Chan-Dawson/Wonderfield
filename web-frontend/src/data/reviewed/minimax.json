@@ -1,0 +1,128 @@
+{
+  "title": "Minimax in Python",
+  "description": "Pick a move, predict the reply, then change the scores to see when the best move switches.",
+  "objective": "Choose the move with the best guaranteed score against an optimal opponent.",
+  "difficulty": "beginner",
+  "modules": [
+    {
+      "key": "root",
+      "title": "Think two moves ahead",
+      "type": "overview",
+      "config": {
+        "introduction": "Imagine the last two turns of a game. You choose a branch. Your opponent chooses the final score on that branch.",
+        "sections": [
+          {
+            "heading": "The tempting move",
+            "body": "Left offers 9 or 1. Right offers 5 or 4. Your opponent wants your score as low as possible, so 9 is out of reach.",
+            "example": "Left  → min(9, 1) = 1\nRight → min(5, 4) = 4\nYou   → max(1, 4) = 4"
+          }
+        ]
+      }
+    },
+    {
+      "key": "code",
+      "title": "Write the rule",
+      "type": "overview",
+      "config": {
+        "introduction": "Each list holds the outcomes your opponent can choose from after one move.",
+        "sections": [
+          {
+            "heading": "Work from the leaves up",
+            "body": "First compute the minimum in each list. Then compare those minimums. This two-ply version returns a score. For deeper trees, alternate max and min until a terminal position.",
+            "example": "def minimax(moves):\n    return max(min(move) for move in moves)\n\nprint(minimax([[9, 1], [5, 4]]))  # 4"
+          }
+        ]
+      }
+    },
+    {
+      "key": "terms",
+      "title": "Game tree terms",
+      "type": "flashcards",
+      "config": {
+        "cards": [
+          {
+            "front": "MAX",
+            "back": "The player trying to get the highest score."
+          },
+          {
+            "front": "MIN",
+            "back": "The opponent trying to lower that score."
+          },
+          {
+            "front": "Leaf",
+            "back": "A position where evaluation stops and a score is assigned."
+          }
+        ]
+      }
+    },
+    {
+      "key": "lab",
+      "type": "minimax",
+      "title": "Choose a branch",
+      "config": {
+        "scores": [
+          8,
+          2,
+          4,
+          6
+        ]
+      }
+    },
+    {
+      "key": "final",
+      "type": "quiz",
+      "title": "Final challenge",
+      "config": {
+        "questions": [
+          {
+            "prompt": "Left offers 7 or 3. Right offers 5 or 4. Which move guarantees more?",
+            "options": [
+              "Left",
+              "Right",
+              "Tie"
+            ],
+            "answer": 1,
+            "explanation": "MIN can force 3 on the left and 4 on the right. MAX takes 4."
+          },
+          {
+            "prompt": "What does max(min(9, 2), min(2, 6)) return?",
+            "options": [
+              "9",
+              "6",
+              "2"
+            ],
+            "answer": 2,
+            "explanation": "Both branches guarantee 2. Either move is optimal."
+          }
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "source": "root",
+      "target": "code",
+      "relationship": "practice"
+    },
+    {
+      "source": "root",
+      "target": "terms",
+      "relationship": "practice"
+    },
+    {
+      "source": "code",
+      "target": "lab",
+      "relationship": "practice"
+    },
+    {
+      "source": "terms",
+      "target": "final",
+      "relationship": "practice"
+    },
+    {
+      "source": "lab",
+      "target": "final",
+      "relationship": "practice"
+    }
+  ]
+}

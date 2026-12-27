@@ -3,6 +3,7 @@ import python from '../../shared/python.json';
 import minimax from '../../shared/minimax.json';
 import topics from '../../shared/topics.json';
 import { create, payload, request, planPath, type Payload } from './model';
+import { discovery } from '@/services/catalog';
 export const api = process.env.EXPO_PUBLIC_API_URL;
 export const examples = topics;
 // Match specific topics before broad keywords such as "Python".
@@ -10,7 +11,7 @@ export function preview(prompt: string, path: 'quick' | 'full') {
   const topic = topics.find((t) =>
     t.keywords.some((k) => prompt.toLowerCase().includes(k)),
   );
-  if (!topic) return null;
+  if (!topic) return discovery(prompt, path);
   const data = payload.parse(
     ({ python, minimax } as Record<string, unknown>)[topic.id],
   );
@@ -19,7 +20,13 @@ export function preview(prompt: string, path: 'quick' | 'full') {
 export async function generate(prompt: string, path: 'quick' | 'full') {
   const body = request.parse({ prompt, path });
   let data: Payload;
-  if (!api) {
+  if (
+    !api ||
+    (!topics.some((t) =>
+      t.keywords.some((k) => body.prompt.toLowerCase().includes(k)),
+    ) &&
+      discovery(body.prompt, path))
+  ) {
     const plan = preview(body.prompt, path);
     if (!plan) throw Error('Unsupported demo topic');
     data = plan;

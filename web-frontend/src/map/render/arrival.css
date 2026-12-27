@@ -1,0 +1,167 @@
+.world-arrival {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  color: var(--mote);
+  animation: arrival-clear 1450ms ease-in both;
+}
+.arrival-sky {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, var(--light) 0%, var(--cloud) 33%, var(--shade) 90%);
+  animation: arrival-dissolve 750ms ease-in-out both;
+}
+.arrival-bank {
+  position: absolute;
+  top: -9%;
+  width: 79%;
+  height: 118%;
+  max-width: none;
+  animation: arrival-part 1330ms cubic-bezier(0.46, 0.05, 0.28, 1) both;
+}
+.arrival-bank.west {
+  left: -9%;
+  --exit: -91%;
+  --lift: 7%;
+}
+.arrival-bank.east {
+  right: -9%;
+  --exit: 91%;
+  --lift: -7%;
+}
+.arrival-bank.far {
+  top: -21%;
+  height: 142%;
+  opacity: 0.7;
+  animation-delay: 110ms;
+}
+.arrival-bank.near {
+  width: 75%;
+  animation-duration: 1130ms;
+}
+.world-arrival[data-biome='basalt'] .arrival-sky,
+.world-arrival[data-biome='cosmic'] .arrival-sky {
+  background: radial-gradient(ellipse at center, var(--cloud), var(--shade) 62%);
+}
+.world-arrival[data-biome='basalt'] .arrival-bank,
+.world-arrival[data-biome='cosmic'] .arrival-bank {
+  opacity: 0.48;
+}
+.arrival-weather > svg {
+  overflow: visible;
+}
+.arrival-weather {
+  position: absolute;
+  inset: 0;
+}
+.arrival-weather > svg > g {
+  transform-origin: 0 0;
+  animation: arrival-drift 1900ms ease-out both;
+  --rise: 20vh;
+  --spin: 128deg;
+}
+.arrival-weather > svg:nth-child(3n) > g {
+  --spin: -85deg;
+  animation-duration: 1540ms;
+}
+.arrival-weather.snow > svg > g {
+  --rise: 28vh;
+}
+.arrival-weather.bubble > svg > g,
+.arrival-weather.ember > svg > g {
+  --rise: -32vh;
+}
+.arrival-weather.dust > svg > g {
+  --rise: -9vh;
+}
+.arrival-weather.spark > svg > g {
+  --rise: -11vh;
+  --spin: 90deg;
+}
+.arrival-orbit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(72%, 52vh);
+  animation: arrival-orbit 1220ms ease-out both;
+}
+@keyframes arrival-dissolve {
+  0%,
+  14% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes arrival-part {
+  0%,
+  6% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(var(--exit), var(--lift), 0);
+  }
+}
+@keyframes arrival-drift {
+  0% {
+    opacity: 0.2;
+    transform: translate(0, calc(-0.32 * var(--rise))) scale(var(--size));
+  }
+  32% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--wind), var(--rise)) scale(var(--size)) rotate(var(--spin));
+  }
+}
+@keyframes arrival-orbit {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.62) rotate(-25deg);
+  }
+  27% {
+    opacity: 0.92;
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.75) rotate(11deg);
+  }
+}
+@keyframes arrival-clear {
+  0%,
+  54% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .arrival-bank,
+  .arrival-bank.near {
+    width: 92%;
+  }
+  .arrival-bank.west {
+    left: -16%;
+  }
+  .arrival-bank.east {
+    right: -16%;
+  }
+  .arrival-weather > svg:nth-child(3n) > g {
+    display: none;
+  }
+}
+[data-reduce='true'] .world-arrival {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-arrival {
+    display: none;
+  }
+}

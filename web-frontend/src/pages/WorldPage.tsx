@@ -1,3 +1,6 @@
+import {usePreferences} from '../hooks/usePreferences'
+import Settings from '../common/Settings'
+import {useStudyAudio} from '../audio'
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -32,8 +35,10 @@ export default function WorldPage() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
-  const [view, setView] = useState<'map' | 'list'>(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'map'));
+  const preferences=usePreferences()
+  const [view,setView]=useState(preferences.view)
   const [learning, setLearning] = useState<LearningModule | null>(null);
+  useStudyAudio(!!learning)
   const [editing, setEditing] = useState<LearningModule | null>(null);
   const [adding, setAdding] = useState<LearningModule | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -58,7 +63,7 @@ export default function WorldPage() {
     return (
       <div className="grid h-full place-items-center p-6">
         <EmptyState icon={<Compass size={28} />} title="This world doesn’t exist" text="It may have been deleted from this browser.">
-          <Link to="/"><Button>Back to dashboard</Button></Link>
+          <Link to="/library"><Button>Back to dashboard</Button></Link>
         </EmptyState>
       </div>
     );
@@ -84,15 +89,16 @@ export default function WorldPage() {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex h-full flex-col bg-forest">
       <header className="z-30 flex flex-wrap items-center gap-x-3 gap-y-2 bg-ivory px-3 py-2.5 shadow-card md:px-4 md:py-3">
-        <Link to="/" aria-label="Back to dashboard" className="inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-sm font-semibold hover:bg-forest/10"><ArrowLeft size={16} /> <span className="hidden sm:inline">Dashboard</span></Link>
+        <Link to="/library" aria-label="Back to dashboard" className="inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-sm font-semibold hover:bg-forest/10"><ArrowLeft size={16} /> <span className="hidden sm:inline">My worlds</span></Link>
         <div className="min-w-0 flex-1 basis-32">
           <h1 className="truncate text-lg font-bold leading-tight">{world.title}</h1>
           <div className="flex items-center gap-3"><ProgressBar pct={pct} className="w-24 sm:w-44" /><span className="text-xs text-ink-500">{done}/{total} · {pct}%</span></div>
         </div>
-        <div className="flex items-center gap-1.5 md:gap-2">
+        <Settings />
+        <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
           <div role="tablist" aria-label="View" className="flex rounded-2xl bg-ivory-deep p-1">
-            {([['map', MapIcon, 'Map'], ['list', List, 'Modules']] as const).map(([v, Icon, label]) => (
-              <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold md:hidden ${view === v ? 'bg-forest text-lime' : ''}`}><Icon size={14} /> {label}</button>
+            {([['map', MapIcon, 'Map'], ['list', List, 'List']] as const).map(([v, Icon, label]) => (
+              <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold ${view === v ? 'bg-forest text-lime' : ''}`}><Icon size={14} /> {label}</button>
             ))}
           </div>
           <Button size="sm" variant="lime" disabled={!next} onClick={() => { if (next) { setView('map'); focus(next.id); } }}><Play size={14} /> <span className="hidden sm:inline">{next ? 'Continue learning' : 'All complete'}</span><span className="sm:hidden">{next ? 'Next' : 'Done'}</span></Button>
@@ -102,10 +108,10 @@ export default function WorldPage() {
       </header>
 
       <div className="relative min-h-0 flex-1">
-        <div className={view === 'list' ? 'hidden h-full md:block' : 'h-full'}>
+        <div className={view === 'list' ? 'invisible h-full' : 'h-full'}>
           <KnowledgeMap world={world} selectedId={selectedId} focusId={focusId} onSelect={setSelectedId} onMove={(mid, p: Point) => update((w) => patchModule(w, mid, { position: p }))} />
         </div>
-        {view === 'list' && <div className="absolute inset-0 md:hidden"><ModuleListView world={world} onSelect={(mid) => setSelectedId(mid)} /></div>}
+        {view === 'list' && <div className="absolute inset-0 overflow-auto"><ModuleListView world={world} onSelect={(mid) => setSelectedId(mid)} /></div>}
         <AnimatePresence>
           {selected && (
             <ModulePanel key={selected.id} world={world} module={selected} onClose={() => setSelectedId(null)} onSelect={focus}
@@ -127,7 +133,7 @@ export default function WorldPage() {
       </Modal>
       <ConfirmDialog open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this world?" confirmLabel="Delete world"
         message={`“${world.title}” and all of its progress will be removed from this browser. This can’t be undone.`}
-        onConfirm={() => { deleteWorld(world.id); navigate('/'); }} />
+        onConfirm={() => { deleteWorld(world.id); navigate('/library'); }} />
     </motion.div>
   );
 }

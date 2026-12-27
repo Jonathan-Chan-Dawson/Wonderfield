@@ -1,108 +1,213 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Compass, Plus, Search, Sparkles } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+
+import { ArrowRight, Plus, Search, Sparkles, Library } from 'lucide-react';
 import { useWorlds } from '../hooks/useWorlds';
-import { useCreateWorld } from '../hooks/useCreateWorld';
+import { reviewed } from '../services/reviewed';
+import ByteGuide from '../common/ByteGuide';
+import InfinityBot from '../common/InfinityBot';
 import { useProfileName } from '../hooks/useProfile';
-import { ACHIEVEMENTS, computeStats } from '../utils/stats';
-import { DISCOVERIES } from '../data/discover';
+import { progressOf } from '../utils/world';
+import { computeStats } from '../utils/stats';
+import { FEATURED } from '../data/discover';
 import StatsHero from '../dashboard/StatsHero';
 import ContinueCard from '../dashboard/ContinueCard';
 import WorldCard from '../dashboard/WorldCard';
 import DiscoveryCard from '../dashboard/DiscoveryCard';
 import DailyChallengeCard from '../dashboard/DailyChallengeCard';
-import AchievementBadge from '../common/AchievementBadge';
+
 import EmptyState from '../common/EmptyState';
 import Button from '../common/Button';
-import GeneratingOverlay from '../world/GeneratingOverlay';
 
-const list = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
-const item = { hidden: { opacity: 0, y: 22 }, show: { opacity: 1, y: 0, transition: { duration: 0.4 } } };
-
-function Section({ title, hint, children, action }: { title: string; hint?: string; children: React.ReactNode; action?: React.ReactNode }) {
+// A small orbital motif keeps the guide visible without repeating map scenery.
+function Orbit({ thinking }: { thinking: boolean }) {
   return (
-    <section className="mt-12">
-      <div className="mb-4 flex items-end justify-between gap-3"><div><h2 className="text-2xl font-bold">{title}</h2>{hint && <p className="text-sm text-ink-500">{hint}</p>}</div>{action}</div>
-      {children}
-    </section>
+    <div className="wf-orbit" aria-hidden="true">
+      <svg viewBox="-180 -180 360 360">
+        {[106, 147, 184, 231].map((r, i) => (
+          <circle
+            key={r}
+            r={r}
+            stroke="#d9ffae"
+            strokeOpacity={0.29 - i * 0.055}
+            strokeDasharray={i === 2 ? '3 7' : undefined}
+            fill="none"
+          />
+        ))}
+        <g transform="rotate(-25)">
+          <ellipse rx="168" ry="58" stroke="#b9e677" strokeOpacity=".5" fill="none" />
+          <circle cx="-168" r="8" fill="#ffc667" />
+          <circle cx="168" r="6" fill="#c7f36b" />
+        </g>
+        <circle cx="62" cy="-86" r="10" fill="#ff967b" />
+        <circle cx="-121" cy="-83" r="6" fill="#a8f3d2" />
+        <circle cx="-14" cy="105" r="5" fill="#a8f3d2" />
+        <path
+          fill="#f7efb1"
+          d="M-89-101q0 13-13 13q13 0 13 13q0-13 13-13q-13 0-13-13M109 51q0 19-19 19q19 0 19 19q0-19 19-19q-19 0-19-19"
+        />
+      </svg>
+      <InfinityBot mood={thinking ? 'thinking' : 'curious'} size={150} />
+    </div>
   );
 }
 
 export default function DashboardPage() {
   const { worlds, deleteWorld } = useWorlds();
-  const { create, loading, creationError } = useCreateWorld();
+  const navigate = useNavigate();
+  const [question, ask] = useState('');
+  function discover(prompt: string) {
+    const path = reviewed(prompt, 'full');
+    if (!path) return navigate('/create', { state: { bytePrompt: prompt } });
+    const previous = worlds.find(
+      (w) => w.expedition?.origin === 'reviewed' && w.title === path.expedition.title && w.prompt === prompt,
+    );
+    if (previous) return navigate('/world/' + previous.id);
+    navigate('/create', { state: { starter: prompt } });
+  }
   const { name, save } = useProfileName();
+  const [sort, order] = useState('recent');
   const [query, setQuery] = useState('');
   const stats = useMemo(() => computeStats(worlds), [worlds]);
-  const byRecent = useMemo(() => [...worlds].sort((a, b) => b.lastOpenedAt.localeCompare(a.lastOpenedAt)), [worlds]);
-  const results = query.trim() ? worlds.filter((w) => `${w.title} ${w.prompt}`.toLowerCase().includes(query.trim().toLowerCase())) : null;
-  const earned = ACHIEVEMENTS.filter((a) => a.test(stats));
+  const byRecent = useMemo(
+    () => [...worlds].sort((a, b) => b.lastOpenedAt.localeCompare(a.lastOpenedAt)),
+    [worlds],
+  );
+  const results = query.trim()
+    ? worlds.filter((w) => `${w.title} ${w.prompt}`.toLowerCase().includes(query.trim().toLowerCase()))
+    : null;
+
+  const visible = [...(results ?? byRecent)];
+  if (sort === 'title') visible.sort((a, b) => a.title.localeCompare(b.title));
+  if (sort === 'progress') visible.sort((a, b) => progressOf(b).pct - progressOf(a).pct);
   const latest = byRecent[0];
-  const recs = DISCOVERIES.filter((d) => !worlds.some((w) => w.prompt === d.prompt)).slice(0, 4);
+  const recs = FEATURED.filter((d) => !worlds.some((w) => w.prompt === d.prompt));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-10">
-      {loading && <GeneratingOverlay />}
-      {creationError && <p role="alert" className="my-3 text-coral-deep">{creationError}</p>}
-      <StatsHero stats={stats} name={name} onName={save} />
+    <>
+      <section className={'wf-wonder' + (latest ? ' wf-return' : '')}>
+        <Orbit thinking={!!question} />
+        <p className="wf-label">
+          <Sparkles size={16} />
+          {latest && name ? 'Welcome back, ' + name : 'Explore with Infinity'}
+        </p>
+        <h1>
+          What do you <i className="text-lime">wonder?</i>
+        </h1>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            navigate('/create', { state: { bytePrompt: question.trim() } });
+          }}
+        >
+          <input
+            aria-label="Discovery question"
+            value={question}
+            maxLength={600}
+            onChange={(e) => ask(e.target.value)}
+            placeholder="Ask a question…"
+          />
+          <Button type="submit" variant="lime" aria-label="Explore">
+            <span>Explore</span> <ArrowRight size={18} />
+          </Button>
+        </form>
+        <div className="wf-welcome">
+          {latest ? (
+            <a
+              href="#worlds"
+              onClick={(e) => {
+                e.preventDefault();
+                const h = document.getElementById('worlds');
+                h?.focus({ preventScroll: true });
+                h?.scrollIntoView({ block: 'start' });
+              }}
+            >
+              My worlds ({worlds.length}) ↓
+            </a>
+          ) : (
+            <span>Turn a question into a map of short lessons.</span>
+          )}
+          <ByteGuide tour />
+        </div>
+      </section>
 
-      <label className="relative mt-6 block">
-        <Search size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-ink-500" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your worlds" aria-label="Search your worlds"
-          className="w-full rounded-3xl border-2 border-transparent bg-white py-4 pl-12 pr-4 shadow-card outline-none transition-colors focus:border-forest" />
-      </label>
-
-      {worlds.length === 0 ? (
+      {latest && (
         <>
-          <div className="mt-10">
-            <EmptyState icon={<Compass size={30} />} title="Your first world is one prompt away" text="Describe anything you want to learn and Wonderfield turns it into a map you can explore.">
-              <Link to="/create"><Button size="lg"><Plus size={16} /> Create a world</Button></Link>
-              <Button size="lg" variant="lime" onClick={() => create('Learn Python from zero.')}><Sparkles size={16} /> Try a sample world</Button>
-            </EmptyState>
-          </div>
-          <Section title="Recommended discoveries" hint="Pick one to generate instantly.">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{DISCOVERIES.slice(0, 4).map((d) => <DiscoveryCard key={d.prompt} topic={d} onPick={(t) => create(t.prompt)} />)}</div>
-          </Section>
-        </>
-      ) : results ? (
-        <Section title={`${results.length} result${results.length === 1 ? '' : 's'} for “${query}”`}>
-          {results.length === 0
-            ? <EmptyState icon={<Search size={26} />} title="No worlds match" text="Try a different word, or create a world for this topic."><Button variant="secondary" onClick={() => setQuery('')}>Clear search</Button></EmptyState>
-            : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{results.map((w) => <WorldCard key={w.id} world={w} onDelete={deleteWorld} />)}</div>}
-        </Section>
-      ) : (
-        <motion.div variants={list} initial="hidden" animate="show">
-          <motion.div variants={item} className="mt-8 grid gap-5 lg:grid-cols-[1.7fr_1fr]">
+          <section className="wf-section grid gap-4 md:grid-cols-[1.75fr_1fr]">
             <ContinueCard world={latest} />
             <DailyChallengeCard stats={stats} worldId={latest.id} />
-          </motion.div>
-
-          {byRecent.length > 1 && (
-            <Section title="Recently explored">
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{byRecent.slice(0, 3).map((w) => <motion.div variants={item} key={w.id}><WorldCard world={w} onDelete={deleteWorld} /></motion.div>)}</div>
-            </Section>
-          )}
-          {worlds.length > 3 && (
-            <Section title="All your worlds">
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[...worlds].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((w) => <WorldCard key={w.id} world={w} onDelete={deleteWorld} />)}</div>
-            </Section>
-          )}
-          {byRecent.length === 1 && (
-            <Section title="Your world"><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><WorldCard world={latest} onDelete={deleteWorld} /></div></Section>
-          )}
-
-          {recs.length > 0 && (
-            <Section title="Recommended discoveries" hint="Tap a card to generate a new world.">
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{recs.map((d, i) => <motion.div variants={item} key={d.prompt}><DiscoveryCard topic={d} tall={i % 2 === 0} onPick={(t) => create(t.prompt)} /></motion.div>)}</div>
-            </Section>
-          )}
-
-          <Section title="Achievements" hint={`${earned.length} of ${ACHIEVEMENTS.length} earned`} action={<Link to="/activity" className="text-sm font-semibold text-coral-deep hover:underline">See all progress</Link>}>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{ACHIEVEMENTS.slice(0, 4).map((a) => <AchievementBadge key={a.id} a={a} earned={earned.includes(a)} />)}</div>
-          </Section>
-        </motion.div>
+          </section>
+          <section className="wf-section">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 id="worlds" tabIndex={-1} className="wf-heading">
+                My worlds <span className="text-ink-500 text-xl">({worlds.length})</span>
+              </h2>
+              <Link className="wf-link" to="/create">
+                <Plus size={18} />
+                New map
+              </Link>
+            </div>
+            <div className="mb-4 flex flex-wrap gap-2">
+              <label className="relative block grow">
+                <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-500" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search your worlds"
+                  aria-label="Search your worlds"
+                  className="wf-input !pl-11"
+                />
+              </label>
+              {worlds.length > 1 && (
+                <select
+                  value={sort}
+                  onChange={(e) => order(e.target.value)}
+                  aria-label="Sort worlds"
+                  className="min-h-11 rounded-xl border border-forest/20 bg-white px-3 font-semibold text-forest"
+                >
+                  <option value="recent">Recent first</option>
+                  <option value="title">Title A–Z</option>
+                  <option value="progress">Most complete</option>
+                </select>
+              )}
+            </div>
+            {results?.length === 0 ? (
+              <EmptyState
+                icon={<Search size={26} />}
+                title="No worlds match"
+                text="Try a different word or create a new world."
+              >
+                <Button variant="secondary" onClick={() => setQuery('')}>
+                  Clear search
+                </Button>
+              </EmptyState>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {visible.map((w) => (
+                  <WorldCard key={w.id} world={w} onDelete={deleteWorld} />
+                ))}
+              </div>
+            )}
+          </section>
+          <details className="mt-4">
+            <summary className="mb-2 cursor-pointer py-3 font-semibold">Profile and progress</summary>
+            <StatsHero stats={stats} name={name} onName={save} />
+          </details>
+        </>
       )}
-    </div>
+      {!!recs.length && !results && (
+        <section className="wf-section">
+          <h2 className="wf-heading">Start exploring</h2>
+          <p className="wf-muted mb-4 mt-1 flex items-center gap-2">
+            <Library size={17} /> Preview a reviewed path. No AI request.
+          </p>
+          <div className="wf-topics">
+            {recs.map((t) => (
+              <DiscoveryCard key={t.prompt} topic={t} onPick={(d) => discover(d.prompt)} />
+            ))}
+          </div>
+        </section>
+      )}
+    </>
   );
 }

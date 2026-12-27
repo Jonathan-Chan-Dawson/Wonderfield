@@ -9,8 +9,7 @@ export default function Settings() {
       </T>
       <T>Demo source · {api ? 'FastAPI' : 'Bundled sample'}</T>
       <T color={c.muted}>
-        Progress stays in this browser. Native sessions are temporary. Manage
-        saved worlds in your library.
+        Progress stays on this device. Manage saved worlds in your library.
       </T>
       <Button label="Manage worlds" on={() => router.navigate('/library')} />
     </Page>
