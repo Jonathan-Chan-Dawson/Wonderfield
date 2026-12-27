@@ -1,8 +1,12 @@
+import { Travel } from './render/Travel';
+import { bounds, safeBasin } from './generation/village';
+import { parseVillageState } from '../world/living/state';
+import { villageScene } from '../world/living/story';
 import { activeEffect, clearings } from '../world/events';
 import FieldGuide from '../world/FieldGuide';
 import { chapter } from '../world/story';
 import { useEffect, useMemo, useState } from 'react';
-import { Controls, useStore, MiniMap, ViewportPortal, ReactFlow, type NodeProps } from '@xyflow/react';
+import { useStore, ViewportPortal, ReactFlow, type NodeProps } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { activities } from '../activities/presentation';
 import { Check, BookOpen } from 'lucide-react';
@@ -75,8 +79,10 @@ export default function TrailMap({
   world,
   onSelect,
   onDiscover,
+  onSite,
 }: {
   world: World;
+  onSite: (id:string)=>void;
   onSelect: (id: string) => void;
   onDiscover: (id: string) => void;
 }) {
@@ -91,6 +97,10 @@ export default function TrailMap({
   const home =
     climates[biomeAt(world.chart!, world.expedition?.expedition.plan?.regions, world.chart!.plots[0].id)];
   const map = world.chart!;
+  const basin=safeBasin(map);
+  const state=useMemo(()=>parseVillageState(basin && world.villages?.[basin.id]),[basin,world.villages]);
+  const scene=villageScene(state,!world.story?.off);
+  const box=useMemo(()=>bounds(map),[map]);
   const nodes = useMemo(() => {
     const modules = world.expedition!.expedition.modules;
     const current = world.modules.find((item) => statusOf(world, item) === 'current');
@@ -151,8 +161,8 @@ export default function TrailMap({
         Number.isFinite(v.x) &&
         Number.isFinite(v.y) &&
         Number.isFinite(v.zoom) &&
-        v.zoom >= 0.25 &&
-        v.zoom <= 1.8
+        v.zoom >= 0.045 &&
+        v.zoom <= 2.2
         ? v
         : null;
     } catch {
@@ -185,8 +195,9 @@ export default function TrailMap({
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
-        minZoom={0.25}
-        maxZoom={1.8}
+        minZoom={0.045}
+        maxZoom={2.2}
+        translateExtent={[[box.x-150,box.y-150],[box.x+box.width+150,box.y+box.height+150]]}
         fitView={!camera}
         defaultViewport={camera ?? undefined}
         fitViewOptions={{
@@ -214,6 +225,8 @@ export default function TrailMap({
       >
         <ViewportPortal>
           <Landscape
+            state={state}
+            scene={scene}
             effect={activeEffect(world)}
             event={world.story?.off ? undefined : world.event}
             expedition={world.scenario === 'expedition'}
@@ -275,38 +288,8 @@ export default function TrailMap({
             </svg>
           )}
         </ViewportPortal>
-        {overview && (
-          <MiniMap
-            pannable
-            zoomable
-            position="bottom-left"
-            ariaLabel="Map overview"
-            style={{ width: narrow ? 100 : 168, height: narrow ? 65 : 94 }}
-            maskColor="rgba(23,61,50,.24)"
-            maskStrokeColor="#285844"
-            maskStrokeWidth={3}
-            nodeBorderRadius={88}
-            nodeStrokeWidth={3}
-            nodeStrokeColor="#275643"
-            nodeColor={(node) =>
-              node.data.status === 'completed' ? '#58b989' : node.data.next ? '#f98259' : '#f1cb68'
-            }
-          />
-        )}
-        <Controls
-          showInteractive={false}
-          position="bottom-right"
-          fitViewOptions={{
-            padding: narrow
-              ? { top: '54px', bottom: overview ? '147px' : '73px', left: '16px', right: '16px' }
-              : 0.28,
-            maxZoom: 1.23,
-          }}
-        />
+        <Travel world={world} overview={overview} toggle={toggle} visit={onSite}/>
       </ReactFlow>
-      <button className="trail-hint" aria-expanded={overview} onClick={() => toggle(!overview)}>
-        {overview ? 'Hide minimap' : 'Show minimap'}
-      </button>
     </div>
   );
 }

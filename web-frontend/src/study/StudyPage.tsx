@@ -1,3 +1,9 @@
+import { lake, safeBasin } from '../map/generation/village';
+import VillagePanel from '../world/living/VillagePanel';
+import { parseVillageState } from '../world/living/state';
+import { saveVillage } from '../world/settlement';
+import { revision, planFor } from '../world/patch';
+import { Compass } from 'lucide-react';
 import Settings from '../common/Settings';
 import { cue, useStudyAudio } from '../audio';
 import Discovery from '../world/Discovery';
@@ -23,6 +29,7 @@ import './study.css';
 
 export default function StudyPage({ world }: { world: World }) {
   const { updateWorld } = useWorlds();
+  const [place, visit] = useState<string>();
   const [unwritten, setUnwritten] = useState(false);
   const [discover, setDiscover] = useState(false);
   const [newStop, setNewStop] = useState<string>();
@@ -78,6 +85,10 @@ export default function StudyPage({ world }: { world: World }) {
       </p>
     );
 
+  const village = mapped.chart && safeBasin(mapped.chart);
+  const sites = village && lake(village).sites;
+  const site = sites?.find(s => s.id === place);
+  const explore = (id:string) => {cue('open'); visit(id);};
   const active = expedition.modules.find((module) => module.key === selectedId);
   const selected = mapped.modules.find((module) => module.id === selectedId);
   const missing =
@@ -187,6 +198,7 @@ export default function StudyPage({ world }: { world: World }) {
           {mapped.chart ? (
             <TrailMap
               world={mapped}
+              onSite={explore}
               onSelect={select}
               onDiscover={(id) => {
                 cue('signal');
@@ -208,12 +220,33 @@ export default function StudyPage({ world }: { world: World }) {
           </div>
         )}
         {view === 'list' && (
-          <div className="absolute inset-0">
-            <ModuleListView world={mapped} onSelect={select} />
+          <div className="absolute inset-0 flex flex-col">
+            {village && <button className="mx-auto my-1 flex min-h-11 items-center gap-2 font-bold" onClick={()=>explore('places')}><Compass size={19}/>Explore the village</button>}
+            <div className="min-h-0 flex-1"><ModuleListView world={mapped} onSelect={select} /></div>
           </div>
         )}
       </div>
 
+      {village && sites && place === 'places' && (
+        <Sheet title="Lakeside village" close={()=>visit(undefined)}>
+          <p>Visit the shore or follow a path up the hill. You can leave at any time.</p>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">{sites.map(s=>
+            <button key={s.id} className="min-h-12 rounded-xl border border-forest/20 bg-ivory-deep p-3 text-left font-bold" onClick={()=>explore(s.id)}>{s.label} ↗</button>)}</div>
+        </Sheet>
+      )}
+      {village && site && (
+        <Sheet key={site.id} title={site.label} close={()=>visit(undefined)}>
+          <VillagePanel
+            site={site}
+            seed={village.seed}
+            state={parseVillageState(mapped.villages?.[village.id])}
+            loreEnabled={!mapped.story?.off}
+            onChange={next=>updateWorld(id, prev=>saveVillage(prev,village.id,revision(mapped),next))}
+            onClose={()=>visit(undefined)}
+          />
+          <button className="mt-4 min-h-11 font-semibold underline" onClick={()=>visit('places')}>All village locations</button>
+        </Sheet>
+      )}
       {discover && world.chart && (
         <Discovery
           unwritten={unwritten}
@@ -267,6 +300,7 @@ export default function StudyPage({ world }: { world: World }) {
             </p>
           )}
           <Study
+            {...(mapped.chart ? {plan:planFor(mapped),modules:expedition.modules} : {})}
             record={(score) =>
               !missing.length &&
               updateWorld(id, (w) => ({

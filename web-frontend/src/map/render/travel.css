@@ -1,0 +1,52 @@
+.painted-trail,.painted-trail.night{background:radial-gradient(ellipse at 45% 44%,#173c54,#070e21 60%,#020714)}
+.travel,.travel-tools,.travel-zoom,.travel-inset,.travel-atlas{
+ position:absolute;z-index:5;display:flex;align-items:center;background:#091f29f5;border:1px solid #81b5a867;
+ box-shadow:0 4px 16px #01071638;color:#ffffeb;padding:3px;border-radius:16px;font-size:14px;font-weight:650
+}
+.travel,.travel-atlas{bottom:18px;left:50%;transform:translateX(-50%)}
+.travel-tools{top:70px;left:16px}
+.travel-zoom{bottom:18px;right:16px;flex-direction:column}
+.travel-inset{bottom:18px;left:16px;flex-direction:column;overflow:hidden}
+.travel-atlas{bottom:85px;flex-direction:column;max-width:min(420px,75%);max-height:32%;overflow:auto}
+.travel-atlas summary{cursor:pointer;padding:8px}
+.travel-atlas a{display:block;padding:8px}
+.travel-inset .inset-map{width:162px;height:106px;padding:0;cursor:crosshair}
+.travel-inset .inset-toggle{font-size:12px;min-height:35px}
+:is(.travel,.travel-tools,.travel-zoom,.travel-inset,.travel-atlas) button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:7px 12px;border-radius:12px}
+:is(.travel,.travel-tools,.travel-zoom) svg,.travel-atlas button svg{width:18px;height:18px;flex-shrink:0}
+:is(.travel,.travel-tools,.travel-zoom,.travel-inset,.travel-atlas) button:is(:hover,:focus-visible,[aria-pressed=true]){background:#dcf6bc;color:#133425}
+.shore-point{position:absolute;z-index:3;pointer-events:auto;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.shore-point:before{content:'';position:absolute;width:13px;height:13px;border-radius:50%;background:#ffe698;border:2px solid #133842;box-shadow:0 0 0 3px #fff5cfb3,0 2px 8px #142a33}
+.shore-point.port{color:#243c31;background:#faedbd;border:2px solid #fff7e0;box-shadow:0 4px 12px #08132e73}
+.shore-point.port:before{content:none}
+.shore-point.port svg{width:20px}
+.shore-point span{display:none;position:absolute;top:37px;color:#fffdeb;background:#0a222df2;font-weight:650;line-height:1.2;font-size:14px;border:1px solid #ffeebe7d;padding:6px 10px;white-space:nowrap;border-radius:10px;box-shadow:0 4px 14px #060e2463}
+.shore-point:is(.port,.labeled,:hover,:focus-visible) span{display:block}
+.shore-point:is(:hover,:focus-visible){z-index:6}
+.shore-point:is(:hover,:focus-visible):before{background:#cff77d;width:20px;height:20px}
+.painted-trail:has(.travel[data-scale=far]) :is(.react-flow__node,.ghost-landmark,.unwritten,.field-ring){display:none}
+.painted-trail:has(.travel[data-scale=near]) .great-ring{display:none}
+.painted-trail .trail-marker>svg:first-child{transform-origin:bottom center;scale:.72}
+.painted-trail .trail-stop:not(.next) .trail-sign{display:none}
+.painted-trail .react-flow__node:is(:hover,:focus-visible) .trail-sign{display:block}
+.painted-trail .react-flow__node:is(:hover,:focus-visible){z-index:10!important}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-reduce=true]) .lake-current{animation:lake-current 2s linear infinite}
+ :root:not([data-reduce=true]) .wheel-drive{animation:wheel-drive 10s linear infinite}
+}
+@keyframes lake-current{to{stroke-dashoffset:-28}}
+@keyframes wheel-drive{to{transform:rotate(360deg)}}
+@media(max-width:800px){
+ .travel,.travel-tools,.travel-atlas{font-size:12px}
+ .travel{bottom:10px}
+ .travel button{padding:4px 9px;flex-direction:column;gap:1px}
+ .travel button:last-child{min-width:76px}
+ .travel-zoom{bottom:74px;right:7px}
+ .travel-inset{bottom:74px;left:7px}
+ .travel-inset .inset-map{height:60px;width:92px}
+ .travel-inset .inset-toggle{min-height:31px}
+ .travel-tools{left:9px;top:68px}
+ .travel-tools button{padding:5px 9px}
+ .travel-atlas{bottom:150px}
+}
+@media(max-height:530px){.travel-tools{top:60px}.travel-inset{display:none}.travel-zoom{bottom:12px}}
