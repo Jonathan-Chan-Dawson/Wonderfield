@@ -103,6 +103,8 @@ export function PlacementBar({ onConfirm, onCancel }: Placement) {
 }
 
 type Composer = Placement & {
+  local?: string;
+  example?: () => void;
   question: string;
   onQuestion: (text: string) => void;
   placed: boolean;
@@ -117,6 +119,8 @@ type Composer = Placement & {
 };
 
 export function DiscoverHere({
+  local,
+  example,
   question,
   onQuestion,
   placed,
@@ -174,22 +178,28 @@ export function DiscoverHere({
         placeholder="What do you wonder?"
         onChange={(e) => onQuestion(e.currentTarget.value)}
       />
+      {example && !question && (
+        <button type="button" onClick={example}>
+          Try a volcanic extension
+        </button>
+      )}
       <div className="wf-field-source" role="status">
-        {busy
-          ? 'Preparing preview…'
-          : provider === false
-            ? 'Live AI unavailable'
-            : provider
-              ? 'Live AI · ' + provider
-              : 'Live AI preview'}
-        {onCheck && !busy && (provider === false || error) && (
+        {local ??
+          (busy
+            ? 'Preparing preview…'
+            : provider === false
+              ? 'Live AI unavailable'
+              : provider
+                ? 'Live AI · ' + provider
+                : 'Live AI preview')}
+        {!local && onCheck && !busy && (provider === false || error) && (
           <button onClick={onCheck} type="button">
             Check again
           </button>
         )}
       </div>
       {error && <p role="alert">{error}</p>}
-      {children && (
+      {!local && children && (
         <details>
           <summary>More options</summary>
           {children}
@@ -207,10 +217,10 @@ export function DiscoverHere({
         <button
           type="button"
           className="wf-field-primary"
-          disabled={busy || (placed && (!question.trim() || provider === false))}
+          disabled={busy || (placed && (!question.trim() || (!local && provider === false)))}
           onClick={placed ? onConfirm : onMove}
         >
-          {placed ? 'Preview lesson' : 'Choose location'}
+          {placed ? (local ? 'Preview terrain' : 'Preview lesson') : 'Choose location'}
         </button>
       </div>
     </section>

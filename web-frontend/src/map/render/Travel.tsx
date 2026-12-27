@@ -285,7 +285,7 @@ export function Travel({
             world={world}
             draft={draft}
             change={change}
-            added={(id) => actions.added(id, draft.point!)}
+            added={(id,point) => actions.added(id, point??draft.point!)}
             more={() => {
               change();
               actions.discover(draft);

@@ -63,7 +63,7 @@ export default function MapPanel({ world, panel, close, open }: Props) {
       <Sheet title={world.title} close={close}>
         <div className="grid gap-4">
           <span>
-            {origin === 'reviewed' && world.modules.some((m) => m.discovery)
+            {origin === 'reviewed' && world.modules.some((m) => m.discovery && m.discoveryOrigin!=='authored')
               ? 'Reviewed + AI branches'
               : sourceLabel(origin ?? 'unknown')}
           </span>

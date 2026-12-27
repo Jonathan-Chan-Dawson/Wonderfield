@@ -3,7 +3,11 @@ import { parseExpedition, type Expedition, type Plan } from '../services/expedit
 import { areaOf } from '../map/generation/atlas';
 import { chart, type Chart } from '../map/generation/chart';
 
+import { growRift } from '../map/generation/rift';
+import { landing, localAddition, supported, type VolcanicChange } from './volcanicPatch';
+
 export type Change =
+  | VolcanicChange
   | {
       kind: 'expand';
       addition: Expedition;
@@ -24,6 +28,8 @@ export type Patch = {
   change: Change;
 };
 export type Undo = {
+  riftId?: string;
+  appliedRevision?: number;
   intro?: string;
   edited?: boolean;
   before: Plan;
@@ -108,7 +114,7 @@ export function applyPatch(w: World, p: Patch): World {
     return w;
   const before = planFor(w);
   let plan = { ...before, revision: before.revision + 1 };
-  const change = p.change;
+  let change: Change = p.change;
   let modules = w.modules,
     edges = w.edges,
     map = w.chart,
@@ -116,6 +122,21 @@ export function applyPatch(w: World, p: Patch): World {
     items = e.modules,
     connections = e.connections;
   const undo: Undo = { before, chart: map, title, anchorId: anchor.id, oldTitle: anchor.title };
+  if (change.kind === 'volcano') {
+    if (!supported(w, change) || modules.some((m) => m.id === p.requestId)) return w;
+    const site = landing(w, change.point);
+    if (!site || site.anchor.id !== anchor.id) return w;
+    undo.riftId = p.requestId;
+    undo.appliedRevision = plan.revision;
+    map = growRift(map, site, {
+      ...site.cell,
+      id: p.requestId,
+      question: change.question,
+      lesson: change.lesson,
+      anchorId: anchor.id,
+    });
+    if (change.lesson) change = localAddition(w, change, site.cell);
+  }
   if (change.kind === 'expand') {
     const room = change.practice ? 2 : 1;
     if (
@@ -162,6 +183,7 @@ export function applyPatch(w: World, p: Patch): World {
         completed: false,
         position: { x: 0, y: 0 },
         discovery: change.question,
+        discoveryOrigin: undo.riftId ? 'authored' : 'provider',
         practiceOf: undefined,
         area: area || undefined,
         beacon: point && { x: point.x, y: point.y },
@@ -248,9 +270,9 @@ export function applyPatch(w: World, p: Patch): World {
     plan.regions = plan.regions.map((r) =>
       r.conceptIds.includes(anchor.id) ? { ...r, biome: change.biome } : r,
     );
-  } else title = change.title;
+  } else if (change.kind === 'world') title = change.title;
   const expedition = parseExpedition({ ...e, title, modules: items, connections, plan });
-  if (undo.added && !(change.kind === 'expand' && change.area)) {
+  if (!undo.riftId && undo.added && !(change.kind === 'expand' && change.area)) {
     const local = new Set(modules.filter((m) => !m.area).map((m) => m.id));
     map = chart({ ...expedition, modules: items.filter((m) => local.has(m.key)) }, map.seed, map, anchor.id);
   }
@@ -266,11 +288,35 @@ export function applyPatch(w: World, p: Patch): World {
   };
 }
 
+// A studied or annotated branch is no longer disposable. An old preview or
+// previous tab must never remove a later edit or an unrelated coastline.
+export function blockedRiftUndo(w: World) {
+  const u = w.undo;
+  if (!u?.riftId) return;
+  if (
+    w.chart?.rift?.id !== u.riftId ||
+    revision(w) !== u.appliedRevision ||
+    w.requests?.[w.requests.length - 1] !== u.riftId
+  )
+    return 'The map has changed. This extension cannot be undone.';
+  const stop = w.modules.find((m) => m.id === u.added);
+  if (
+    u.added &&
+    (!stop ||
+      stop.edited ||
+      stop.studyNote ||
+      stop.completed ||
+      stop.mastery ||
+      w.history.some((entry) => entry.moduleId === u.added))
+  )
+    return 'This extension contains saved work. It is protected from undo.';
+}
+
 // Only roll back the last structural change. Never rewind another stop's score or notes.
 export function undoPatch(w: World): World {
   const u = w.undo,
     e = w.expedition?.expedition;
-  if (!u || !e) return w;
+  if (!u || !e || blockedRiftUndo(w)) return w;
   const keep = (id: string) => id !== u.added && id !== u.practice;
   const plan = { ...u.before, revision: revision(w) + 1 };
   const expedition = parseExpedition({
@@ -296,7 +342,9 @@ export function undoPatch(w: World): World {
     modules: w.modules
       .filter((m) => keep(m.id))
       .map((m) =>
-        m.id === u.anchorId ? { ...m, title: u.oldTitle, ...(u.intro ? { edited: u.edited } : {}) } : m,
+        !u.riftId && m.id === u.anchorId
+          ? { ...m, title: u.oldTitle, ...(u.intro ? { edited: u.edited } : {}) }
+          : m,
       ),
     edges: w.edges.filter((c) => keep(c.target) && keep(c.source)),
     history: w.history.filter((h) => keep(h.moduleId)),

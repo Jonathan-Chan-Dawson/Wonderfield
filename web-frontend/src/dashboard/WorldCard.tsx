@@ -15,7 +15,7 @@ export default function WorldCard({ world, onDelete }: { world: World; onDelete:
   const { done, total, pct } = progressOf(world);
   const source = !world.expedition
     ? 'Editable outline'
-    : world.modules.some((m) => m.discovery) && world.expedition.origin === 'reviewed'
+    : world.modules.some((m) => m.discovery && m.discoveryOrigin!=='authored') && world.expedition.origin === 'reviewed'
       ? 'Reviewed + AI'
       : sourceLabel(world.expedition.origin);
   return (

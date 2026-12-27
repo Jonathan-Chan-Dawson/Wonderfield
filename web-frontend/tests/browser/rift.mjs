@@ -1,0 +1,197 @@
+// Isolated Vite fixtures. Only the browser under test gets these two saves.
+import { mkdirSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+const { chromium } = await import(
+  process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright'
+);
+const origin = process.env.WONDERFIELD_TEST_URL || 'http://127.0.0.1:5211';
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+try {
+  for (const width of [1366, 390]) {
+    const phone = width === 390;
+    for (const topic of ['space', 'python']) {
+      const lesson = topic === 'space';
+      const page = await browser.newPage({
+        viewport: { width, height: phone ? 844 : 860 },
+        hasTouch: phone,
+        reducedMotion: 'reduce',
+      });
+      page.setDefaultTimeout(10000);
+      await page.addLocatorHandler(
+        page.getByRole('dialog', { name: /Badge unlocked/ }).last(),
+        async () => {
+          await page.evaluate(() => document.querySelector('[aria-label^="Badge unlocked"] button')?.click());
+          await page.waitForTimeout(490);
+        },
+        { noWaitAfter: true },
+      );
+      const calls = [],
+        errors = [];
+      page.on('pageerror', (err) => errors.push(err.message));
+      await page.route('**/*', (route) => {
+        const req = route.request();
+        if (req.method() !== 'GET') calls.push(req.url());
+        return req.method() === 'GET' && req.url().startsWith(origin + '/')
+          ? route.continue()
+          : route.abort();
+      });
+      const key = 'wonderfield.worlds.v1';
+      const read = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k))[0], key);
+      const btn = (name) => page.getByRole('button', { name, exact: true }).first();
+      const click = (name) => btn(name).click();
+      const wait = () => page.waitForTimeout(380);
+      const dir = process.env.WONDERFIELD_CAPTURE_DIR;
+      const snap = async (label) => {
+        await wait();
+        if (dir) {
+          mkdirSync(dir, { recursive: true });
+          await page.screenshot({ path: dir + '/' + topic + '-' + width + '-' + label + '.png' });
+        }
+      };
+      try {
+        await page.goto(origin + '/#/beacon');
+        const id = await page.evaluate(
+          async ([k, topic]) => {
+            const { makeWorld, editStop, completeStudyModule } = await import('/src/study/studyWorld.ts');
+            const { reviewed } = await import('/src/services/reviewed.ts');
+            const w = makeWorld(reviewed(topic, 'quick'), topic),
+              m = w.modules[0];
+            const save = completeStudyModule(editStop(w, m.id, m.title, 'Fixture note'), m.id, 72);
+            localStorage.setItem(k, JSON.stringify([save]));
+            return w.id;
+          },
+          [key, topic],
+        );
+        await page.reload();
+        await page.goto(origin + '/#/world/' + id);
+        await click('Field Kit');
+        await click('Place on map');
+        await wait();
+        const original = await read();
+        if (phone) await page.touchscreen.tap(156, 320);
+        else {
+          await page.keyboard.press('ArrowRight');
+          await page.keyboard.press('Enter');
+        }
+        await click('Try a volcanic extension');
+        await click('Preview terrain');
+        const check = page.getByRole('checkbox', { name: /Include an authored lesson/ });
+        assert.equal(await check.isChecked(), true);
+        await check.uncheck();
+        await click('Move');
+        await wait();
+        if (phone) await page.touchscreen.tap(282, 300);
+        else {
+          await page.keyboard.press('Shift+ArrowLeft');
+          await click('Place here');
+        }
+        await click('Preview terrain');
+        assert.equal(await check.isChecked(), false);
+        await click('Refine');
+        const question = page.getByRole('textbox', { name: 'Discover here' });
+        const prompt = await question.inputValue();
+        await question.fill('Delete the continent');
+        await click('Preview terrain');
+        await page.getByRole('alert').first().waitFor();
+        assert.equal(await btn('Apply').count(), 0);
+        await question.fill(prompt);
+        await click('Preview terrain');
+        await check.waitFor();
+        await page.keyboard.press('Escape');
+        await btn('Field Kit').waitFor();
+        assert.deepEqual((await read()).chart, original.chart);
+        await click('Place');
+        await click('Place here');
+        await click('Try a volcanic extension');
+        await click('Preview terrain');
+        if (!lesson) await check.uncheck();
+        await snap('preview');
+        await page.evaluate((k) => {
+          const write = Storage.prototype.setItem;
+          Storage.prototype.setItem = function (name, data) {
+            if (name === k) {
+              Storage.prototype.setItem = write;
+              throw new DOMException('Storage full', 'QuotaExceededError');
+            }
+            return write.call(this, name, data);
+          };
+        }, key);
+        await click('Apply');
+        await page
+          .getByText(/Could not save/)
+          .first()
+          .waitFor();
+        assert.deepEqual((await read()).chart, original.chart);
+        await btn('Apply').evaluate((el) => {
+          el.click();
+          el.click();
+        });
+        await btn('Undo').waitFor();
+        const saved = await read();
+        assert.equal(saved.chart.rift.lesson, lesson);
+        assert.equal(saved.requests.length, 1);
+        assert.equal(saved.modules.length, original.modules.length + Number(lesson));
+        assert.deepEqual(saved.history, original.history);
+        await snap('close');
+        await page.reload();
+        await click('Journal');
+        await snap('journal');
+        if (lesson) {
+          await page.getByRole('link', { name: /Reopen How lava/ }).click();
+          await page
+            .getByText(/Authored lesson/)
+            .first()
+            .waitFor();
+          await page.keyboard.press('Escape');
+          await click('Journal');
+        }
+        const locate = () =>
+          page
+            .getByRole('link', { name: /Show on map/ })
+            .first()
+            .click();
+        await locate();
+        await btn('Undo').waitFor();
+        assert.equal(await page.locator('g[data-rift]').count(), 1);
+        await click('Dismiss');
+        await click('Places');
+        await click('Island');
+        await snap('region');
+        await click('Places');
+        await click('Wider view');
+        await snap('far');
+        await click('Journal');
+        await locate();
+        await click('Undo');
+        await wait();
+        await page.reload();
+        await btn('Field Kit').waitFor();
+        const restored = await read();
+        assert.deepEqual(restored.chart, original.chart);
+        assert.deepEqual(restored.history, original.history);
+        assert.deepEqual(restored.modules, original.modules);
+        await click('Places');
+        await btn('List').press('Enter');
+        await page.getByText('First pass 72%', { exact: true }).last().waitFor();
+        await page.goto(origin + '/#/study?term=orbit');
+        await page.getByRole('searchbox').waitFor();
+        assert.deepEqual(calls, []);
+        assert.deepEqual(errors, []);
+        console.log(
+          topic,
+          width,
+          'placement, scope, move, refine, rejection, cancel, quota, double apply, reload, Journal, zoom, undo, List and Study passed. Zero POST.',
+        );
+      } catch (err) {
+        console.error((await page.locator('body').innerText()).slice(-470));
+        await snap('error');
+        throw err;
+      } finally {
+        await page.close();
+      }
+    }
+  }
+} finally {
+  await browser.close();
+}

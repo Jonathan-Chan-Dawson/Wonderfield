@@ -20,7 +20,7 @@ export function studyEntries(world: World): Entry[] {
   return result.expedition.modules.flatMap<Entry>((item) => {
     const stop = world.modules.find((m) => m.id === item.key);
     if (!stop) return [];
-    const source = stop.discovery || result.origin === 'provider' ? 'AI generated'
+    const source = stop.discoveryOrigin==='authored'?'Authored lesson':stop.discovery || result.origin === 'provider' ? 'AI generated'
       : result.origin === 'reviewed' ? 'Reviewed catalog' : 'Source unspecified';
     // The study host already offers ungraded practice before prerequisites.
     const base = { id: item.key, title: item.title, source };

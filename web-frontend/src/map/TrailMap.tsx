@@ -1,6 +1,8 @@
 import { areaChart } from './generation/atlas';
 import { MapLabel } from './ui/MapOverlay';
 import { Lantern, type Draft } from './render/Beacon';
+import { landing, ventPoint } from '../world/volcanicPatch';
+import { growRift } from './generation/rift';
 import { validBeacon } from '../world/patch';
 import { Travel, type MapActions } from './render/Travel';
 import { bounds, safeBasin, surveyPoint } from './generation/village';
@@ -235,7 +237,21 @@ export default function TrailMap({
   }, [target, narrow]);
   const home =
     climates[biomeAt(world.chart!, world.expedition?.expedition.plan?.regions, world.chart!.plots[0].id)];
-  const map = useMemo(() => areaChart(world, area), [world, area]);
+  const map = useMemo(() => {
+    const p = draft?.rift;
+    if (!area && p?.change.kind === 'volcano') {
+      const site = landing(world, p.change.point);
+      if (site)
+        return growRift(world.chart!, site, {
+          ...site.cell,
+          id: p.requestId,
+          anchorId: p.anchorId,
+          lesson: p.change.lesson,
+          question: p.change.question,
+        });
+    }
+    return areaChart(world, area);
+  }, [world, area, draft?.rift]);
   const basin = safeBasin(map);
   const state = useMemo(
     () => parseVillageState(basin && world.villages?.[basin.id]),
@@ -253,7 +269,7 @@ export default function TrailMap({
     const counts = new Map<string, number>();
     const nodes = modules.flatMap((m, i) => {
       const plot = map.plots.find((p) => p.id === m.key);
-      if (!plot || area) return [];
+      if (!plot || area || map.rift?.id === m.key) return [];
       const status = statusOf(world, world.modules.find((item) => item.id === m.key)!);
       const { x, y } = project(plot);
       const position = { x: x - 90, y: y - 132 };
@@ -378,7 +394,7 @@ export default function TrailMap({
         }}
         onMove={moving}
         onMoveEnd={(_, v) => {
-          if (previewTools || selected) return;
+          if (previewTools || selected || draft?.rift) return;
           try {
             localStorage.setItem(key, JSON.stringify({ ...v, anchor: origin.id }));
           } catch {
@@ -407,7 +423,6 @@ export default function TrailMap({
             regions={world.expedition?.expedition.plan?.regions}
             map={map}
             lit={completed.length > 0}
-            completed={completed}
             lore={!world.story?.off}
             moved={world.story?.finds?.includes('refuge')}
           />
@@ -421,7 +436,12 @@ export default function TrailMap({
                 open={() => choose(m.id)}
               />
             ))}
-          {draft?.step === 'ask' && draft.point && <Lantern name="" point={draft.point} />}
+          {draft?.step === 'ask' && draft.point && (
+            <Lantern name="" point={draft.rift && map.rift ? ventPoint(project(map.rift)) : draft.point} />
+          )}
+          {!draft && map.rift && !map.rift.lesson && (
+            <Lantern name="Volcanic Rift" point={ventPoint(project(map.rift))} />
+          )}
 
           {stage >= 2 && gate && (
             <svg

@@ -1,3 +1,5 @@
+import { ventOffset } from '../art/ventOffset';
+import { VolcanicVent } from '../art/VolcanicVent';
 import { riverBanks } from '../generation/shore';
 import { Stonebanks, ReedCities } from '../art/civilizations/Valley';
 import { surveyPoint } from '../generation/village';
@@ -24,6 +26,7 @@ import {
 } from '../generation/chart';
 
 export function biomeAt(map: Chart, regions: Plan['regions'] | undefined, id: string): Biome {
+  if (map.rift?.id === id) return 'volcano';
   return (
     regions?.find((r) => r.conceptIds.includes(id))?.biome ??
     (['meadow', 'frost', 'basalt'] as const)[map.seed % 3]
@@ -48,6 +51,7 @@ function plant(map: Chart, regions?: Plan['regions']) {
     const biome = biomeAt(map, regions, t.owner ?? nearestPlot(t, map.plots).id);
     if (!groups.has(biome)) groups.set(biome, []);
     groups.get(biome)!.push(t);
+    if (map.rift && t.owner === map.rift.id) continue;
     if (inVillage(t, map.village) || project(t).y < north + 124) continue;
     const id = key(t);
     if (reserved.has(id) || wet.has(id) || (impact && id === key(impact)) || (gate && id === key(gate)))
@@ -139,7 +143,6 @@ type Props = {
   effect?: string;
   state?: VillageState;
   scene?: Scene;
-  completed?: readonly string[];
   lore?: boolean;
   moved?: boolean;
 };
@@ -152,11 +155,11 @@ export default memo(function Landscape({
   effect,
   state,
   scene,
-  completed = [],
   lore = false,
   moved = false,
 }: Props) {
   const { tiles, roads } = map;
+  const offset = map.rift && ventOffset(roads, map.rift);
   const { objects, banks, water, groups, impact, spans } = useMemo(() => plant(map, regions), [map, regions]);
   const coast = useMemo(() => contour(tiles), [tiles]);
   const mask = useId().replace(/:/g, '') + '-frontier';
@@ -204,8 +207,7 @@ export default memo(function Landscape({
           <path d={coast} fill="#151515" />
           {map.plots.map((plot, i) => {
             const { x, y } = project(plot);
-            const radius =
-              (completed.includes(plot.id) ? 565 : i === 0 ? 420 : 318) + (hash(key(plot) + map.seed) % 25);
+            const radius = (i === 0 ? 420 : 318) + (hash(key(plot) + map.seed) % 25);
             return (
               <ellipse
                 key={plot.id}
@@ -217,6 +219,15 @@ export default memo(function Landscape({
               />
             );
           })}
+          {map.rift && !map.rift.lesson && (
+            <ellipse
+              cx={project(map.rift).x}
+              cy={project(map.rift).y}
+              rx={315}
+              ry={260}
+              fill={'url(#' + mask + '-light)'}
+            />
+          )}
           {map.village && (
             <ellipse
               cx={project(map.village).x}
@@ -368,6 +379,16 @@ export default memo(function Landscape({
                 <ReedCities changed={moved} />
               </g>
             </>
+          )}
+          {offset && map.rift && (
+            <g
+              data-rift={map.rift.id}
+              transform={
+                'translate(' + (project(map.rift).x + offset.x) + ' ' + (project(map.rift).y + offset.y) + ')'
+              }
+            >
+              <VolcanicVent seed={map.seed} />
+            </g>
           )}
           {effect === 'eclipse' && <path d={coast} fill="#19083d" opacity=".42" />}
           {effect === 'thaw' && (

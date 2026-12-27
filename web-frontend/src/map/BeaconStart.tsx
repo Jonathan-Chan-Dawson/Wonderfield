@@ -22,7 +22,7 @@ export default function BeaconStart() {
     return makeWorld(reviewed(prompt, 'quick')!, prompt);
   });
   const available = useMemo(() => {
-    const maps = recent.filter((w) => w.chart && w.expedition && w.modules.length < 20);
+    const maps = recent.filter((w) => w.chart && w.expedition && (w.modules.length < 20 || !w.chart.rift));
     if (!maps.some((w) => w.prompt === sample.prompt && w.expedition?.origin === 'reviewed'))
       maps.push(sample);
     return maps;
@@ -91,7 +91,7 @@ export default function BeaconStart() {
           <figcaption className="flex flex-wrap items-center justify-between gap-1 px-5 pb-4">
             <strong>{world.title}</strong>
             <small>
-              {world.modules.some((m) => m.discovery) && expedition.origin === 'reviewed'
+              {world.modules.some((m) => m.discovery && m.discoveryOrigin!=='authored') && expedition.origin === 'reviewed'
                 ? 'Reviewed + AI discoveries'
                 : source}
             </small>

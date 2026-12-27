@@ -134,7 +134,11 @@ export function editStop(world: World, id: string, title: string, note: string):
   const payload = world.expedition.expedition;
   return {
     ...world,
-    undo: payload.modules.find((m) => m.key === id)?.title === clean ? world.undo : undefined,
+    // A note on a previous stop advances the revision but leaves the shore
+    // unchanged. A rename invalidates structural undo as it does for V4.
+    undo: payload.modules.find((m) => m.key === id)?.title !== clean ? undefined :
+      world.undo?.riftId && payload.plan && world.undo.appliedRevision===payload.plan.revision ?
+        {...world.undo,appliedRevision:payload.plan.revision+1}:world.undo,
     modules: world.modules.map((m) => (m.id === id ? { ...m, title: clean, studyNote: note.trim() } : m)),
     expedition: {
       ...world.expedition,

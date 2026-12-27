@@ -24,7 +24,9 @@ const dist = (a: Cell, b: Cell) =>
   Math.max(Math.abs(a.q - b.q), Math.abs(a.r - b.r), Math.abs(a.q + a.r - b.q - b.r));
 export type Plot = Cell & { id: string };
 export type Tile = Cell & { height: number; wet: number; river: boolean; owner?: string };
+export type Rift = Cell & { id: string; anchorId: string; question: string; lesson: boolean };
 export type Chart = {
+  rift?: Rift;
   village?: Village;
   seed: number;
   plots: Plot[];
@@ -431,6 +433,7 @@ export function chart(e: Network, seed: number, prior?: Chart, anchor?: string):
     }
   }
   return {
+    ...(prior?.rift ? { rift: prior.rift } : {}),
     ...(village ? { village } : {}),
     seed,
     plots,

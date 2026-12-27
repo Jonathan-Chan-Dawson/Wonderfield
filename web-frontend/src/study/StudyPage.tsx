@@ -1,3 +1,5 @@
+import { project as projectRift } from '../map/generation/chart';
+import { blockedRiftUndo, undoPatch } from '../world/patch';
 import { areaOf, readArea } from '../map/generation/atlas';
 import { lake, safeBasin } from '../map/generation/village';
 import VillagePanel from '../world/living/VillagePanel';
@@ -29,7 +31,8 @@ import { editStop, completeStudyModule, restoreStudyMap, sourceLabel } from './s
 import './study.css';
 
 export default function StudyPage({ world }: { world: World }) {
-  const { updateWorld } = useWorlds();
+  const [saveError, reportError] = useState('');
+  const { updateWorld, commitWorld } = useWorlds();
   const [place, visit] = useState<string>();
   const [unwritten, setUnwritten] = useState(false);
   const [pendingPoint, setPendingPoint] = useState<MapTarget['point']>();
@@ -63,7 +66,16 @@ export default function StudyPage({ world }: { world: World }) {
     const requested = jump ?? params.get('stop');
     if (!requested && !params.has('continue')) return;
     const stop = requested ? world.modules.find((m) => m.id === requested) : nextModule(world);
+    const rift = world.chart?.rift;
+    if (rift && jump === rift.id && !rift.lesson) {
+      moveArea(0);
+      focus(rift.anchorId);
+      setView('map');
+      setTarget({ id: rift.id, locate: true, point: projectRift(rift) });
+      setNewStop(rift.id);
+    }
     if (stop) {
+      if (params.has('locate') && rift && jump === rift.id) setNewStop(rift.id);
       moveArea(areaOf(world, stop.area));
       focus(stop.id);
       if (jump || stop.discovery) {
@@ -209,7 +221,8 @@ export default function StudyPage({ world }: { world: World }) {
                 {done}/{total} · {pct}%
               </span>
               <span className="text-xs text-ink-700">
-                {world.modules.some((m) => m.discovery) && world.expedition?.origin === 'reviewed'
+                {world.modules.some((m) => m.discovery && m.discoveryOrigin !== 'authored') &&
+                world.expedition?.origin === 'reviewed'
                   ? 'Reviewed + AI branches'
                   : sourceLabel(world.expedition?.origin ?? 'unknown')}
               </span>
@@ -294,22 +307,46 @@ export default function StudyPage({ world }: { world: World }) {
             <LegacyTrail world={mapped} onSelect={select} />
           )}
         </div>
-        {newStop && !params.has('journal') && mapped.modules.some((m) => m.id === newStop) && (
-          <div className="stop-added survey-added" role="status">
-            <button onClick={() => select(newStop)}>Open activity ↗</button>
-            <Link
-              className="px-2 py-3 underline"
-              to="?journal=1"
-              onClick={() => setNewStop(undefined)}
-              aria-label="Discovery Journal"
-            >
-              Journal
-            </Link>
-            <button aria-label="Dismiss" onClick={() => setNewStop(undefined)}>
-              ×
-            </button>
-          </div>
-        )}
+        {newStop &&
+          !params.has('journal') &&
+          (mapped.chart?.rift?.id === newStop || mapped.modules.some((m) => m.id === newStop)) && (
+            <div className="stop-added survey-added" role="status">
+              {mapped.chart?.rift?.id === newStop && !mapped.chart.rift.lesson ? (
+                <span>Volcanic Rift</span>
+              ) : (
+                <button onClick={() => select(newStop)}>Open activity ↗</button>
+              )}
+              {mapped.undo?.riftId === newStop && !blockedRiftUndo(mapped) && (
+                <button
+                  onClick={() => {
+                    const problem = commitWorld(id, undoPatch);
+                    if (problem) {
+                      reportError(problem);
+                      return;
+                    }
+                    reportError('');
+                    setNewStop(undefined);
+                    focus(mapped.undo!.anchorId);
+                    setTarget({ id: mapped.undo!.anchorId, locate: true });
+                  }}
+                >
+                  Undo
+                </button>
+              )}
+              {saveError && <span role="alert">{saveError}</span>}
+              <Link
+                className="px-2 py-3 underline"
+                to="?journal=1"
+                onClick={() => setNewStop(undefined)}
+                aria-label="Discovery Journal"
+              >
+                Journal
+              </Link>
+              <button aria-label="Dismiss" onClick={() => setNewStop(undefined)}>
+                ×
+              </button>
+            </div>
+          )}
         {view === 'list' && (
           <div className="absolute inset-0 flex flex-col">
             {village && (
@@ -458,7 +495,12 @@ export default function StudyPage({ world }: { world: World }) {
           )}
           {selected.edited && <p className="mb-3 text-sm">Locally edited introduction</p>}
           {selected.practiceOf && <p className="mb-3 text-sm">Local recall practice from an AI lesson</p>}
-          {selected.discovery && <p className="mb-3 text-sm">AI generated · {selected.discovery}</p>}
+          {selected.discovery && (
+            <p className="mb-3 text-sm">
+              {selected.discoveryOrigin === 'authored' ? 'Authored lesson' : 'AI generated'} ·{' '}
+              {selected.discovery}
+            </p>
+          )}
           {selected.mastery?.firstScore !== undefined && (
             <p className="mb-3">First pass · {selected.mastery.firstScore}%</p>
           )}

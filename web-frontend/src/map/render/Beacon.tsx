@@ -13,15 +13,26 @@ import { usePreferences } from '../../hooks/usePreferences';
 import { uid } from '../../utils/format';
 import type { Point, World } from '../../types';
 import { project } from '../generation/chart';
+import { suggestIntent, volcanoExample } from '../../world/volcano';
+import { landing, lessonLimit, ventPoint } from '../../world/volcanicPatch';
+import { VolcanicPreview } from '../ui/VolcanicPreview';
 import lantern from '../art/wonder-beacon.png';
 
-export type Draft = { step: 'place' | 'ask'; question: string; point?: Point; moving?: boolean };
+export type Draft = {
+  step: 'place' | 'ask';
+  question: string;
+  point?: Point;
+  moving?: boolean;
+  rift?: Patch;
+  terrainMode?: boolean;
+  includeLesson?: boolean;
+};
 type Props = {
   area: number;
   world: World;
   draft: Draft;
   change: (draft?: Draft) => void;
-  added: (id: string) => void;
+  added: (id: string, point?: Point) => void;
   more: () => void;
 };
 
@@ -70,7 +81,7 @@ export function Lantern({
 
 export default function Beacon({ area, world, draft, change, added, more }: Props) {
   const { liveAI } = usePreferences();
-  const { updateWorld } = useWorlds();
+  const { updateWorld, commitWorld } = useWorlds();
   const [tx, ty, z] = useStore((s) => s.transform);
   const w = useStore((s) => s.width),
     h = useStore((s) => s.height);
@@ -83,9 +94,13 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
   const [busy, wait] = useState(false);
   const [proposal, preview] = useState<Patch>();
   const [practice, togglePractice] = useState(false);
+  const intent = useMemo(() => suggestIntent(question), [question]);
+  const local = draft.terrainMode || intent.status === 'ready';
+  const before = useRef<ReturnType<typeof camera.getViewport>>();
+  const saving = useRef(false);
   const flight = useRef<AbortController>();
   useEffect(() => {
-    if (step !== 'ask' || !liveAI) return;
+    if (step !== 'ask' || !liveAI || local) return;
     const health = new AbortController();
     const timer = setTimeout(() => health.abort(), 5000);
     void providerAvailable(health.signal).then((value) => {
@@ -97,7 +112,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
       health.abort();
       flight.current?.abort();
     };
-  }, [step, check, liveAI]);
+  }, [step, check, liveAI, local]);
   const projected = useMemo(() => proposal && applyPatch(world, proposal), [world, proposal]);
   const place = (p: Point) => change({ ...draft, step: 'ask', moving: false, point: p });
   if (step === 'place')
@@ -134,6 +149,90 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
         </div>
       </>
     );
+  const rift = draft.rift;
+  if (rift && rift.change.kind === 'volcano') {
+    const c = rift.change;
+    const site = landing(world, c.point);
+    const distance = Math.round(site?.distance ?? 0);
+    function leave(next?: Draft) {
+      if (before.current) void camera.setViewport(before.current);
+      before.current = undefined;
+      fail('');
+      change(next);
+    }
+    const edit = { ...draft, rift: undefined, terrainMode: true, includeLesson: c.lesson };
+    return (
+      <VolcanicPreview
+        question={c.question}
+        lesson={c.lesson}
+        distance={distance}
+        lessonUnavailable={lessonLimit(world)}
+        error={error}
+        onLesson={(lesson) => {
+          fail('');
+          change({ ...draft, rift: { ...rift, change: { ...c, lesson } } });
+        }}
+        onCancel={() => leave()}
+        onRefine={() => leave(edit)}
+        onMove={() => leave({ ...edit, step: 'place', moving: true })}
+        onApply={() => {
+          if (saving.current) return;
+          saving.current = true;
+          const problem = commitWorld(world.id, (w) => applyPatch(w, rift));
+          if (problem) {
+            saving.current = false;
+            fail(problem);
+            return;
+          }
+          change();
+          added(rift.requestId, ventPoint(project(site!.cell)));
+        }}
+      />
+    );
+  }
+  function showTerrain() {
+    if (intent.status !== 'ready') {
+      fail(intent.reason);
+      return;
+    }
+    if (!point || area) {
+      fail('Choose a point on the home map.');
+      return;
+    }
+    const site = landing(world, point);
+    if (!site) {
+      fail(
+        world.chart?.rift
+          ? 'This map already has a volcanic extension.'
+          : 'No clear shore is available on this map.',
+      );
+      return;
+    }
+    before.current = camera.getViewport();
+    const p = project(site.cell);
+    const zoom = Math.min(1.35, w / 440, h / 610);
+    void camera.setViewport({
+      x: w * (w > 816 ? 0.36 : 0.5) - p.x * zoom,
+      y: h * (w > 816 ? 0.46 : 0.32) - p.y * zoom,
+      zoom,
+    });
+    fail('');
+    change({
+      ...draft,
+      rift: {
+        worldId: world.id,
+        requestId: uid('b').replace('_', '-'),
+        baseRevision: revision(world),
+        anchorId: site.anchor.id,
+        change: {
+          kind: 'volcano',
+          question: question.trim(),
+          point,
+          lesson: draft.includeLesson ?? intent.scope === 'both',
+        },
+      },
+    });
+  }
   const anchorId = area ? world.modules[0].id : closest(world, point ?? centre);
   const nearby = world.modules.find((m) => m.id === anchorId)!;
   const neighbors = world.edges.flatMap((c) =>
@@ -236,6 +335,15 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
   }
   return (
     <DiscoverHere
+      example={
+        !area && !world.chart?.rift
+          ? () => {
+              fail('');
+              change({ ...draft, question: volcanoExample, terrainMode: true, includeLesson: undefined });
+            }
+          : undefined
+      }
+      local={local ? 'Local terrain preview · No AI request' : undefined}
       onPanelTop={(top) => {
         if (!point || w > 816 || top < 160) return;
         const screen = camera.flowToScreenPosition(point);
@@ -245,11 +353,11 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
       question={question}
       onQuestion={(text) => {
         fail('');
-        change({ ...draft, question: text });
+        change({ ...draft, question: text, includeLesson: undefined });
       }}
       placed={!!point}
       busy={busy}
-      error={liveAI ? error : 'Live AI is off in Settings.'}
+      error={local || liveAI ? error : 'Live AI is off in Settings.'}
       provider={liveAI ? provider : false}
       onCheck={() => recheck(check + 1)}
       onMove={() => {
@@ -257,7 +365,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
         change({ ...draft, step: 'place', moving: true });
       }}
       onCancel={() => change()}
-      onConfirm={request}
+      onConfirm={local ? showTerrain : request}
     >
       <div className="grid gap-2 py-2">
         <label className="flex items-center gap-2">

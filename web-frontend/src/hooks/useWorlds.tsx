@@ -3,6 +3,7 @@ import type { World } from '../types';
 import { loadWorlds, saveWorlds } from '../utils/storage';
 
 interface WorldsApi {
+  commitWorld: (id:string, fn:(w:World)=>World)=>string|undefined;
   worlds: World[];
   getWorld: (id: string | undefined) => World | undefined;
   addWorld: (w: World) => void;
@@ -25,7 +26,21 @@ export function WorldsProvider({ children }: { children: ReactNode }) {
   const deleteWorld = useCallback((id: string) => setWorlds((p) => p.filter((w) => w.id !== id)), []);
   const updateWorld = useCallback((id: string, fn: (w: World) => World) => setWorlds((p) => p.map((w) => (w.id === id ? fn(w) : w))), []);
 
-  const value = useMemo(() => ({ worlds, getWorld, addWorld, deleteWorld, updateWorld }), [worlds, getWorld, addWorld, deleteWorld, updateWorld]);
+  // Explicit terrain transactions publish to React only after the existing
+  // compare-and-save boundary succeeds. A quota error leaves the draft usable.
+  const commitWorld = useCallback((id:string, fn:(w:World)=>World)=>{
+    const current=worlds.find(w=>w.id===id);
+    if(!current || worlds!==snapshot.worlds || snapshot.raw===undefined)
+      return 'Map changed. Reload before trying again.';
+    const next=fn(current);
+    if(next===current)return 'Map changed. Review the location again.';
+    const saved=saveWorlds(worlds.map(w=>w.id===id?next:w),snapshot);
+    if(saved.error)return saved.error==='save'?'Could not save. Free some browser storage and try again.':'Another tab changed this map. Reload before trying again.';
+    setSnapshot(saved);
+    setWorlds(saved.worlds);
+  },[worlds,snapshot]);
+
+  const value = useMemo(() => ({ worlds, getWorld, addWorld, deleteWorld, updateWorld, commitWorld }), [worlds, getWorld, addWorld, deleteWorld, updateWorld, commitWorld]);
   return (
     <Ctx.Provider value={value}>
       {error && (

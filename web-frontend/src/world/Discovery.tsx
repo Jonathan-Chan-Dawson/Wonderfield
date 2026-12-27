@@ -21,7 +21,8 @@ import { uid } from '../utils/format';
 import { Sprite, building, climates } from '../map/art/Sprite';
 import { BIOME_KEYS, type Biome } from '../services/expedition';
 import { contour, project, frontierGate } from '../map/generation/chart';
-import { undoPatch, revision, planFor, type Patch, type Change } from './patch';
+import { suggestIntent } from './volcano';
+import { blockedRiftUndo,undoPatch, revision, planFor, type Patch, type Change } from './patch';
 import Sheet from '../study/Sheet';
 import SurveyPreview, { isSummerDraft, matchesActivity, surveyPreview } from './SurveyPreview';
 import { Practice } from './Reasoning';
@@ -162,7 +163,7 @@ export default function Discovery({
   added: (id: string) => void;
   open: (id: string) => void;
 }) {
-  const { updateWorld, worlds } = useWorlds();
+  const { updateWorld,commitWorld, worlds } = useWorlds();
   const [id, select] = useState(() => w.modules.find((m) => m.id === initial)?.id ?? w.modules[0].id);
   const anchored = unwritten && !placement;
   const { liveAI } = usePreferences();
@@ -177,6 +178,7 @@ export default function Discovery({
   const [useTitles, includeTitles] = useState(false);
   const [literal, setLiteral] = useState(false);
   const [text, write] = useState(() => initialQuestion?.slice(0, 600) ?? '');
+  const terrain = mode==='Ask' && onPlace && suggestIntent(text).status==='ready';
   const [comparison, setComparison] = useState('');
   const [move, choose] = useState<Move>();
   const [activity, pick] = useState<'overview' | 'quiz' | 'flashcards'>('overview');
@@ -593,7 +595,7 @@ export default function Discovery({
             </div>
           )}
           {tooLong && <p role="alert">Shorten the combined question to 600 characters or fewer.</p>}
-          {!proposal &&
+          {!proposal && !terrain &&
             !summer &&
             (existing ? (
               <button onClick={() => open(existing.id)} className="verse-action">
@@ -625,8 +627,8 @@ export default function Discovery({
               </Button>
             ))}
           {mode === 'Ask' && onPlace && (
-            <button className="ml-3 underline" onClick={() => onPlace(text)}>
-              {placement ? 'Back to beacon' : 'Place on map'}
+            <button className={terrain?'verse-action':'ml-3 underline'} onClick={() => onPlace(text)}>
+              {terrain?'Place Wonder Beacon':placement ? 'Back to beacon' : 'Place on map'}
             </button>
           )}
           {mode === 'Ask' && !answer && (
@@ -801,7 +803,7 @@ export default function Discovery({
                   ? change.body
                   : change.kind === 'region'
                     ? 'Appearance · ' + climates[change.biome].name
-                    : 'Rename ' + change.kind + ' to ' + change.title}
+                    : change.kind==='volcano'?'Volcanic Rift':'Rename ' + change.kind + ' to ' + change.title}
               </strong>
             )}
             {!projected || revision(w) !== proposal.baseRevision ? (
@@ -828,11 +830,15 @@ export default function Discovery({
             </button>
           </div>
         )}
-        {w.undo && !proposal && !busy && !anchored && (
+        {blockedRiftUndo(w) && <p>{blockedRiftUndo(w)}</p>}
+        {w.undo && !blockedRiftUndo(w) && !proposal && !busy && !anchored && (
           <button
             className="underline"
             onClick={() => {
-              updateWorld(w.id, undoPatch);
+              if(w.undo?.riftId){
+                const problem=commitWorld(w.id,undoPatch);
+                if(problem){fail(problem);return;}
+              }else updateWorld(w.id, undoPatch);
               close();
             }}
           >

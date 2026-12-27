@@ -105,6 +105,7 @@ export function highlandFeatures({ map, regions }: ReliefProps) {
   // Anchor ridges along high northern slopes. Groves follow pockets of moisture
   // in the foothills. Keep each road and its shoulders clear of the treeline.
   for (const t of tiles) {
+    if(map.rift && t.owner===map.rift.id)continue;
     const { x, y } = project(t);
     const near = neighbors(t);
     if (inVillage(t, map.village) || reserved({ x, y }) || roads.has(key(t)) || near.some((c) => roads.has(key(c)))) continue;
