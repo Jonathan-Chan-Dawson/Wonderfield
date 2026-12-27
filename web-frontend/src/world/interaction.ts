@@ -6,12 +6,23 @@ export type VillageSite = {
   label: string;
 };
 
+/** Positions are integer percentages in the crossing frame, independent of the
+ * local terrain. Store only the six or fewer orders, never the army geometry.
+ * guard and wing share a budget of 100. The remainder is the relay force. */
+export type Front = {
+  beacons: readonly { x: number; y: number }[];
+  guard: number;
+  wing: number;
+  priority: 'homes' | 'passage';
+};
+
 /** One record per settlement in a world. Keep casts and other transient UI out of saves. */
 export type VillageState = {
   version: 1;
   wheel: 'idle' | 'flowing';
   /** Up to 64 unique, recognized observation IDs. */
   observations: readonly string[];
+  front?: Front;
   /** Local experiment only. Never drive the map from these draft settings. */
   workshop?: {
     /** Integer flow 1–10 and diverted fraction 0–10 tenths. */
