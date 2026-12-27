@@ -2,6 +2,16 @@
 
 Start at [the V4 plan](docs/Wonderverse-V4.md) and [current handoff](docs/PROJECT_MEMORY.md). Open Definitions or Flashcards on Home for reviewed study without creating a map. Direct links include `/#/study?term=orbit` and `/#/study?deck=`. Open [Wonder Beacon](http://127.0.0.1:5173/#/beacon) on the local Vite server or choose it from My worlds. Select a saved world or the reviewed starter and choose **Choose a spot**. Tap the map or use the arrow keys and **Place here**. Enter a question. **Preview lesson** explicitly requests one activity from the configured backend. Try it before **Keep here**. My worlds → Discovery Journal can reopen or locate a kept activity without generation. Use the same browser and origin to access its local saves.
 
+### Try V4 without a provider
+
+Open `/#/beacon` in the web preview. Choose a spot, then **Place here → Try a volcanic extension → Preview terrain → Apply**. Close the confirmation and choose **Places → Wider view → Inspect signal → Trace reply**. Inspect the correction or pick a question to edit. The receiver appears with story enabled on the home chart. Opening it never requests a lesson. The terrain preview and its optional lava lesson run locally.
+
+### Try personalized Beacon ideas
+
+With a configured FastAPI provider and Live AI enabled, open **Ask Infinity for suggestions** on a placed or abandoned Beacon. Review the context and select **Generate suggestions**. The request sends the Beacon type, world topic, one activity title and its completion flag. It favors the latest eligible completion. Notes, grades, raw answers and other worlds stay local. A provider request may use credits. Investigate, Expand and Challenge each open an editable question. Lesson generation and saving are separate actions.
+
+The web preview offers a local question when Live AI is off or no API URL is configured. The static site does not host FastAPI. Keep credentials on the server and use the existing local provider setup below. A Vite build needs a compatible API at `VITE_API_URL` for live features.
+
 **[Wonderverse walkthrough and screenshots](docs/Wonderverse-log.md)** · [Playbook](docs/Wonderverse-Playbook.md)
 
 Start with **How it works** on Home or preview a reviewed starter. Open **Settings** for guide style, larger lessons, motion, initial map view and separate opt-in music and effects. In a world, open **Field guide** for the story and optional events. Choose **Discover → Modify → Region terrain** to repaint a region. The Discover toolbar also supports general questions.

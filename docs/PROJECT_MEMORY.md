@@ -2,6 +2,12 @@
 
 Read this before a new pass. Update it with evidence at each handoff. The latest approved interface and study priorities take precedence over earlier planning prompts.
 
+## V4 review after V3.1
+
+The V4 review includes the hex-based Wonder Beacon work below. It uses the shared exploration mask and orbital projection from `7e8b487`, the optional receiver encounter from `3dd2bcc` and the suggestion service from `553676d`. The review base is the V3.1 tree at `52cd8dc`. The separate islands and PixiJS experiments remain outside this release.
+
+The receiver note and Infinity’s correction are authored. The optional `POST /api/v1/beacons/suggestions` request returns three study questions through the same provider limits as lesson generation. The response cannot select map edits or story events. Test with `python -m pytest backend`, then run `node --test tests/*.mjs src/map/**/*.test.mjs src/world/*.test.mjs` in web-frontend. For the Vite browser checks set `WONDERFIELD_TEST_URL` to the isolated local app origin. The suggestion tests use fixed provider replies. A successful local check does not imply that a static Vercel deployment has a live backend.
+
 ## V4.1 · Wonder Beacon and The Second Signal
 
 The delivery branch `feat/v41-hex-wonder-beacon` extends the V4 chart from `4504939`. The separate islands and renderer trials remain experiments.
