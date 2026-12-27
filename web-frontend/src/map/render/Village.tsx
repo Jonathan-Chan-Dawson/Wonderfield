@@ -53,8 +53,8 @@ export default memo(function Village({map,state,scene}:{map:Chart;state?:Village
       <path d={trail} stroke="#ffe497" strokeDasharray="26 3 12 2" strokeWidth={5}/>
       {[brook,tail].map((d,i)=><g key={i}><path d={d} stroke="#6d775d" strokeWidth={31}/>
         <path d={d} stroke="#116d77" strokeWidth={24}/>
-        <path d={d} stroke="#9de9e0" strokeWidth={i===0?14:active?12:4}/>
-        <path className="lake-current" d={d} stroke="#fff" opacity=".8" strokeDasharray="3 12 9 4" strokeWidth={3}/></g>)}
+        <path d={d} stroke="url(#paint3)" strokeWidth={i===0?19:active?18:8} opacity=".76"/>
+        <path className="lake-current" d={d} stroke="#b8fff1" opacity=".55" strokeDasharray="2 34 6 19" strokeWidth={2}/></g>)}
     </g>
     <path d={shape} fill="#205143" stroke="#314f3a" strokeWidth="22"/>
     <path d={shape} fill={'url(#'+uid+'basin)'} stroke="#cabb86" strokeWidth="10"/>

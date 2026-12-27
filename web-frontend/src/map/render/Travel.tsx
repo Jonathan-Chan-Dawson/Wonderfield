@@ -46,7 +46,7 @@ export function Travel({world,visit,overview,toggle}:{world:World;visit:(id:stri
     </div>
     <div className="travel-tools">
       {basin && <button onClick={()=>visit('places')}><Compass/>Places</button>}
-      {!outer && <button aria-label="Show place names" title="Place names" aria-pressed={labels} onClick={()=>setLabels(!labels)}><MapPin/>{labels&&<Check/>}</button>}
+      {basin && close && <button aria-label="Show place names" title="Place names" aria-pressed={labels} onClick={()=>setLabels(!labels)}><MapPin/>{labels&&<Check/>}</button>}
     </div>
     {outer && <div className="travel-atlas">
       <button onClick={()=>focus(cx,cy,fit)}><ArrowLeft/> {world.title}</button>

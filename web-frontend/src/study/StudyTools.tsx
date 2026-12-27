@@ -105,13 +105,13 @@ export function Lookup({ modules }: { modules: readonly ExpeditionModule[] }) {
     <label>Search lesson headings and cards
       <input type="search" value={search} maxLength={80} onChange={(e) => set(e.target.value)} />
     </label>
-    <p role="status">{found.length ? found.length + ' entries in this path' :
+    <p role="status">{found.length ? found.length + (found.length === 1 ? ' entry in this path' : ' entries in this path') :
       'No matching entry here. Try a shorter word or use Ask from the map.'}</p>
     {found.map((entry, index) => <details key={term + index}>
       <summary>{entry.term}</summary>
       <p>{entry.body}</p>
       {entry.example && <p>{entry.example}</p>}
-      <small>From {entry.source} · Saved study material</small>
+      <small>From {entry.source} · Study material</small>
     </details>)}
   </details>;
 }

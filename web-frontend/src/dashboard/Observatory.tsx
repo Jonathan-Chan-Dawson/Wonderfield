@@ -32,10 +32,10 @@ function SampleLesson({ close }: { close: () => void }) {
   return (
     <Sheet title={entry.title} close={close}>
       <p className="wf-muted mb-4" role="status">
-        Reviewed sample · {done ? 'Lesson complete. Save to keep your progress.' : 'Nothing saved yet.'}
+        Reviewed sample · {done ? 'Lesson complete. Save to keep your progress.' : 'Try the orbital clock below. Your progress stays here until you save.'}
       </p>
       <Suspense fallback={<p role="status">Opening the lesson…</p>}>
-        <Study module={entry} done={done} onDone={() => finish(true)} />
+        <Study module={entry} modules={sample.expedition.modules} done={done} onDone={() => finish(true)} />
       </Suspense>
       <div className="wf-row mt-5 border-t border-forest/20 pt-4">
         <button className="wf-link" onClick={close}>Back to my question</button>
@@ -52,8 +52,8 @@ export default function Observatory({ landmark = false }: { landmark?: boolean }
       <button type="button" className={landmark ? 'wf-dome' : 'wf-link'}
         aria-haspopup="dialog" onClick={() => show(true)}>
         <Telescope size={21} aria-hidden />
-        <span>{landmark ? 'Visit the observatory' : 'Try the sample'}
-          {landmark && <small>Reviewed sample</small>}
+        <span>{landmark ? 'Try a space lesson' : 'Try the sample'}
+          {landmark && <small>Interactive observatory</small>}
         </span>
       </button>
       {open && <SampleLesson close={() => show(false)} />}

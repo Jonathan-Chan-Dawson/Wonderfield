@@ -38,8 +38,8 @@
 @keyframes wheel-drive{to{transform:rotate(360deg)}}
 @media(max-width:800px){
  .travel,.travel-tools,.travel-atlas{font-size:12px}
- .travel{bottom:10px}
- .travel button{padding:4px 9px;flex-direction:column;gap:1px}
+ .travel{bottom:10px;width:max-content;max-width:calc(100% - 16px)}
+ .travel button{white-space:nowrap;padding:4px 9px;flex-direction:column;gap:1px}
  .travel button:last-child{min-width:76px}
  .travel-zoom{bottom:74px;right:7px}
  .travel-inset{bottom:74px;left:7px}

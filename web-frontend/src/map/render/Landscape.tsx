@@ -203,7 +203,7 @@ export default memo(function Landscape({ map, regions, event, lit, expedition, e
             <path d={stream} stroke="#eed6a3" strokeWidth="39" />
             <path d={stream} stroke="#5bdede" strokeWidth="34" />
             <path d={stream} stroke="url(#paint3)" opacity=".8" strokeWidth="28" />
-            <path d={stream} stroke="#c8fff3" strokeWidth="2" strokeDasharray="12 32 2 4" opacity=".66" />
+            <path d={stream} stroke="#c8fff3" strokeWidth="1.5" strokeDasharray="3 48 1 7 5 66" opacity=".34" transform="translate(7 0)" />
           </g>
         </g>
         <RiverLip map={map}/>
