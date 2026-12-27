@@ -25,8 +25,11 @@ import {
   type Branch,
   type Scores,
 } from '../activities/studySessions';
-import type { ExpeditionModule } from '../services/expedition';
+import { Engraving, instrument } from './Instrument';
+import { Investigation, Lookup } from './StudyTools';
+import type { ExpeditionModule, Plan } from '../services/expedition';
 import './study.css';
+import './folio.css';
 
 type Config<T extends ExpeditionModule['type']> = Extract<ExpeditionModule, { type: T }>['config'];
 type ActivityProps<T extends ExpeditionModule['type']> = {
@@ -61,7 +64,7 @@ function StudyProgress({
   );
 }
 
-function Lesson({ config, complete, done }: ActivityProps<'overview'>) {
+function Lesson({ config, complete, done, title }: ActivityProps<'overview'> & { title: string }) {
   const [index, setIndex] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const { introduction, sections } = config;
@@ -114,6 +117,7 @@ function Lesson({ config, complete, done }: ActivityProps<'overview'>) {
               </h4>
               {section.example.includes('\n') ? <pre>{section.example}</pre> : <p>{section.example}</p>}
             </div>
+            <Investigation key={index} title={title} section={section} />
             {drafts[index]?.trim() && (
               <div className="lg-study-reflection">
                 <h4>Your explanation</h4>
@@ -664,7 +668,7 @@ function moduleActivity(
 ) {
   switch (module.type) {
     case 'overview':
-      return <Lesson config={module.config} done={done} complete={complete} />;
+      return <Lesson title={module.title} config={module.config} done={done} complete={complete} />;
     case 'flashcards':
       return <Cards config={module.config} done={done} complete={complete} />;
     case 'quiz':
@@ -676,18 +680,25 @@ function moduleActivity(
 
 export default function Study({
   module,
+  plan,
+  modules,
   done,
   onDone,
   record,
 }: {
   module: ExpeditionModule;
+  plan?: Plan;
+  modules?: readonly ExpeditionModule[];
   done: boolean;
   onDone: () => void;
   record?: (score: number) => void;
 }) {
+  const { biome, plate, place } = instrument(module, plan);
   return (
-    <div className="lg-study" key={module.key}>
+    <div className="lg-study folio" key={module.key} data-biome={biome} data-landmark={place} data-medium={module.type}>
+      <Engraving plate={plate} />
       {moduleActivity(module, done, onDone, record)}
+      {module.type === 'overview' && <Lookup modules={modules ?? [module]} />}
     </div>
   );
 }
