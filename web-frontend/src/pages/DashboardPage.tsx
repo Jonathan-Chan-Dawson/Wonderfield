@@ -6,6 +6,7 @@ import ByteGuide from '../common/ByteGuide';
 import { useProfileName } from '../hooks/useProfile';
 import { computeStats } from '../utils/stats';
 import { FEATURED } from '../data/discover';
+import Observatory from '../dashboard/Observatory';
 import StatsHero from '../dashboard/StatsHero';
 import ContinueCard from '../dashboard/ContinueCard';
 import WorldCard from '../dashboard/WorldCard';
@@ -21,31 +22,32 @@ function FirstQuestion() {
   return (
     <div className="wf-question">
       <h1>What do you <i>wonder?</i></h1>
-      <p>Turn a question into a world of short lessons, practice and discoveries.</p>
+      <p>Ask a question. Explore the answer one place at a time.</p>
+      <label htmlFor="home-question">Ask Infinity</label>
       <form onSubmit={(event) => {
         event.preventDefault();
         navigate('/create', { state: { bytePrompt: question.trim() } });
       }}>
         <Search size={21} aria-hidden />
         <input
-          aria-label="Discovery question"
+          id="home-question"
           value={question}
           maxLength={600}
           onChange={(event) => ask(event.target.value)}
-          placeholder="Ask about a topic…"
+          placeholder="A topic or question"
         />
-        <button type="submit" className="wf-gold" aria-label="Explore">
-          <span>Explore</span> <ArrowRight size={19} aria-hidden />
+        <button type="submit" className="wf-gold">
+          <span>Plan my world</span> <ArrowRight size={19} aria-hidden />
         </button>
       </form>
-      <ByteGuide tour />
     </div>
   );
 }
 
 export default function DashboardPage() {
   const { worlds, deleteWorld } = useWorlds();
-  const library = new URLSearchParams(useLocation().search).get('view') === 'library';
+  const { pathname, search } = useLocation();
+  const library = pathname === '/library' || new URLSearchParams(search).get('view') === 'library';
   const navigate = useNavigate();
   const { name, save } = useProfileName();
   const [sort, order] = useState('recent');
@@ -82,7 +84,7 @@ export default function DashboardPage() {
           {!active ? (
             <EmptyState icon={<Library size={26} />} title="No saved worlds yet"
               text="Preview a starter below, then open it to add it here.">
-              <ByteGuide tour />
+              <Observatory />
             </EmptyState>
           ) : (
             <>
@@ -119,7 +121,9 @@ export default function DashboardPage() {
         <>
           <section className="wf-wonder">
             <div className="wf-wrap">
-              {active ? <ContinueCard world={active} name={name} /> : <FirstQuestion />}
+              {active ? <ContinueCard world={active} name={name} /> : (
+                <><FirstQuestion /><Observatory landmark /><ByteGuide tour /></>
+              )}
             </div>
           </section>
           {active && (
@@ -152,6 +156,15 @@ export default function DashboardPage() {
                 onPick={({ prompt }) => navigate('/create', { state: { starter: prompt } })} />
             ))}
           </div>
+          {!active && (
+            <div className="wf-hints mt-4">
+              {['Why do planets stay in orbit?', 'How does the brain remember?'].map((question) => (
+                <button key={question} onClick={() => navigate('/create', { state: { starter: question } })}>
+                  {question}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       )}
     </>

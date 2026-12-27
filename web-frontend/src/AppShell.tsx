@@ -1,7 +1,7 @@
 import Settings from './common/Settings';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useEffect, useMemo, useRef } from 'react';
-import { ChartNoAxesCombined, Compass, Library, PlusCircle, Zap } from 'lucide-react';
+import { ChartNoAxesCombined, Compass, Map, PlusCircle, Zap } from 'lucide-react';
 import ByteGuide from './common/ByteGuide';
 import { useWorlds } from './hooks/useWorlds';
 import { computeStats } from './utils/stats';
@@ -10,7 +10,7 @@ import './dashboard/hub.css';
 
 const NAV = [
   { to: '/', label: 'Home', icon: Compass },
-  { to: '/?view=library', label: 'My worlds', icon: Library },
+  { to: '/?view=library', label: 'My worlds', icon: Map },
   { to: '/create', label: 'Create', icon: PlusCircle },
   { to: '/activity', label: 'Progress', icon: ChartNoAxesCombined },
 ];
@@ -21,7 +21,7 @@ export default function AppShell() {
   const { xp } = useMemo(() => computeStats(worlds), [worlds]);
   const recent = useMemo(() => resumeWorld(recentWorlds(worlds)), [worlds]);
   const main = useRef<HTMLElement>(null);
-  const active = pathname === '/' && new URLSearchParams(search).get('view') === 'library'
+  const active = pathname === '/library' || pathname === '/' && new URLSearchParams(search).get('view') === 'library'
     ? '/?view=library' : pathname;
   const previous = useRef(active);
   useEffect(() => {
