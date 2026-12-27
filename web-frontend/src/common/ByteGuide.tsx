@@ -5,13 +5,14 @@ import { nextModule } from '../utils/world';
 import type { World } from '../types';
 import Sheet from '../study/Sheet';
 import InfinityBot from './InfinityBot';
+import Observatory from '../dashboard/Observatory';
 import Settings from './Settings';
 
 const steps = [
   [
     'Start with a question',
     Search,
-    'Try a reviewed starter, or bring your own question. With Live AI, your question stays here until you choose Generate.',
+    'Preview a starter or type a topic. Open a preview to save it here. Live AI only receives your question when you choose Generate with AI.',
   ],
   [
     'Find your first stop',
@@ -21,23 +22,24 @@ const steps = [
   [
     'Follow a new idea',
     Sparkles,
-    'Discover starts from a stop. Ask leaves the map alone. Expand previews a new path you can keep or cancel. Modify changes a title, introduction or terrain right here.',
+    'From a stop, open Discover. Ask a question without saving it, preview a branch with Expand, or change a title or landscape with Modify.',
   ],
 ] as const;
 
 // Optional and replayable. Following a starter link previews it without writing a world.
 export default function ByteGuide({ world, tour = false }: { world?: World; tour?: boolean }) {
   const [open, show] = useState(false);
+  const [help, setHelp] = useState(false);
   const [step, go] = useState(0);
   const next = world && nextModule(world);
-  const close = () => show(false);
+  const close = () => { show(false); setHelp(false); };
   const [title, , copy] = steps[step];
   return (
     <>
       {tour ? (
         <button
           type="button"
-          className="wf-tour-link"
+          className="wf-tour-link" aria-haspopup="dialog"
           onClick={() => {
             go(0);
             show(true);
@@ -48,7 +50,7 @@ export default function ByteGuide({ world, tour = false }: { world?: World; tour
         </button>
       ) : (
         <button
-          aria-label="Ask Infinity"
+          aria-label="Ask Infinity" aria-haspopup="dialog"
           title="Infinity · Help and teaching style"
           onClick={() => {
             go(0);
@@ -75,10 +77,24 @@ export default function ByteGuide({ world, tour = false }: { world?: World; tour
               <Settings teaching />
             </div>
           )}
+          {!tour && (
+            <>
+              <p>I found a light in the old observatory. We can follow it, or start with your question.</p>
+              <div className="my-2 flex flex-wrap gap-x-6">
+                <Observatory />
+                <button className="wf-link" aria-expanded={help} onClick={() => setHelp(!help)}>
+                  Help me ask
+                </button>
+              </div>
+              {help && <p className="mb-4 rounded-xl bg-white p-4">
+                Pick something you’ve seen and ask what makes it happen. For example, “Why can I see the Moon during the day?”
+              </p>}
+            </>
+          )}
           <div className="wf-tour">
             <div className="flex items-center gap-3">
               <InfinityBot size={70} mood={step === 0 ? 'curious' : step === 1 ? 'thinking' : 'proud'} />
-              <p className="text-sm font-semibold text-lime">Infinity · Step {step + 1} of 3</p>
+              <p className="text-sm font-semibold wf-brief">Infinity · Step {step + 1} of 3</p>
             </div>
             <div aria-live="polite">
               <h3 className="mb-2 text-2xl font-bold">{title}</h3>
@@ -112,17 +128,7 @@ export default function ByteGuide({ world, tour = false }: { world?: World; tour
               </Link>
             )}
           </div>
-          <Link
-            className="flex min-h-12 items-center justify-between rounded-2xl bg-white p-4 font-semibold"
-            onClick={close}
-            to="/create"
-            state={{ starter: 'Discover the secrets of space.' }}
-          >
-            Preview a space map <ArrowRight size={18} />
-          </Link>
-          <p className="mt-3 text-sm text-ink-700">
-            Reviewed lessons · No AI request. Open the map to save it in this browser.
-          </p>
+          {tour && <Observatory />}
           {!tour && (
             <details className="mt-3">
               <summary className="cursor-pointer py-2 font-semibold">

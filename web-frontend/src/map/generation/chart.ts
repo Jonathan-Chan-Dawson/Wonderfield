@@ -21,7 +21,44 @@ const dist = (a: Cell, b: Cell) =>
   Math.max(Math.abs(a.q - b.q), Math.abs(a.r - b.r), Math.abs(a.q + a.r - b.q - b.r));
 export type Plot = Cell & { id: string };
 export type Tile = Cell & { height: number; wet: number; river: boolean; owner?: string };
-export type Chart = { seed: number; plots: Plot[]; tiles: Tile[]; roads: Cell[][]; frontier: Cell[] };
+export type Chart = { village?: Village; seed: number; plots: Plot[]; tiles: Tile[]; roads: Cell[][]; frontier: Cell[] };
+
+
+export type Village = Cell & { approach: string; seed: number; id: string };
+
+// A settlement is a shoreline reservation, never an activity. Reserve it only
+// on new charts so loading or expanding an older map cannot move any landmark.
+function chooseShore(e: Expedition, seed: number, plots: Plot[], land: Map<string, Tile>) {
+  const choices: (Village & { score: number })[] = [];
+  const channel = [...land.values()].filter(t => t.river).map(project);
+  for (const plot of plots) {
+    const region = e.plan?.regions.find(r => r.conceptIds.includes(plot.id));
+    if (region && ['volcano','desert','cosmic','machine'].includes(region.biome)) continue;
+    for (const side of [-1,1]) for (const shift of [-2,0,2]) {
+      const r = plot.r + shift, q = plot.q + side * 8 - shift / 2;
+      const point = project({q,r}), approach = project(plot);
+      const siteSeed = hash(seed + '/shore/' + key({q,r}));
+      if (plots.some(p => Math.abs(project(p).x - point.x) < 440 && Math.abs(project(p).y - point.y) < 320)) continue;
+      if (channel.some(p => Math.abs(p.x - point.x) < 335 && Math.abs(p.y - point.y) < 225)) continue;
+      // Approach from the same bank, without adding an unbridged river crossing.
+      if (channel.some(p => (p.x - approach.x) * (p.x - point.x) < 0 && Math.abs(p.y - approach.y) < 110)) continue;
+      const bank = land.get(key({ q: plot.q + side * 3, r: plot.r }));
+      if (!bank) continue;
+      const score = bank.wet * 2 - Math.abs(bank.height) + (siteSeed % 71) / 24;
+      choices.push({q,r,approach: plot.id,seed: siteSeed,id: 'bank-' + siteSeed.toString(36),score});
+    }
+  }
+  const best = choices.sort((a,b) => b.score-a.score)[0];
+  if (!best) return;
+  const { q,r,approach,seed: siteSeed,id } = best;
+  return {q,r,approach,seed: siteSeed,id};
+}
+
+export function inVillage(c: Cell, village?: Village) {
+  if (!village) return false;
+  const a=project(c), b=project(village);
+  return Math.abs(a.x-b.x)<315 && Math.abs(a.y-b.y)<202;
+}
 
 function candidates(origin: Cell, seed: number) {
   const options: Cell[] = [];
@@ -132,6 +169,7 @@ export function frontierGate(map: Chart, anchor: string) {
   const spans = bridges(map);
   return map.frontier.find(
     (c) =>
+      !inVillage(c,map.village) &&
       dist(c, origin) === 5 &&
       c.q !== water?.q &&
       free(c, map.plots) &&
@@ -183,7 +221,7 @@ export function chart(e: Expedition, seed: number, prior?: Chart, anchor?: strin
       plots[0];
     const choices = root
       ? [root, ...plots.filter((p) => p !== root)].flatMap((p) =>
-          candidates(p, hash(m.key + seed)).filter((c) => free(c, plots) && !land.get(key(c))?.river),
+          candidates(p, hash(m.key + seed)).filter((c) => free(c, plots) && !inVillage(c, prior?.village) && !land.get(key(c))?.river),
         )
       : [{ q: 0, r: 0 }];
     // Prefer a portrait-friendly opening triangle even on desktop so saved coordinates stay portable.
@@ -291,7 +329,33 @@ export function chart(e: Expedition, seed: number, prior?: Chart, anchor?: strin
     roads.push(route);
     reserve(route);
   }
+  const village = prior ? prior.village : chooseShore(e, seed, plots, land);
+  if (village && !prior) {
+    const source = plots.find(p => p.id === village.approach)!;
+    // Grow a broad shelf with a saddle that touches the parent region.
+    grow(village);
+    const mid = {q:Math.round((source.q+village.q)/2), r:(source.r+village.r)/2};
+    for(let i=-4;i<=4;i++) for(let j=-3;j<=3;j++) {
+      const c = {q:village.q+i-Math.floor(j/2),r:village.r+j};
+      if (!land.has(key(c))) land.set(key(c),tile(c));
+    }
+    for(const c of [mid,...neighbors(mid)]) if(!land.has(key(c))) land.set(key(c),tile(c));
+    // Keep the main river mouth open. Feed the lake from its own upland catchment.
+    const outlet = [...land.values()].filter(t=>t.river).sort((a,b)=>b.r-a.r)[0];
+    if(outlet) land.delete(key({q:outlet.q,r:outlet.r+1}));
+    // A warped edge can introduce a detached rock. Never save a tile which
+    // would be lost by the connectivity check on a later expansion.
+    const reach = new Set([key(source)]), open: Cell[] = [source];
+    for (const p of open) for (const n of neighbors(p)) {
+      if (land.has(key(n)) && !reach.has(key(n))) { reach.add(key(n)); open.push(n); }
+    }
+    for (const [id,t] of land) {
+      if (!reach.has(id)) land.delete(id);
+      else if (!t.owner) t.owner=nearestPlot(t,plots).id;
+    }
+  }
   return {
+    ...(village ? { village } : {}),
     seed,
     plots,
     tiles: [...land.values()],

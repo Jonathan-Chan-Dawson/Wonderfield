@@ -38,7 +38,7 @@ export default function App() {
                 <Routes>
                   <Route element={<AppShell />}>
                     <Route path="/" element={<Dashboard />} />
-                    <Route path="/library" element={<Navigate to="/" replace />} />
+                    <Route path="/library" element={<Navigate to="/?view=library" replace />} />
                     <Route path="/create" element={<Create />} />
                     <Route path="/activity" element={<Activity />} />
                   </Route>

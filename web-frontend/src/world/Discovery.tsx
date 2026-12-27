@@ -12,6 +12,8 @@ import { Sparkles, Search, Signpost, PencilLine, ArrowUpRight } from 'lucide-rea
 import { contour, project } from '../map/generation/chart';
 import { applyPatch, undoPatch, revision, planFor, type Patch, type Change } from './patch';
 import Sheet from '../study/Sheet';
+import { Practice, suggestions } from './Reasoning';
+import './discovery.css';
 
 function Terrain({ biome, paint }: { biome: Biome; paint: (value: Biome) => void }) {
   const climate = climates[biome];
@@ -103,6 +105,7 @@ function Frontier({ world }: { world: World }) {
 export default function Discovery({
   world: w,
   unwritten,
+  initialQuestion,
   initial,
   close,
   open,
@@ -110,16 +113,17 @@ export default function Discovery({
 }: {
   world: World;
   unwritten: boolean;
+  initialQuestion?: string;
   initial: string;
   close: () => void;
   added: (id: string) => void;
   open: (id: string) => void;
 }) {
-  const { updateWorld } = useWorlds();
+  const { updateWorld, worlds } = useWorlds();
   const [id, select] = useState(initial);
   const anchor = w.modules.find((m) => m.id === id) ?? w.modules[0];
-  const [mode, setMode] = useState(unwritten ? 'Expand' : 'Discover');
-  const [text, write] = useState('');
+  const [mode, setMode] = useState(initialQuestion ? 'Ask' : unwritten ? 'Expand' : 'Discover');
+  const [text, write] = useState(() => initialQuestion?.slice(0, 600) ?? '');
   const [comparison, setComparison] = useState('');
   const [move, choose] = useState<Move>();
   const [activity, pick] = useState<'overview' | 'quiz' | 'flashcards'>('overview');
@@ -197,6 +201,7 @@ export default function Discovery({
       );
       if (origin !== 'provider' || !expedition.plan || expedition.modules.length !== 1)
         throw Error('A live activity could not be verified.');
+      if (ask && expedition.modules[0]?.type !== 'overview') throw Error('The provider did not return an explanation. Your question is still here.');
       if (ask) show(expedition);
       else propose({ kind: 'expand', addition: expedition, question: fullPrompt });
     } catch (e) {
@@ -209,19 +214,10 @@ export default function Discovery({
   const change = proposal?.change;
   const question = mode === 'Ask' || mode === 'Expand';
   const existing = mode === 'Expand' && duplicate;
-  const suggestions: [string, Move, string][] = [
-    ['Look closer', 'pattern', 'What do three examples of “' + anchor.title + '” have in common?'],
-    ['Test an assumption', 'claim', 'When might a rule from “' + anchor.title + '” fail?'],
-    [
-      'Connect elsewhere',
-      'connect',
-      'How does “' +
-        anchor.title +
-        '” connect to ' +
-        (/music|rhythm|song/i.test(w.title) ? 'architecture' : 'music') +
-        '?',
-    ],
-  ];
+  const activityAtStop = w.expedition?.expedition.modules.find((module) => module.key === anchor.id);
+  const directions = suggestions(anchor, activityAtStop, w.modules);
+  const method = move ?? detectMove(text);
+  const otherWorlds = worlds.filter((other) => other.id !== w.id);
   const first = answer?.modules[0];
   const tabs = [
     ['Discover', Sparkles],
@@ -290,7 +286,7 @@ export default function Discovery({
           {mode === 'Discover' ? (
             <>
               <p className="font-semibold">{region.guidingQuestion}</p>
-              {suggestions.map(([label, op, q]) => (
+              {directions.map(([label, op, q]) => (
                 <button
                   key={op}
                   className="discovery-pick"
@@ -308,6 +304,20 @@ export default function Discovery({
                   {q}
                 </button>
               ))}
+              {otherWorlds.length > 0 && (
+                <details className="lw-practice">
+                  <summary>Connect another saved subject</summary>
+                  <p>Choose a title to put in the editable question. No content is sent here.</p>
+                  {otherWorlds.map((other) => (
+                    <button key={other.id} className="verse-action" onClick={() => {
+                      setComparison('');
+                      choose('connect');
+                      write('Connect “' + anchor.title + '” with “' + other.title + '”. What carries over and where does the analogy break?');
+                      setMode('Ask');
+                    }}>{other.title}</button>
+                  ))}
+                </details>
+              )}
               <button className="underline" onClick={() => setMode('Ask')}>
                 Ask my own question
               </button>
@@ -364,11 +374,14 @@ export default function Discovery({
               {question && (
                 <Thinking
                   comparison={comparison}
-                  setComparison={setComparison}
+                  setComparison={(value) => { setComparison(value); reset(); }}
                   value={move}
-                  onChange={choose}
+                  onChange={(next) => { choose(next); reset(); }}
                   suggestions={anchor.completed ? ['rule', 'connect'] : ['through', 'backward']}
                 />
+              )}
+              {question && method && (
+                <Practice key={anchor.id + method} move={method} topic={anchor.title} />
               )}
               {mode === 'Expand' && (
                 <label>
@@ -380,6 +393,7 @@ export default function Discovery({
                   </select>
                 </label>
               )}
+              {question && method && fullPrompt !== text.trim() && <p>Question preview · {fullPrompt}</p>}
               {question && (
                 <p className="text-sm">
                   {live
@@ -388,6 +402,7 @@ export default function Discovery({
                       ' receives the question, titles and teaching preferences. Usage limits apply.'
                     : 'Live AI unavailable. Local edits and study still work.'}{' '}
                   {mode === 'Ask' ? 'Check important facts.' : 'Review before adding.'}
+                  {live && ' Only the AI button sends a request.'}
                 </p>
               )}
               {!proposal &&
@@ -412,7 +427,10 @@ export default function Discovery({
             </>
           )}
         </fieldset>
-        {busy && <button onClick={() => flight.current?.abort()}>Cancel request</button>}
+        {busy && <button onClick={() => {
+          flight.current?.abort();
+          fail('Canceled. Your question is still here. The provider may already have processed it.');
+        }}>Cancel request</button>}
         {error && (
           <p role="alert" className="rounded-xl bg-amber-100 p-3">
             {error}

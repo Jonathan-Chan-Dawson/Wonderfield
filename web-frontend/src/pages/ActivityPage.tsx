@@ -40,9 +40,29 @@ export default function ActivityPage() {
       <p className="wf-muted">{label}</p>
     </div>
   );
+  if (!s.entries.length && !s.completedModules) {
+    return (
+      <>
+        <h1 className="wf-title">Your progress</h1>
+        <section className="wf-panel mt-6 max-w-2xl p-6">
+          <h2 className="wf-heading">Take your first step</h2>
+          <p className="wf-muted my-4">
+            Finish a stop to see it in your history. Your first quiz score stays here when you practice again.
+          </p>
+          {recent ? (
+            <Link className="wf-primary" to={'/world/' + recent.id + '?continue=1'}>
+              Start {nextModule(recent)?.title} →
+            </Link>
+          ) : (
+            <Link className="wf-primary" to="/create">Create your first world →</Link>
+          )}
+        </section>
+      </>
+    );
+  }
   return (
     <>
-      <h1 className="text-3xl font-bold sm:text-5xl">Your progress</h1>
+      <h1 className="wf-title">Your progress</h1>
       <p className="wf-muted mt-2">
         Across {s.worlds} {s.worlds === 1 ? 'world' : 'worlds'} saved in this browser
       </p>

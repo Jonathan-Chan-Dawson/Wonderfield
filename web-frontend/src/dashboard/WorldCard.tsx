@@ -6,7 +6,6 @@ import type { World } from '../types';
 import { timeAgo } from '../utils/format';
 import { nextModule, progressOf } from '../utils/world';
 import ProgressBar from '../common/ProgressBar';
-import ConfirmDialog from '../common/ConfirmDialog';
 import { sourceLabel } from '../study/studyWorld';
 
 export default function WorldCard({ world, onDelete }: { world: World; onDelete: (id: string) => void }) {
@@ -83,16 +82,16 @@ export default function WorldCard({ world, onDelete }: { world: World; onDelete:
           </div>
         </Sheet>
       )}
-      <ConfirmDialog
-        open={confirm}
-        onClose={() => setConfirm(false)}
-        title="Delete this world?"
-        confirmLabel="Delete world"
-        message={
-          '“' + world.title + '” and its progress will be removed from this browser. This can’t be undone.'
-        }
-        onConfirm={() => onDelete(world.id)}
-      />
+      {confirm && (
+        <Sheet title="Delete this world?" close={() => setConfirm(false)}>
+          <p>“{world.title}” and its progress will be removed from this browser. This can’t be undone.</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button className="wf-primary" onClick={() => setConfirm(false)}>Keep it</button>
+            <button className="min-h-12 rounded-xl bg-[#922f23] px-4 font-semibold text-white"
+              onClick={() => onDelete(world.id)}>Delete world</button>
+          </div>
+        </Sheet>
+      )}
     </article>
   );
 }

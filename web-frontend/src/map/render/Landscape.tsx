@@ -1,3 +1,7 @@
+import Relief, { Highlands, RiverLip } from './Relief';
+import Village from './Village';
+import type { VillageState } from '../../world/interaction';
+import type { Scene } from '../../world/living/story';
 import { memo, useMemo } from 'react';
 import { clearings, type EventState } from '../../world/events';
 import { type Plan, type Biome } from '../../services/expedition';
@@ -8,6 +12,7 @@ import {
   hash,
   contour,
   neighbors,
+  inVillage,
   nearestPlot,
   type Cell,
   type Chart,
@@ -29,10 +34,12 @@ function plant(map: Chart, regions?: Plan['regions']) {
   const plots = map.plots.map(project);
   const objects: Decoration[] = [];
   const groups = new Map<Biome, Cell[]>();
+  const north = Math.min(...map.tiles.map(t=>project(t).y));
   for (const t of map.tiles) {
     const biome = biomeAt(map, regions, t.owner ?? nearestPlot(t, map.plots).id);
     if (!groups.has(biome)) groups.set(biome, []);
     groups.get(biome)!.push(t);
+    if (inVillage(t,map.village) || project(t).y<north+124) continue;
     const id = key(t);
     if (reserved.has(id) || wet.has(id) || (impact && id === key(impact)) || (gate && id === key(gate)))
       continue;
@@ -113,8 +120,10 @@ type Props = {
   lit: boolean;
   expedition: boolean;
   effect?: string;
+  state?: VillageState;
+  scene?: Scene;
 };
-export default memo(function Landscape({ map, regions, event, lit, expedition, effect }: Props) {
+export default memo(function Landscape({ map, regions, event, lit, expedition, effect, state, scene }: Props) {
   const { tiles, roads } = map;
   const { objects, water, groups, impact, spans } = useMemo(() => plant(map, regions), [map, regions]);
   const coast = useMemo(() => contour(tiles), [tiles]);
@@ -139,46 +148,10 @@ export default memo(function Landscape({ map, regions, event, lit, expedition, e
         <clipPath id="inland">
           <path d={coast} />
         </clipPath>
-        <clipPath id="outlet">
-          <path d={coast} transform="translate(0 21)" />
-        </clipPath>
       </defs>
-      <rect
-        x="-8000"
-        y="-8000"
-        width="16000"
-        height="16000"
-        fill="url(#paint3)"
-        opacity={home.night ? 0.23 : 0.82}
-      />
+      <Relief map={map} regions={regions}/>
       <g>
-        {[
-          ['#80fbe8', 78, 0.13, 6],
-          ['#6af3d9', 44, 0.26, 8],
-          ['#cfffe5', 27, 0.55, 10],
-          ['#4f5150', 17, 1, 14],
-          ['#a17754', 18, 1, 9],
-          ['#f5cf8c', 15, 1, 3],
-        ].map(([color, width, opacity, offset]) => (
-          <path
-            key={color}
-            d={coast}
-            fill={home.color}
-            stroke={String(color)}
-            strokeWidth={width}
-            opacity={opacity}
-            transform={'translate(0 ' + offset + ')'}
-          />
-        ))}
-        <path
-          d={coast}
-          stroke="#fffcdf"
-          strokeWidth="2"
-          strokeDasharray="10 19 80 28 16 8"
-          fill="none"
-          transform="translate(0 21)"
-        />
-        <path d={coast} fill={home.color} />
+        <path d={coast} stroke="#bcaa7b" strokeWidth={7} fill={home.color} />
         {[...groups].map(([biome, cells]) => {
           const { texture, color, night } = climates[biome];
           const d = groups.size === 1 ? coast : contour(cells);
@@ -212,11 +185,12 @@ export default memo(function Landscape({ map, regions, event, lit, expedition, e
             />
           );
         })}
+        <Highlands map={map} regions={regions}/>
         <g fill="none">
-          <path d={road} stroke="#635337" opacity=".32" strokeWidth="24" />
-          <path d={road} stroke="#d49d62" strokeWidth="20" />
-          <path d={road} stroke="#ffe1a4" strokeWidth="16" />
-          <path d={road} stroke="#fff1c8" strokeWidth="10" strokeDasharray="33 7 8 12 61 4" />
+          <path d={road} stroke="#635337" opacity=".32" strokeWidth="18" />
+          <path d={road} stroke="#d49d62" strokeWidth="13" />
+          <path d={road} stroke="#ffe1a4" strokeWidth="9" />
+          <path d={road} stroke="#fff1c8" strokeWidth="5" strokeDasharray="33 7 8 12 61 4" />
           <path
             d={road}
             stroke={expedition ? '#15526a' : '#af7443'}
@@ -224,18 +198,16 @@ export default memo(function Landscape({ map, regions, event, lit, expedition, e
             strokeDasharray={expedition ? '6 13' : '1 17 2 29'}
             opacity=".75"
           />
-          <g clipPath="url(#outlet)">
-            <path d={stream} stroke="#1495ab" strokeWidth="34" />
-            <path d={stream} stroke="url(#paint3)" strokeWidth="31" />
-          </g>
           <g clipPath="url(#inland)">
             <path d={stream} stroke="#4b6351" strokeWidth="44" />
             <path d={stream} stroke="#eed6a3" strokeWidth="39" />
             <path d={stream} stroke="#5bdede" strokeWidth="34" />
             <path d={stream} stroke="url(#paint3)" opacity=".8" strokeWidth="28" />
-            <path d={stream} stroke="#c8fff3" strokeWidth="2" strokeDasharray="12 32 2 4" opacity=".66" />
+            <path d={stream} stroke="#c8fff3" strokeWidth="1.5" strokeDasharray="3 48 1 7 5 66" opacity=".34" transform="translate(7 0)" />
           </g>
         </g>
+        <RiverLip map={map}/>
+        <Village map={map} state={state} scene={scene}/>
         {spans.map(({ x, y, angle }) => (
           <g key={x + ',' + y} transform={'translate(' + x + ' ' + y + ') rotate(' + angle + ')'}>
             <g transform="translate(0 30) scale(1 .82)">

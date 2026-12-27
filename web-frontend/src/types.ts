@@ -59,6 +59,7 @@ export interface HistoryEntry {
 }
 
 export interface World {
+  villages?: Record<string, import('./world/interaction').VillageState>;
   event?: import('./world/events').EventState;
   scenario?: 'restoration' | 'expedition';
   story?: import('./world/story').Story;

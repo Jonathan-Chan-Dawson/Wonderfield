@@ -1,0 +1,23 @@
+.lg-sheet:has(.composer) { border-radius: 10px; background: #fcfaef; color: #142e37; }
+.composer .lw-practice {
+  padding: 2px 12px;
+  border-left: 3px solid #a28750;
+  background: #f1ecdb;
+  color: #1a353d;
+}
+.composer .lw-practice summary { padding-block: 11px; min-height: 44px; font-weight: 650; cursor: pointer; }
+.composer .lw-practice p, .composer .lw-practice label { margin-block: 9px; }
+.composer .lw-practice button { margin: 4px 6px 4px 0; }
+.composer .lw-split { background: #fffef7; border: 1px solid #b8b49c; padding: 10px 14px; }
+.composer .lw-split input { display: block; width: 100%; min-height: 44px; accent-color: #0e5753; }
+.composer .lw-split input[type="number"] { border: 1px solid #897c64; padding-inline: 8px; }
+.composer .lw-split [role="status"]:empty { display: none; }
+.composer :is(.discovery-pick, .verse-action, .thinking button, .thought-menu, .discover-tabs, textarea, select) { border-radius: 5px; }
+.composer :is(button, .verse-action) { min-height: 44px; }
+.composer .thought-menu button { max-width: 100%; }
+.composer .discovery-pick { background: #fffef8; border-color: #cfc7ae; }
+.composer .discovery-pick strong { color: #155351; }
+.composer .thinking { color: #183b3f; }
+.composer .thinking button[aria-pressed="true"] { background: #133946; }
+.composer .thought-menu { background: #e8ede6; }
+.composer .thought-row { margin-block: 5px; }

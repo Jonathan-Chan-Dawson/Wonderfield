@@ -1,0 +1,129 @@
+/* The dialog is shared with Settings, Discovery and the map. Only study gets
+   these material tokens, so a biome can never recolor unrelated controls. */
+.lg-sheet:has(.folio) {
+  --folio-deep: #113732;
+  --folio-mid: #245749;
+  --folio-metal: #efcb87;
+  --study-ink: #162f36;
+  --study-muted: #495d5e;
+  --study-border: #c6c6b7;
+  --study-green: #e4efe7;
+  --edge: clamp(16px, 4vw, 32px);
+  border: 1px solid #b7a170;
+  border-radius: 10px;
+  color-scheme: light;
+  background: linear-gradient(110deg, #f8f4e9, #fffef9 48%, #f6f1e5);
+  font-family: system-ui, sans-serif;
+}
+.lg-sheet:has(.folio[data-biome="frost"]) { --folio-deep: #132c46; --folio-mid: #3d6079; --folio-metal: #cef4ff; }
+.lg-sheet:has(.folio[data-biome="basalt"]) { --folio-deep: #182238; --folio-mid: #353c5f; --folio-metal: #dac9f5; }
+.lg-sheet:has(.folio[data-biome="ancient"]) { --folio-deep: #393829; --folio-mid: #555c3f; --folio-metal: #f6dd96; }
+.lg-sheet:has(.folio[data-biome="volcano"]) { --folio-deep: #261e23; --folio-mid: #66322c; --folio-metal: #ffb373; }
+.lg-sheet:has(.folio[data-biome="desert"]) { --folio-deep: #3f2721; --folio-mid: #764834; --folio-metal: #ffdc92; }
+.lg-sheet:has(.folio[data-biome="cosmic"]) { --folio-deep: #080e22; --folio-mid: #222747; --folio-metal: #a8ece8; }
+.lg-sheet:has(.folio[data-biome="fungal"]) { --folio-deep: #201938; --folio-mid: #383258; --folio-metal: #95f6d6; }
+.lg-sheet:has(.folio[data-biome="machine"]) { --folio-deep: #1e3033; --folio-mid: #3b5351; --folio-metal: #f5bd8a; }
+.lg-sheet:has(.folio[data-biome="sunken"]) { --folio-deep: #082d3b; --folio-mid: #175460; --folio-metal: #89efdc; }
+.lg-sheet:has(.folio[data-biome="arcane"]) { --folio-deep: #292441; --folio-mid: #533a68; --folio-metal: #f3cba1; }
+.lg-sheet:has(.folio[data-biome="sky"]) { --folio-deep: #1c3552; --folio-mid: #305872; --folio-metal: #fbe0a1; }
+.lg-sheet:has(.folio[data-biome="wilds"]) { --folio-deep: #142f26; --folio-mid: #315540; --folio-metal: #c3e098; }
+.lg-sheet:has(.folio[data-biome="mirror"]) { --folio-deep: #192b43; --folio-mid: #4c4d6b; --folio-metal: #eae0ff; }
+.lg-sheet:has(.folio)::backdrop { background: #05182bb8; }
+.lg-sheet:has(.folio) > div { position: relative; padding: var(--edge); }
+.lg-sheet:has(.folio) > div > header {
+  color: #fffaf1;
+  min-height: 110px;
+  padding: 20px var(--edge);
+  margin: calc(-1 * var(--edge)) calc(-1 * var(--edge)) 18px;
+  background:
+    radial-gradient(ellipse at 81% 110%, var(--folio-mid), transparent 64%),
+    linear-gradient(110deg, var(--folio-deep), var(--folio-mid) 170%);
+  border-bottom: 3px double var(--folio-metal);
+}
+.lg-sheet:has(.folio) > div > header h2 {
+  font: 500 clamp(1.6rem, 4vw, 2.15rem)/1.14 Georgia, serif;
+  padding-right: 148px;
+}
+.lg-sheet:has(.folio) > div > header button {
+  border-radius: 3px;
+  border-color: color-mix(in srgb, var(--folio-metal), transparent 55%);
+  color: var(--folio-metal);
+  background: var(--folio-deep);
+}
+.lg-sheet:has(.folio) > div > header button:is(:hover,:focus-visible) { outline: 2px solid var(--folio-metal); }
+.folio .folio-engraving {
+  position: absolute;
+  top: 6px;
+  right: calc(var(--edge) + 43px);
+  width: 168px;
+  height: 96px;
+  color: var(--folio-metal);
+  pointer-events: none;
+}
+.folio { line-height: 1.62; gap: 15px; }
+.folio h3, .folio .lg-study-quiz legend { font-family: Georgia, serif; font-weight: 500; font-size: clamp(1.35rem, 4vw, 1.65rem); }
+.folio .lg-study-progress { gap: 8px; }
+.folio .lg-study-progress span:first-child, .folio h4, .folio .lg-study-intro { color: var(--folio-deep); }
+.folio .lg-study-progress progress { border-radius: 0; height: 3px; background: #e2ded1; }
+.folio .lg-study-progress progress::-webkit-progress-bar { background: #e2ded1; }
+.folio .lg-study-progress progress::-webkit-progress-value { background: var(--folio-mid); }
+.folio .lg-study-progress progress::-moz-progress-bar { background: var(--folio-mid); }
+.folio .lg-study-lesson {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.folio .lg-study-example, .folio .lg-study-reflection {
+  border-left: 3px solid #a88249;
+  border-radius: 0;
+  background: #f5edda;
+  color: #3d3429;
+}
+.folio .lg-study-example h4 { color: #6e4b23; }
+.folio .lg-study-reflection { background: #e8ede7; border-color: var(--folio-mid); }
+.folio .lg-study-card {
+  color: #fffdf7;
+  background: linear-gradient(135deg,var(--folio-deep),var(--folio-mid));
+  box-shadow: 0 4px #b29a66, 0 7px #f2ead8, 0 8px #b5a588;
+  border-radius: 6px;
+  margin-bottom: 7px;
+}
+.folio .lg-study-card-side { color: var(--folio-metal); }
+.folio .lg-study-card-answer { border-radius: 2px; background: #fffdf5; }
+.folio .lg-study-quiz label, .folio .lg-study-tree label, .folio .lg-study-feedback,
+.folio .lg-study-summary, .folio .lg-study-experiment, .folio .lg-rule-switch, .folio textarea,
+.folio .lg-study-letter, .folio button { border-radius: 4px; }
+.folio .lg-study-quiz .lg-study-letter { font: 600 1.1rem Georgia, serif; }
+.folio .lg-study-quiz label:has(input:checked):not(.lg-study-option-missed) { background: #eaf1ed; border-color: var(--folio-mid); }
+.folio .lg-study-quiz label.lg-study-option-missed:has(input:checked) { background: #fff0e7; border-color: #96492c; box-shadow: none; }
+.folio .lg-study-experiment { border-left: 4px solid #af8346; }
+.folio button.lg-study-primary:not(:disabled) { background: var(--folio-deep); color: white; box-shadow: none; }
+.folio button.lg-study-primary:not(:disabled):hover { background: var(--folio-mid); }
+.folio button.lg-study-primary svg { color: var(--folio-metal); }
+.folio .lg-study-actions button { min-height: 46px; }
+.folio .lg-rule-switch { background: #e7e6db; }
+.folio .lg-rule-switch button[aria-pressed="true"] { background: var(--folio-deep); color: white; }
+.folio .folio-tool { border-block-start: 1px solid var(--study-border); color: var(--study-ink); }
+.folio .folio-tool summary { padding-block: 11px; min-height: 44px; color: var(--folio-deep); cursor: pointer; font-weight: 650; }
+.folio .folio-tool[open] > * + * { margin-top: 10px; }
+.folio .folio-tool label { display: grid; gap: 6px; font-weight: 600; }
+.folio .folio-tool :is(input,textarea) { width: 100%; min-height: 44px; font-size: 1rem; font-weight: 400; }
+.folio .folio-tool input[type="search"] { background: #fff; border: 1px solid #a09c88; padding: 8px; }
+.folio .folio-tool pre { padding: 12px; background: var(--folio-deep); color: white; }
+.folio .folio-orbit { width: 100%; max-height: 210px; background: var(--folio-deep); color: var(--folio-metal); }
+@media (max-width: 570px) {
+  .lg-sheet:has(.folio) > div > header { min-height: 94px; }
+  .lg-sheet:has(.folio) > div > header h2 { padding-right: 66px; font-size: 1.46rem; }
+  .folio .folio-engraving { right: calc(var(--edge) + 46px); top: 10px; height: 70px; width: 74px; }
+  .folio .lg-study-progress { font-size: .84rem; }
+}
+@media (max-width: 360px) {
+  .lg-sheet:has(.folio) > div > header h2 { padding-right: 0; }
+  .folio .folio-engraving { display: none; }
+}
+@media (forced-colors: active) {
+  .folio .folio-engraving { display: none; }
+  .folio button, .folio .lg-study-quiz label { border: 1px solid ButtonText; }
+}
