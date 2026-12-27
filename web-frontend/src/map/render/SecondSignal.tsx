@@ -6,8 +6,8 @@ import { key, project, type Chart } from '../generation/chart';
 import type { World, Point } from '../../types';
 import { validBeacon } from '../../world/patch';
 
-// One rotation list for the existing broken ring and its answering socket.
-export const segments = [0, 27, 64, 91, 113, 174, 204, 230, 278, 318];
+// Dock coordinates are local to the station's chart-relative plane.
+export const receiver = { x: 565, y: 625 } as const;
 
 export function signalOrigin(world: World, area: number, activeId?: string) {
   if (area || world.story?.off || !world.chart) return;
@@ -21,8 +21,7 @@ export function signalOrigin(world: World, area: number, activeId?: string) {
   }
 }
 
-// Project a circular assembly in its own plane. The camera and the beam
-// both use this transform, independent of the terrain mask or screen DPR.
+// Keep V4's camera footprint so bookmarked views and zoom presets line up.
 export function orbitFrame(map: Chart) {
   const b = bounds(map);
   const radius = Math.max(b.width / 1.46, b.height) * 1.04;
@@ -32,24 +31,12 @@ export function orbitZoom(map: Chart, width: number, height: number) {
   const f = orbitFrame(map);
   return Math.min((width - 28) / (2370 * f.sx), Math.max(80, height - 210) / (2380 * f.sy));
 }
-export function socketFor(map: Chart, source: Point) {
+export function socketFor(map: Chart) {
   const frame = orbitFrame(map);
-  return segments
-    .map((angle) => {
-      const turn = angle + (map.seed % 60),
-        a = (turn * Math.PI) / 180;
-      const x = frame.x + (120 * Math.cos(a) + 1089 * Math.sin(a)) * frame.sx;
-      const y = frame.y + (120 * Math.sin(a) - 1089 * Math.cos(a)) * frame.sy;
-      // Prefer the source-facing side, clear of the top disclosure.
-      const rank =
-        Math.hypot(x - source.x, y - source.y) +
-        (y < frame.y && Math.abs(x - frame.x) < frame.sx * 505 ? frame.sy * 950 : 0);
-      return { x, y, turn, rank };
-    })
-    .sort((a, b) => a.rank - b.rank)[0];
+  return { x: frame.x + receiver.x * frame.sx, y: frame.y + receiver.y * frame.sy };
 }
 export function SecondSignal({ map, source, id }: { map: Chart; source: Point; id: string }) {
-  const socket = socketFor(map, source),
+  const socket = socketFor(map),
     f = orbitFrame(map);
   const ray = 'M' + source.x + ' ' + source.y + 'L' + socket.x + ' ' + socket.y;
   return (
@@ -163,7 +150,7 @@ export function InspectSignal({ world, ask }: { world: World; ask: (question: st
       {!traced && (
         <>
           <strong>The Second Signal</strong>
-          <p>Your Wonder Beacon glows gold. One socket in the broken ring answers in blue.</p>
+          <p>Your Wonder Beacon glows gold. A receiver on the ruined station answers in blue.</p>
           <p>The signal came back twice.</p>
         </>
       )}

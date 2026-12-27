@@ -211,8 +211,15 @@ try {
             box.x + box.width < width &&
             box.y + box.height < (phone ? 844 : 860),
         );
-        const arc = await page.locator('.great-ring').first().boundingBox();
-        assert.ok(arc && arc.width > width * 0.58 && arc.height > (phone ? 145 : 400), JSON.stringify(arc));
+        const station = await page.locator('.expanse-station').first().boundingBox();
+        assert.ok(station && station.x > width / 2 && station.x + station.width > width);
+        const socketFoot = await page.locator('.expanse-station').evaluate((node) => {
+          const { x, y } = new DOMPoint(0, 0).matrixTransform(node.getScreenCTM());
+          return { x, y };
+        });
+        assert.ok(
+          Math.hypot(box.x + box.width / 2 - socketFoot.x, box.y + box.height / 2 - socketFoot.y) < 1,
+        );
         assert.equal(await active.isVisible(), false);
         await snap('signal');
         const inspect = page.locator('.second-signal > summary');
