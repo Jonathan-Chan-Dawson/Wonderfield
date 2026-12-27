@@ -1,0 +1,73 @@
+.wf-repair {
+  color: #183d37;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  overflow-wrap: anywhere;
+}
+.wf-repair :is(h3, p, fieldset, small) {
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+}
+.wf-repair h3 {
+  font:
+    600 1.35rem/1.3 Georgia,
+    serif;
+  padding-block: 10px;
+}
+.wf-repair fieldset {
+  border: 0;
+  padding: 0;
+}
+.wf-repair label {
+  display: block;
+  font-weight: 600;
+  margin-top: 10px;
+}
+.wf-repair :is(select, textarea) {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+  background: white;
+  color: #143c38;
+  font:
+    400 1rem/1.42 system-ui,
+    sans-serif;
+  padding: 10px;
+  border: 1px solid #738881;
+  border-radius: 8px;
+}
+.wf-repair button {
+  min-height: 44px;
+  color: #16564a;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: left;
+}
+.wf-repair .wf-send {
+  background: #153f39;
+  color: #fffbed;
+  padding: 10px 16px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.wf-repair :disabled {
+  opacity: 0.65;
+}
+.wf-repair small {
+  padding-block: 8px;
+  color: #38574f;
+}
+.wf-repair .wf-reply {
+  white-space: pre-line;
+  padding: 12px;
+  background: #edf4ec;
+  border-radius: 8px;
+}
+.wf-repair :focus-visible {
+  outline: 2px solid #976527;
+  outline-offset: 2px;
+}

@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from 'react';
-type Preferences = { view: 'list' | 'map'; quiet: boolean; large: boolean };
-const key = 'wonderfield.preferences.v1';
+type Preferences = { liveAI: boolean; view: 'list' | 'map'; quiet: boolean; large: boolean };
+import { preferenceKey as key, temporaryPermission } from '../services/aiPermission.js';
+export { liveAIEnabled } from '../services/aiPermission.js';
 function load(): Preferences {
-  const defaults: Preferences = { view: 'map', quiet: false, large: false };
+  const defaults: Preferences = { liveAI: true, view: 'map', quiet: false, large: false };
   try {
     const data = JSON.parse(localStorage.getItem(key) || '{}');
     return {
+      liveAI: data.liveAI !== false,
       view: data.view === 'list' ? 'list' : 'map',
       quiet: data.quiet === true,
       large: data.large === true,
@@ -16,6 +18,13 @@ function load(): Preferences {
 }
 let current = load();
 const listeners = new Set<() => void>();
+if (typeof window !== 'undefined' && window.addEventListener)
+  window.addEventListener('storage', (event) => {
+    if (event.key !== key && event.key !== null) return;
+    temporaryPermission(undefined);
+    current = load();
+    listeners.forEach((f) => f());
+  });
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => {
@@ -25,11 +34,16 @@ const subscribe = (listener: () => void) => {
 export const usePreferences = () => useSyncExternalStore(subscribe, () => current);
 export function setPreferences(patch: Partial<Preferences>) {
   current = { ...current, ...patch };
-  listeners.forEach((f) => f());
+  let saved = false;
   try {
-    localStorage.setItem(key, JSON.stringify(current));
-    return true;
+    const old = JSON.parse(localStorage.getItem(key) || '{}');
+    if (patch.liveAI === undefined && old?.liveAI === false) current.liveAI = false;
+    localStorage.setItem(key, JSON.stringify({ ...old, ...current }));
+    saved = true;
   } catch {
-    return false;
+    /* Keep the permission in memory if this browser blocks storage. */
   }
+  temporaryPermission(saved ? undefined : current.liveAI);
+  listeners.forEach((f) => f());
+  return saved;
 }

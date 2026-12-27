@@ -23,6 +23,10 @@ export interface LearningModule {
   mastery?: { firstScore?: number; reviewAt: string };
   edited?: boolean;
   discovery?: string;
+  /** Exact foot of the lantern in the world's local projected coordinates. */
+  beacon?: Point;
+  area?: number;
+  practiceOf?: string;
   studyNote?: string;
   id: string;
   title: string;
@@ -59,6 +63,7 @@ export interface HistoryEntry {
 }
 
 export interface World {
+  atlas?: {version:1;size:import('./map/generation/atlas').WorldSize};
   villages?: Record<string, import('./world/interaction').VillageState>;
   event?: import('./world/events').EventState;
   scenario?: 'restoration' | 'expedition';

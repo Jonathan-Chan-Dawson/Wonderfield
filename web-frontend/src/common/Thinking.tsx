@@ -71,21 +71,29 @@ export const moves = [
   },
 ] as const;
 export type Move = (typeof moves)[number]['id'];
-export function detectMove(s: string): Move | undefined {
+// Match a request for a teaching operation, not an isolated word in a subject.
+// Hypotheticals keep their outer question even when they contain a comparison.
+export function detectMove(s: string, explicit?: Move): Move | undefined {
+  if (explicit) return explicit;
+  const q = s.trim().replace(/\s+/g, ' ').replace(/^(?:(?:can|could|would) you |please )+/i, '');
   const rules: [RegExp, Move][] = [
-    [/\bthrough\b/i, 'through'],
-    [/\bexplain .+ like\b/i, 'like'],
-    [/\bwhat if\b/i, 'whatif'],
-    [/work backwards?/i, 'backward'],
-    [/reverse learning|start (?:at|with) the (?:end|result|outcome)/i, 'reverse'],
-    [/intentional mistake|spot (?:a|the) (?:mistake|error)/i, 'mistake'],
-    [/find (?:a|the) pattern/i, 'pattern'],
-    [/challenge my claim/i, 'claim'],
-    [/change one rule/i, 'rule'],
-    [/extreme scenario|to (?:a|the) limit/i, 'extreme'],
-    [/connect .+ (?:to|with) /i, 'connect'],
+    [/^(?:what if|what would happen if|suppose that)\s+\S/i, 'whatif'],
+    [/^work backwards?\b/i, 'backward'],
+    [/^(?:reverse learning|start (?:at|with) (?:the|an?) (?:end|result|outcome))\b/i, 'reverse'],
+    [/^(?:intentional mistakes?\b|spot (?:a|the|an) (?:mistake|error)\b)/i, 'mistake'],
+    [/^find (?:a|the) pattern\b/i, 'pattern'],
+    [/^challenge my claim\b/i, 'claim'],
+    [/^change one rule\b/i, 'rule'],
+    [/^(?:extreme scenarios?|(?:take|push) .+ (?:to (?:a|the) limit|to extremes?))\b/i, 'extreme'],
+    [/^connect .+ (?:to|with) \S/i, 'connect'],
+    [/^explain (?!how |why |what ).+ like \S/i, 'like'],
+    // A physical path is usually literal. Recognize a teaching frame or a
+    // familiar cross-domain example, leaving ambiguous explanations alone.
+    [/^(?:(?:help me |how can i )?learn|teach) (?!(?:me )?(?:how|why|what)\b)(?!.*\b(?:transmission|propagation|pass(?:es|ing)?|travels?|flows?) through\b).+ through \S/i, 'through'],
+    [/^explain (?!how |why |what ).+ through (?:an? (?:analogy|metaphor|comparison|model) (?:of|with|about|using) |the lens of )\S/i, 'through'],
+    [/^explain (?:computer networks?|network(?:ing| routing)?|packet routing|routing|the internet) through (?:a system of )?(?:water pipes?|plumbing)\b/i, 'through'],
   ];
-  return rules.find(([r]) => r.test(s))?.[1];
+  return rules.find(([rule]) => rule.test(q))?.[1];
 }
 export function phrase(prompt: string, move: Move | undefined, comparison: string) {
   if (!comparison.trim()) return prompt;

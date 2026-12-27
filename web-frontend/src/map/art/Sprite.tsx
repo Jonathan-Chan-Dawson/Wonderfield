@@ -188,10 +188,9 @@ export function Sprite({
         <ellipse
           cx={size * 0.05}
           cy={-size * 0.025}
-          rx={size * 0.39}
-          ry={size * 0.085}
-          fill="#0d323a"
-          opacity=".28"
+          rx={size * 0.51}
+          ry={size * 0.127}
+          fill="url(#soil-shadow)"
         />
       )}
       <svg x={-size / 2} y={-h} width={size} height={h} viewBox={rect.join(' ')} overflow="hidden">
@@ -214,6 +213,11 @@ export function Sprite({
 export function Paints() {
   return (
     <defs>
+      <radialGradient id="soil-shadow">
+        <stop stopColor="#081a20" stopOpacity=".72" />
+        <stop offset=".46" stopColor="#132326" stopOpacity=".46" />
+        <stop offset="1" stopColor="#0a1b23" stopOpacity="0" />
+      </radialGradient>
       <radialGradient id="lamplight">
         <stop stopColor="#fffac6" />
         <stop offset=".32" stopColor="#ffbf40" stopOpacity=".85" />

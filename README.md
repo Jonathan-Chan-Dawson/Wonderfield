@@ -1,8 +1,10 @@
-# Wonderfield V3
+# Wonderfield V4
+
+Start at [the V4 plan](docs/Wonderverse-V4.md) and [current handoff](docs/PROJECT_MEMORY.md). Open Definitions or Flashcards on Home for reviewed study without creating a map. Direct links include `/#/study?term=orbit` and `/#/study?deck=`. Open [Wonder Beacon](http://127.0.0.1:5173/#/beacon) on the local Vite server or choose it from My worlds. Select a saved world or the reviewed starter and choose **Choose a spot**. Tap the map or use the arrow keys and **Place here**. Enter a question. **Preview lesson** explicitly requests one activity from the configured backend. Try it before **Keep here**. My worlds → Discovery Journal can reopen or locate a kept activity without generation. Use the same browser and origin to access its local saves.
 
 **[Wonderverse walkthrough and screenshots](docs/Wonderverse-log.md)** · [Playbook](docs/Wonderverse-Playbook.md)
 
-Start with **How it works** on Home or preview a reviewed starter. Open **Settings** for guide style, larger lessons, motion, initial map view and separate opt-in music and effects. In a world, open **Field guide** for the story and optional events. Choose **Discover → Modify → Region terrain** to repaint a region. **The Unwritten** opens a new branch proposal.
+Start with **How it works** on Home or preview a reviewed starter. Open **Settings** for guide style, larger lessons, motion, initial map view and separate opt-in music and effects. In a world, open **Field guide** for the story and optional events. Choose **Discover → Modify → Region terrain** to repaint a region. The Discover toolbar also supports general questions.
 
 Use Create → Live AI → Quick for a custom map. Select a thinking move or type naturally. Each discovery request is explicit. Discover → Ask answers without saving. Expand previews a branch. Modify previews local changes. Starter lessons use reviewed data. Editable outlines retain the classic editor. Pre-Wonderverse study maps keep their old layout.
 

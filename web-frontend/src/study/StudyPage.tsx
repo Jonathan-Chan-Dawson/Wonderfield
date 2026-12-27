@@ -1,3 +1,4 @@
+import { areaOf, readArea } from '../map/generation/atlas';
 import { lake, safeBasin } from '../map/generation/village';
 import VillagePanel from '../world/living/VillagePanel';
 import { parseVillageState } from '../world/living/state';
@@ -11,12 +12,12 @@ import LegacyTrail from '../map/LegacyTrail';
 import { useEffect, useMemo, useState } from 'react';
 import { usePreferences } from '../hooks/usePreferences';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, List, Map as MapIcon, Play } from 'lucide-react';
+import { ArrowLeft, List, Map as MapIcon, Play, Ellipsis, BookOpen } from 'lucide-react';
 import InfinityBot from '../common/InfinityBot';
 import Button from '../common/Button';
 import ProgressBar from '../common/ProgressBar';
 import { useWorlds } from '../hooks/useWorlds';
-import TrailMap from '../map/TrailMap';
+import TrailMap, { rememberedView, type MapTarget } from '../map/TrailMap';
 import WorldArrival from '../map/render/WorldArrival';
 import { parseExpedition } from '../services/expedition';
 import type { World } from '../types';
@@ -31,21 +32,54 @@ export default function StudyPage({ world }: { world: World }) {
   const { updateWorld } = useWorlds();
   const [place, visit] = useState<string>();
   const [unwritten, setUnwritten] = useState(false);
+  const [pendingPoint, setPendingPoint] = useState<MapTarget['point']>();
   const [draft, setDraft] = useState<string>();
   const [discover, setDiscover] = useState(false);
   const [newStop, setNewStop] = useState<string>();
-  const [anchor, focus] = useState(world.modules[0]?.id);
+  useEffect(() => {
+    if (!newStop) return;
+    const timer = window.setTimeout(() => setNewStop(undefined), 6500);
+    return () => window.clearTimeout(timer);
+  }, [newStop]);
+  const [area, moveArea] = useState(() => readArea(world));
+  useEffect(() => {
+    try {
+      localStorage.setItem('wf:area:' + world.id, String(area));
+    } catch {
+      /* Optional camera preference. */
+    }
+  }, [world.id, area]);
+  const [anchor, focus] = useState(
+    () => rememberedView(world.id, innerWidth < 820)?.anchor ?? world.modules[0]?.id,
+  );
   const [params, setParams] = useSearchParams();
+  const [target, setTarget] = useState<MapTarget>();
+  const [more, setMore] = useState(false);
+  const prefs = usePreferences();
+  const [view, setView] = useState(params.has('journal') ? 'map' : prefs.view);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   useEffect(() => {
-    const requested = params.get('stop');
+    const jump = params.get('locate') ?? params.get('beacon');
+    const requested = jump ?? params.get('stop');
     if (!requested && !params.has('continue')) return;
     const stop = requested ? world.modules.find((m) => m.id === requested) : nextModule(world);
     if (stop) {
+      moveArea(areaOf(world, stop.area));
       focus(stop.id);
-      setSelectedId(stop.id);
+      if (jump || stop.discovery) {
+        setView('map');
+        setTarget({
+          id: stop.id,
+          beacon: params.has('beacon'),
+          locate: params.has('locate'),
+          point: params.has('beacon') ? undefined : stop.beacon,
+        });
+      }
+      if (!jump) setSelectedId(stop.id);
     }
     const next = new URLSearchParams(params);
+    next.delete('locate');
+    next.delete('beacon');
     next.delete('stop');
     next.delete('continue');
     setParams(next, { replace: true });
@@ -54,12 +88,11 @@ export default function StudyPage({ world }: { world: World }) {
   const select = (id: string) => {
     cue('open');
     setNewStop(undefined);
+
     focus(id);
     setSelectedId(id);
   };
   const [finished, celebrate] = useState(false);
-  const prefs = usePreferences();
-  const [view, setView] = useState(prefs.view);
   const { id } = world;
   const expedition = useMemo(() => {
     try {
@@ -88,8 +121,13 @@ export default function StudyPage({ world }: { world: World }) {
 
   const village = mapped.chart && safeBasin(mapped.chart);
   const sites = village && lake(village).sites;
-  const site = sites?.find(s => s.id === place);
-  const explore = (id:string) => {cue('open'); visit(id);};
+  const site = sites?.find((s) => s.id === place);
+  const explore = (id: string) => {
+    cue('open');
+    visit(id);
+  };
+  const start = world.modules.find((m) => m.id === anchor) ?? world.modules[0];
+
   const active = expedition.modules.find((module) => module.key === selectedId);
   const selected = mapped.modules.find((module) => module.id === selectedId);
   const missing =
@@ -102,119 +140,171 @@ export default function StudyPage({ world }: { world: World }) {
   const review = mapped.modules.find(
     (m) => m.completed && m.mastery && Date.parse(m.mastery.reviewAt) <= Date.now(),
   );
+  const controls = (
+    <>
+      <div role="group" aria-label="View" className="flex rounded-2xl bg-ivory-deep p-1">
+        {(
+          [
+            ['map', MapIcon, 'Map'],
+            ['list', List, 'List'],
+          ] as const
+        ).map(([value, Icon, label]) => (
+          <button
+            type="button"
+            key={value}
+            aria-pressed={view === value}
+            onClick={() => {
+              cue('turn');
+              setMore(false);
+              setView(value);
+            }}
+            className={
+              'flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold ' +
+              (view === value ? 'bg-forest text-lime' : '')
+            }
+          >
+            <Icon size={14} />
+            {label}
+          </button>
+        ))}
+      </div>
+      {world.chart && (
+        <Button
+          size="sm"
+          onClick={() => {
+            cue('signal');
+            setMore(false);
+            setUnwritten(false);
+            setDiscover(true);
+          }}
+        >
+          Discover
+        </Button>
+      )}
+    </>
+  );
   return (
     <main className="lg-study-map flex h-full flex-col bg-ivory">
-      <header className="z-30 flex flex-wrap items-center gap-x-3 gap-y-2 bg-ivory px-3 py-2.5 shadow-card md:px-4 md:py-3">
-        <Link
-          to="/"
-          aria-label="Back to home"
-          className="inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-sm font-semibold hover:bg-forest/10"
-        >
-          <ArrowLeft size={16} /> <span className="hidden sm:inline">Home</span>
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-bold leading-tight" title={world.title}>
-            {world.title}
-          </h1>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {world.chart && (
-              <span className="text-xs font-bold">
-                {mapped.history.reduce((sum, h) => sum + (h.xp ?? 0), 0)} XP
+      {(!mapped.chart || view === 'list') && (
+        <header className="z-30 flex flex-wrap items-center gap-x-3 gap-y-2 bg-ivory px-3 py-2.5 shadow-card md:px-4 md:py-3">
+          <Link
+            to="/"
+            aria-label="Back to home"
+            className="inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-sm font-semibold hover:bg-forest/10"
+          >
+            <ArrowLeft size={16} /> <span className="hidden sm:inline">Home</span>
+          </Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-bold leading-tight" title={world.title}>
+              {world.title}
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {world.chart && (
+                <span className="text-xs font-bold">
+                  {mapped.history.reduce((sum, h) => sum + (h.xp ?? 0), 0)} XP
+                </span>
+              )}
+              <ProgressBar pct={pct} className="hidden md:block md:w-36" />
+              <span className="text-xs text-ink-500">
+                {done}/{total} · {pct}%
               </span>
+              <span className="text-xs text-ink-700">
+                {world.modules.some((m) => m.discovery) && world.expedition?.origin === 'reviewed'
+                  ? 'Reviewed + AI branches'
+                  : sourceLabel(world.expedition?.origin ?? 'unknown')}
+              </span>
+            </div>
+          </div>
+          <Settings />
+          <div className="map-actions flex flex-wrap items-center gap-1.5 md:gap-2">
+            <div className="map-inline">{controls}</div>
+            <button aria-label="Map options" className="map-more" onClick={() => setMore(true)}>
+              <Ellipsis size={20} />
+            </button>
+            {!next && review && (
+              <Button size="sm" onClick={() => select(review.id)}>
+                Review
+              </Button>
             )}
-            <ProgressBar pct={pct} className="hidden md:block md:w-36" />
-            <span className="text-xs text-ink-500">
-              {done}/{total} · {pct}%
-            </span>
-            <span className="text-xs text-ink-700">
-              {world.modules.some((m) => m.discovery) && world.expedition?.origin === 'reviewed'
-                ? 'Reviewed + AI branches'
-                : sourceLabel(world.expedition?.origin ?? 'unknown')}
-            </span>
-          </div>
-        </div>
-        <Settings />
-        <div className="map-actions flex flex-wrap items-center gap-1.5 md:gap-2">
-          <div role="group" aria-label="View" className="flex rounded-2xl bg-ivory-deep p-1">
-            {(
-              [
-                ['map', MapIcon, 'Map'],
-                ['list', List, 'List'],
-              ] as const
-            ).map(([value, Icon, label]) => (
-              <button
-                type="button"
-                key={value}
-                aria-pressed={view === value}
-                onClick={() => {
-                  cue('turn');
-                  setView(value);
-                }}
-                className={
-                  'flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold ' +
-                  (view === value ? 'bg-forest text-lime' : '')
-                }
-              >
-                <Icon size={14} />
-                {label}
-              </button>
-            ))}
-          </div>
-          {world.chart && (
             <Button
               size="sm"
-              onClick={() => {
-                cue('signal');
-                setUnwritten(false);
-                setDiscover(true);
-              }}
+              variant="lime"
+              aria-label={next ? 'Continue learning' : 'All complete'}
+              aria-haspopup="dialog"
+              disabled={!next}
+              onClick={() => next && select(next.id)}
             >
-              Discover
+              <Play size={14} />
+              <span className="hidden sm:inline">
+                {next ? 'Continue learning' : done === total ? 'All complete' : 'No open modules'}
+              </span>
+              <span className="sm:hidden">{done === total ? 'Done' : 'Next'}</span>
             </Button>
-          )}
-          {!next && review && (
-            <Button size="sm" onClick={() => select(review.id)}>
-              Review
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant="lime"
-            aria-haspopup="dialog"
-            disabled={!next}
-            onClick={() => next && select(next.id)}
-          >
-            <Play size={14} />
-            <span className="hidden sm:inline">
-              {next ? 'Continue learning' : done === total ? 'All complete' : 'No open modules'}
-            </span>
-            <span className="sm:hidden">{done === total ? 'Done' : 'Next'}</span>
-          </Button>
-        </div>
-      </header>
+          </div>
+        </header>
+      )}
 
       <div className="relative min-h-0 flex-1">
-        <WorldArrival world={mapped} enabled={view === 'map' && !selectedId} />
+        <WorldArrival
+          world={mapped}
+          enabled={view === 'map' && !selectedId && !target && !params.has('beacon') && !params.has('locate')}
+        />
         <div className={'h-full' + (view === 'list' ? ' invisible' : '')} aria-hidden={view === 'list'}>
           {mapped.chart ? (
             <TrailMap
+              key={area}
+              area={area}
+              travel={(n) => {
+                setTarget(undefined);
+                setNewStop(undefined);
+                moveArea(areaOf(world, n));
+              }}
               world={mapped}
               onSite={explore}
               onSelect={select}
-              onDiscover={(id) => {
-                cue('signal');
-                focus(id);
-                setUnwritten(true);
-                setDiscover(true);
+              target={target}
+              anchor={start.id}
+              actions={{
+                study: select,
+                discover: (current) => {
+                  cue('signal');
+                  setNewStop(undefined);
+                  setUnwritten(false);
+                  setPendingPoint(current.point);
+                  setDraft(current.question);
+                  setDiscover(true);
+                },
+                explore: () => {
+                  setNewStop(undefined);
+                  setTarget(undefined);
+                },
+                list: () => {
+                  setNewStop(undefined);
+                  setView('list');
+                },
+                added: (id, point) => {
+                  cue('expand');
+                  setNewStop(id);
+                  focus(id);
+                  setTarget({ id, point, locate: true });
+                },
               }}
             />
           ) : (
             <LegacyTrail world={mapped} onSelect={select} />
           )}
         </div>
-        {newStop && mapped.modules.some((m) => m.id === newStop) && (
-          <div className="stop-added" role="status">
-            <button onClick={() => select(newStop)}>Open new stop ↗</button>
+        {newStop && !params.has('journal') && mapped.modules.some((m) => m.id === newStop) && (
+          <div className="stop-added survey-added" role="status">
+            <button onClick={() => select(newStop)}>Open activity ↗</button>
+            <Link
+              className="px-2 py-3 underline"
+              to="?journal=1"
+              onClick={() => setNewStop(undefined)}
+              aria-label="Discovery Journal"
+            >
+              Journal
+            </Link>
             <button aria-label="Dismiss" onClick={() => setNewStop(undefined)}>
               ×
             </button>
@@ -222,52 +312,119 @@ export default function StudyPage({ world }: { world: World }) {
         )}
         {view === 'list' && (
           <div className="absolute inset-0 flex flex-col">
-            {village && <button className="mx-auto my-1 flex min-h-11 items-center gap-2 font-bold" onClick={()=>explore('places')}><Compass size={19}/>Explore the village</button>}
-            <div className="min-h-0 flex-1"><ModuleListView world={mapped} onSelect={select} /></div>
+            {village && (
+              <button
+                className="mx-auto my-1 flex min-h-11 items-center gap-2 font-bold"
+                onClick={() => explore('places')}
+              >
+                <Compass size={19} />
+                Explore the village
+              </button>
+            )}
+            {mapped.chart && mapped.modules.length < 20 && (
+              <button
+                className="min-h-11 px-4 font-semibold underline"
+                onClick={() => {
+                  moveArea(0);
+                  setView('map');
+                  setTarget({ id: start.id, beacon: true });
+                }}
+              >
+                Place a Wonder Beacon
+              </button>
+            )}
+            <div className="min-h-0 flex-1">
+              <ModuleListView world={mapped} onSelect={select} />
+            </div>
           </div>
         )}
       </div>
 
+      {more && (
+        <Sheet title="Map options" close={() => setMore(false)}>
+          <div className="map-secondary">
+            {controls}
+            {world.chart && (
+              <Link to="/beacon">
+                <Compass size={19} /> Place a Wonder Beacon
+              </Link>
+            )}
+            <Link to="/?view=library">
+              <BookOpen size={19} /> My worlds and Journal
+            </Link>
+          </div>
+        </Sheet>
+      )}
       {village && sites && place === 'places' && (
-        <Sheet title="Lakeside village" close={()=>visit(undefined)}>
+        <Sheet title="Lakeside village" close={() => visit(undefined)}>
           <p>Visit the shore or follow a path up the hill. You can leave at any time.</p>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">{sites.map(s=>
-            <button key={s.id} className="min-h-12 rounded-xl border border-forest/20 bg-ivory-deep p-3 text-left font-bold" onClick={()=>explore(s.id)}>{s.label} ↗</button>)}</div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            {sites.map((s) => (
+              <button
+                key={s.id}
+                className="min-h-12 rounded-xl border border-forest/20 bg-ivory-deep p-3 text-left font-bold"
+                onClick={() => explore(s.id)}
+              >
+                {s.label} ↗
+              </button>
+            ))}
+          </div>
         </Sheet>
       )}
       {village && site && (
-        <Sheet key={site.id} title={site.label} close={()=>visit(undefined)}>
+        <Sheet key={site.id} title={site.label} close={() => visit(undefined)}>
           <VillagePanel
             site={site}
             seed={village.seed}
             state={parseVillageState(mapped.villages?.[village.id])}
             loreEnabled={!mapped.story?.off}
-            onChange={next=>updateWorld(id, prev=>saveVillage(prev,village.id,revision(mapped),next))}
-            onDiscover={question => {
+            onChange={(next) =>
+              updateWorld(id, (prev) => saveVillage(prev, village.id, revision(mapped), next))
+            }
+            onDiscover={(question) => {
               visit(undefined);
               focus(village.approach);
               setUnwritten(false);
               setDraft(question.slice(0, 600));
               setDiscover(true);
             }}
-            onClose={()=>visit(undefined)}
+            onClose={() => visit(undefined)}
           />
-          <button className="mt-4 min-h-11 font-semibold underline" onClick={()=>visit('places')}>All village locations</button>
+          <button className="mt-4 min-h-11 font-semibold underline" onClick={() => visit('places')}>
+            All village locations
+          </button>
         </Sheet>
       )}
       {discover && world.chart && (
         <Discovery
+          key={world.id + start.id}
           initialQuestion={draft}
+          placement={pendingPoint ? { point: pendingPoint, area } : undefined}
+          onPlace={(question) => {
+            setView('map');
+            setTarget({ id: start.id, beacon: true, question, point: pendingPoint });
+            setDiscover(false);
+            setPendingPoint(undefined);
+            setDraft(undefined);
+          }}
           unwritten={unwritten}
           added={(key) => {
             cue('expand');
+            setView('map');
+            if (!pendingPoint) moveArea(0);
+            setTarget({ id: key, point: pendingPoint, locate: !!pendingPoint });
             setNewStop(key);
             focus(key);
           }}
           world={mapped}
-          initial={world.modules.some((m) => m.id === anchor) ? anchor : world.modules[0].id}
-          close={() => { setDraft(undefined); setDiscover(false); }}
+          initial={start.id}
+          close={() => {
+            setPendingPoint(undefined);
+            setDraft(undefined);
+            setDiscover(false);
+          }}
           open={(key) => {
+            setPendingPoint(undefined);
             setDraft(undefined);
             setDiscover(false);
             select(key);
@@ -300,7 +457,8 @@ export default function StudyPage({ world }: { world: World }) {
             <p className="mb-3 text-sm font-semibold text-ink-700">AI generated · Check important facts</p>
           )}
           {selected.edited && <p className="mb-3 text-sm">Locally edited introduction</p>}
-          {selected.discovery && <p className="mb-3 text-sm">AI branch · {selected.discovery}</p>}
+          {selected.practiceOf && <p className="mb-3 text-sm">Local recall practice from an AI lesson</p>}
+          {selected.discovery && <p className="mb-3 text-sm">AI generated · {selected.discovery}</p>}
           {selected.mastery?.firstScore !== undefined && (
             <p className="mb-3">First pass · {selected.mastery.firstScore}%</p>
           )}
@@ -310,7 +468,20 @@ export default function StudyPage({ world }: { world: World }) {
             </p>
           )}
           <Study
-            {...(mapped.chart ? {plan:planFor(mapped),modules:expedition.modules} : {})}
+            {...{
+              firstScore: selected.mastery?.firstScore,
+              reviewAt: selected.mastery?.reviewAt,
+              onAsk: mapped.chart
+                ? (question: string) => {
+                    setSelectedId(null);
+                    focus(selected.id);
+                    setDraft(question.slice(0, 600));
+                    setUnwritten(false);
+                    setDiscover(true);
+                  }
+                : undefined,
+            }}
+            {...(mapped.chart ? { plan: planFor(mapped), modules: expedition.modules } : {})}
             record={(score) =>
               !missing.length &&
               updateWorld(id, (w) => ({

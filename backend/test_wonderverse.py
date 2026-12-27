@@ -87,3 +87,132 @@ def test_focus_only_accepts_one_requested_activity():
     assert result.plan.regions[0].biome == "sunken"
     with pytest.raises(InvalidProposal):
         asyncio.run(run(Request(prompt="Why?", wonderverse=True, focus={**focus, "activity": "quiz"})))
+
+
+def test_free_beacon_question_is_independent_of_the_current_world():
+    """The map keeps location, old lessons and personal history out of this request."""
+    question = "Why can the Moon rise later each day?"
+    focus = dict(intent="expand", anchorId="beacon", requestId="b-free", revision=0,
+                 topic="Independent question", title="Follow the question alone", activity="overview")
+    expected = dict(prompt=question, path="quick", wonderverse=True, focus=focus,
+                    guide=dict(style="direct", humor=False, length="brief"))
+    module = json.loads(fixture.read_text(encoding="utf-8-sig"))["modules"][0]
+    requests = []
+
+    async def complete(instructions, body, schema):
+        requests.append(body)
+        assert "independent question has no selected lesson" in instructions
+        assert "Preferred depth: brief" in instructions
+        return json.dumps(dict(module=module, reason="Compare rotations", objective="Explain transit times",
+                               biome="cosmic", material="marble", assetKey="tower"))
+
+    result = asyncio.run(structured_provider(complete)(Request(**expected)))
+    assert requests == [expected]
+    assert not result.connections
+    assert result.plan.originalGoal == question
+    assert [m.model_dump() for m in result.modules] == [module]
+
+def test_invalid_guide_length_is_rejected():
+    with pytest.raises(ValidationError):
+        Request(prompt="Space", guide=dict(style="direct", humor=False, length="extra"))
+
+
+@pytest.mark.parametrize("intent", ["ask", "expand", "standalone"])
+def test_coach_gives_the_answer_before_optional_practice(intent):
+    """Coach preferences cannot gate answers or add a fixed setting to a new topic."""
+    question = "Why does the Moon return later each day?"
+    target = dict(requestId="b-day", anchorId="sun", revision=0, intent=intent,
+                  title="The Sun", topic="Space", activity="overview")
+    scope = dict(activity="overview") if intent == "standalone" else dict(wonderverse=True, focus=target)
+    request = Request(prompt=question, path="quick", guide={"style": "coach", "humor": False}, **scope)
+    module = json.loads(fixture.read_text(encoding="utf-8-sig"))["modules"][0]
+
+    async def complete(instructions, body, schema):
+        assert "answer the question directly in the introduction" in instructions
+        assert "optional follow-up after the explanation" in instructions
+        assert "before explaining the answer" not in instructions
+        assert "Keep characters, roleplay, rewards, missions and world lore out" in instructions
+        assert "stop title provides context only" in instructions
+        assert body == {"prompt": question, "path": "quick", "guide": {"style": "coach", "humor": False}, **scope}
+        if intent == "standalone":
+            return json.dumps(module)
+        if intent == "ask":
+            assert "without a required task or grade" in instructions
+        return json.dumps(dict(module=module, reason="Compare rotations", objective="Explain transit times",
+                               biome="cosmic", material="marble", assetKey="tower"))
+
+    result = asyncio.run(structured_provider(complete)(request))
+    assert [item.model_dump() for item in result.modules] == [module]
+
+
+@pytest.mark.parametrize("beacon", [True, False])
+def test_question_without_a_selected_lesson_reaches_provider_once(beacon):
+    """A free question may exceed a stop title's limit. Never fill in a nearby topic."""
+    question = "Why does the Moon return later each day, even though Earth keeps spinning at almost the same speed?"
+    focus = dict(intent="expand", anchorId="beacon", requestId="b-free", revision=0,
+                 topic="Independent question", title="Follow the question alone", activity="overview")
+    scope = dict(wonderverse=True, focus=focus) if beacon else dict(activity="overview")
+    expected = dict(prompt=question, path="quick", **scope)
+    module = json.loads(fixture.read_text(encoding="utf-8-sig"))["modules"][0]
+    requests = []
+
+    async def complete(instructions, body, schema):
+        requests.append(body)
+        assert "context of the selected stop" not in instructions
+        if beacon:
+            assert "independent question has no selected lesson" in instructions
+            return json.dumps(dict(module=module, reason="Compare rotations", objective="Explain transit times",
+                                   biome="cosmic", material="marble", assetKey="tower"))
+        assert schema["properties"]["type"]["const"] == "overview"
+        return json.dumps(module)
+
+    result = asyncio.run(structured_provider(complete)(Request(**expected)))
+    assert requests == [expected]
+    assert not result.connections
+    if beacon:
+        assert result.plan.originalGoal == question
+        assert result.plan.regions[0].guidingQuestion == question
+    else:
+        assert result.plan is None
+    assert [m.model_dump() for m in result.modules] == [module]
+
+
+def test_standalone_has_no_plan_or_anchor_and_rejects_mixed_requests():
+    data = json.loads(fixture.with_name("standalone.json").read_text(encoding="utf-8"))
+    request = Request(prompt=data["prompt"], path="quick", activity="flashcards")
+
+    async def complete(instructions, body, schema):
+        assert body == {"prompt": data["prompt"], "path": "quick", "activity": "flashcards"}
+        assert "exactly one flashcards" in instructions and "Teach only the requested subject" in instructions
+        assert "biome" not in instructions and "map" not in schema["properties"]
+        return json.dumps(data["module"])
+
+    run = structured_provider(complete)
+    world = asyncio.run(run(request))
+    assert not world.connections and world.plan is None
+    assert [m.model_dump() for m in world.modules] == [data["module"]]
+    with pytest.raises(ValidationError):
+        Request(prompt="Test", activity="quiz", wonderverse=True)
+    with pytest.raises(ValidationError):
+        Request(prompt="Test", activity="quiz", focus=dict(
+            requestId="x", anchorId="a", revision=0, intent="ask", title="A", topic="A", activity="overview"))
+    cards = data["module"]["config"]["cards"]
+    cards[0]["front"] = "End-stopped   line"
+    with pytest.raises(InvalidProposal):
+        asyncio.run(run(request))
+    data["module"]["type"] = "overview"
+    with pytest.raises(ValidationError):
+        asyncio.run(run(request))
+
+
+@pytest.mark.parametrize("kind", ["overview", "quiz"])
+def test_standalone_uses_only_the_requested_schema(kind):
+    """Check both remaining choices through the injected provider without live calls."""
+    module = next(m for m in generate(Request(prompt="Python")).modules if m.type == kind)
+
+    async def complete(_instructions, body, schema):
+        assert schema["properties"]["type"]["const"] == kind == body["activity"]
+        return module.model_dump_json()
+
+    request = Request(prompt="Python", path="quick", activity=kind)
+    assert asyncio.run(structured_provider(complete)(request)).modules == [module]

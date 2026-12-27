@@ -1,5 +1,7 @@
+import FieldFinds from './living/FieldFinds';
 import { cue } from '../audio';
 import Atlas from './Atlas';
+import ExpeditionRecord from './living/ExpeditionRecord';
 import { useState } from 'react';
 import type { World } from '../types';
 import InfinityBot from '../common/InfinityBot';
@@ -7,7 +9,15 @@ import Sheet from '../study/Sheet';
 import { useWorlds } from '../hooks/useWorlds';
 import { chapter, scenes, type Story } from './story';
 
-export default function FieldGuide({ world: w, travel }: { world: World; travel: (id: string) => void }) {
+export default function FieldGuide({
+  world: w,
+  travel,
+  onDismiss,
+}: {
+  onDismiss?: () => void;
+  world: World;
+  travel: (id: string) => void;
+}) {
   const [show, toggle] = useState(false);
   const [replay, read] = useState<number>();
   const { updateWorld } = useWorlds();
@@ -18,22 +28,25 @@ export default function FieldGuide({ world: w, travel }: { world: World; travel:
   const story = w.story ?? {};
   return (
     <>
-      <button
-        className="field-trigger"
-        onClick={() => {
-          cue('signal');
-          toggle(true);
-        }}
-        aria-label="Field guide"
-      >
-        <InfinityBot size={36} mood={stage ? 'surprised' : 'curious'} zero={!story.off && stage === 3} />
-        {story.off || stage === 0 ? 'Field guide' : !w.event && stage > 0 ? 'Skywatch' : scenes[stage][0]}
-      </button>
-      {show && (
+      {!onDismiss && (
+        <button
+          className="field-trigger"
+          onClick={() => {
+            cue('signal');
+            toggle(true);
+          }}
+          aria-label="Field guide"
+        >
+          <InfinityBot size={36} mood={stage ? 'surprised' : 'curious'} zero={!story.off && stage === 3} />
+          {story.off || stage === 0 ? 'Field guide' : !w.event && stage > 0 ? 'Skywatch' : scenes[stage][0]}
+        </button>
+      )}
+      {(show || onDismiss) && (
         <Sheet
           title="Field guide"
           close={() => {
             toggle(false);
+            onDismiss?.();
             read(undefined);
           }}
         >
@@ -42,6 +55,7 @@ export default function FieldGuide({ world: w, travel }: { world: World; travel:
               world={w}
               travel={(id) => {
                 toggle(false);
+                onDismiss?.();
                 travel(id);
               }}
             />
@@ -107,6 +121,8 @@ export default function FieldGuide({ world: w, travel }: { world: World; travel:
                     </>
                   )}
                 </div>
+                <FieldFinds key={w.id} world={w} />
+                <ExpeditionRecord key={w.id} />
                 <details>
                   <summary className="cursor-pointer">Replay signals</summary>
                   {scenes.slice(0, stage + 1).map(([title], i) => (

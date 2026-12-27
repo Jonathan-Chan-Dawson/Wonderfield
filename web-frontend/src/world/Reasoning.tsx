@@ -74,7 +74,7 @@ export function suggestions(anchor: LearningModule, activity: ExpeditionModule |
     ? ['Test the idea', 'claim', 'What evidence would change a conclusion about “' + topic + '”?']
     : ['Trace a result', 'reverse', 'Start with an outcome of “' + topic + '”. What are two possible explanations?'];
   const second: [string, Move, string] = previous
-    ? ['Connect to a stop', 'connect', 'How does “' + topic + '” connect with “' + previous.title + '”? Where does the comparison fail?']
+    ? ['Connect two ideas', 'connect', 'How does “' + topic + '” connect with “' + previous.title + '”? Where does the comparison fail?']
     : ['Try a variation', 'rule', 'Change one rule in an example of “' + topic + '”. What stays the same?'];
   return [nearby, second];
 }
@@ -105,18 +105,35 @@ function Split({ mode }: { mode: Move }) {
   </div>;
 }
 
-export function Practice({ move, topic }: { move: Move; topic: string }) {
+// Keep worked examples within their subject. Open-ended prompts work everywhere.
+const waterFlow = /\b(water flow|flow rate|divert|waterwheel|hydraulics)\b/i;
+const exampleContexts: Record<Move, RegExp> = {
+  like: /\b(router|packet switching|network routing)\b/i,
+  through: /\b(division|fractions?|linear equations?)\b/i,
+  reverse: /\b(reservoir|irrigation|water supply)\b/i,
+  whatif: waterFlow,
+  rule: waterFlow,
+  extreme: waterFlow,
+  backward: waterFlow,
+  mistake: /\b(kepler|orbital period|orbits?)\b/i,
+  pattern: /\b(number patterns?|sequences?|arithmetic)\b/i,
+  claim: waterFlow,
+  connect: /\b(source criticism|data provenance|independent sources)\b/i,
+};
+
+export function Practice({ move, topic, question = '' }: { move: Move; topic: string; question?: string }) {
   const [draft, write] = useState('');
   const method = methods[move];
+  const relevant = exampleContexts[move].test(question || topic);
   return <details className="lw-practice">
     <summary>Try this method offline</summary>
     <p><strong>{topic}</strong> · {method.task}</p>
-    {['backward', 'whatif', 'rule', 'extreme'].includes(move) && <Split mode={move} />}
+    {relevant && ['backward', 'whatif', 'rule', 'extreme'].includes(move) && <Split mode={move} />}
     <label>My working draft
       <textarea value={draft} onChange={(e) => write(e.target.value)} rows={3} maxLength={900} />
     </label>
     <small>Private and ungraded. Clears when you leave this exercise.</small>
-    <details><summary>Show a worked example</summary><p>{method.example}</p></details>
+    {relevant && <details><summary>Show a worked example</summary><p>{method.example}</p></details>}
     <p>Self-review · {method.check}</p>
   </details>;
 }

@@ -1,0 +1,14 @@
+{
+  "prompt": "What is enjambment in poetry?",
+  "module": {
+    "key": "line-breaks",
+    "title": "Line breaks",
+    "type": "flashcards",
+    "config": {
+      "cards": [
+        {"front":"Enjambment","back":"A sentence or phrase continues past the end of a line.","explanation":"In “We wait / for rain”, the phrase continues after the break."},
+        {"front":"End-stopped line","back":"A line ends at a natural pause in the sentence.","explanation":"A full stop at the end of a line can mark that pause."}
+      ]
+    }
+  }
+}

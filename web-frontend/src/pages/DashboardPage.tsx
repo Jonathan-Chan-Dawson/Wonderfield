@@ -12,6 +12,7 @@ import ContinueCard from '../dashboard/ContinueCard';
 import WorldCard from '../dashboard/WorldCard';
 import DiscoveryCard from '../dashboard/DiscoveryCard';
 import DailyChallengeCard from '../dashboard/DailyChallengeCard';
+import DiscoveryJournal from '../dashboard/DiscoveryJournal';
 import { recentWorlds, resumeWorld, searchWorlds } from '../dashboard/library';
 import EmptyState from '../common/EmptyState';
 import Button from '../common/Button';
@@ -81,6 +82,7 @@ export default function DashboardPage() {
             <Link to="/create" className="wf-primary"><Plus aria-hidden size={18} /> Create world</Link>
           </div>
           <p className="wf-muted mt-2">Worlds and progress are stored in this browser.</p>
+          <Link className="wf-link" to="/beacon"><Sparkles size={17} aria-hidden /> Place a Wonder Beacon</Link>
           {!active ? (
             <EmptyState icon={<Library size={26} />} title="No saved worlds yet"
               text="Preview a starter below, then open it to add it here.">
@@ -92,7 +94,7 @@ export default function DashboardPage() {
                 <label className="relative block min-w-0 grow basis-60">
                   <Search size={18} aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2" />
                   <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Find a world or stop" aria-label="Search your worlds" className="wf-input !pl-11" />
+                    placeholder="Find a world, stop or question" aria-label="Search your worlds" className="wf-input !pl-11" />
                 </label>
                 <select value={sort} onChange={(event) => order(event.target.value)}
                   aria-label="Sort worlds" className="wf-input !w-auto">
@@ -101,6 +103,7 @@ export default function DashboardPage() {
                   <option value="progress">Most complete</option>
                 </select>
               </div>
+              <DiscoveryJournal worlds={recent} query={query} />
               <p className="wf-muted mb-3" role="status">
                 {visible.length} {visible.length === 1 ? 'world' : 'worlds'}
               </p>

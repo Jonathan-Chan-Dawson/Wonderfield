@@ -1,8 +1,12 @@
+import { riverBanks } from '../generation/shore';
+import { Stonebanks, ReedCities } from '../art/civilizations/Valley';
+import { surveyPoint } from '../generation/village';
+import Watercourse from './Watercourse';
 import Relief, { Highlands, RiverLip } from './Relief';
 import Village from './Village';
 import type { VillageState } from '../../world/interaction';
 import type { Scene } from '../../world/living/story';
-import { memo, useMemo } from 'react';
+import { memo, useId, useMemo } from 'react';
 import { clearings, type EventState } from '../../world/events';
 import { type Plan, type Biome } from '../../services/expedition';
 import { Sprite, Paints, climates, type Asset } from '../art/Sprite';
@@ -16,6 +20,7 @@ import {
   nearestPlot,
   type Cell,
   type Chart,
+  type Tile,
 } from '../generation/chart';
 
 export function biomeAt(map: Chart, regions: Plan['regions'] | undefined, id: string): Biome {
@@ -27,19 +32,23 @@ export function biomeAt(map: Chart, regions: Plan['regions'] | undefined, id: st
 type Decoration = { id: string; kind: Asset; x: number; y: number; size: number; biome: Biome };
 function plant(map: Chart, regions?: Plan['regions']) {
   const { impact, gate } = clearings(map);
+  const banks = riverBanks(map);
   const land = new Set(map.tiles.map(key));
   const water = map.tiles.filter((t) => t.river).sort((a, b) => a.r - b.r);
   const wet = new Set(water.map(key));
   const reserved = new Set(map.roads.flat().map(key));
   const plots = map.plots.map(project);
   const objects: Decoration[] = [];
-  const groups = new Map<Biome, Cell[]>();
-  const north = Math.min(...map.tiles.map(t=>project(t).y));
+  // Reserve a small clearing even before placement. Opening the Field Kit must
+  // never move a tree or plant the mechanism through an existing trunk.
+  const clearingsForBeacons = map.plots.flatMap((p) => surveyPoint(map, p.id) ?? []);
+  const groups = new Map<Biome, Tile[]>();
+  const north = Math.min(...map.tiles.map((t) => project(t).y));
   for (const t of map.tiles) {
     const biome = biomeAt(map, regions, t.owner ?? nearestPlot(t, map.plots).id);
     if (!groups.has(biome)) groups.set(biome, []);
     groups.get(biome)!.push(t);
-    if (inVillage(t,map.village) || project(t).y<north+124) continue;
+    if (inVillage(t, map.village) || project(t).y < north + 124) continue;
     const id = key(t);
     if (reserved.has(id) || wet.has(id) || (impact && id === key(impact)) || (gate && id === key(gate)))
       continue;
@@ -50,6 +59,8 @@ function plant(map: Chart, regions?: Plan['regions']) {
     const pos = project(t);
     const x = pos.x + (h % 25) - 12,
       y = pos.y + ((h >>> 8) % 18) - 2;
+    if (banks && [banks.reed, banks.stone].some((p) => Math.abs(x - p.x) < 70 && Math.abs(y - p.y) < 78))
+      continue;
     const away = plots.every((p) => Math.abs(p.x - x) > 145 || p.y - y > 150 || y - p.y > 174);
     const { grove, feature } = climates[biome];
     const roll = (h >>> 12) % 100;
@@ -79,6 +90,12 @@ function plant(map: Chart, regions?: Plan['regions']) {
     // Includes the sign below each entrance and the roof above it.
     if (plots.some((p) => Math.abs(x - p.x) < 94 + size * 0.48 && y > p.y - 145 && y - size < p.y + 80))
       continue;
+    if (
+      clearingsForBeacons.some(
+        (p) => Math.abs(p.x - x) < size * 0.35 + 24 && y > p.y - 42 && y - size < p.y + 8,
+      )
+    )
+      continue;
     objects.push({ id, kind, x, y, size, biome });
   }
   objects.sort((a, b) => a.y - b.y);
@@ -91,7 +108,7 @@ function plant(map: Chart, regions?: Plan['regions']) {
       const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
       spans.set(key(p), { ...project(p), angle: ((angle + 270) % 180) - 90 });
     });
-  return { objects, water, spans: [...spans.values()], groups, impact };
+  return { objects, banks, water, spans: [...spans.values()], groups, impact };
 }
 
 function path(cells: Cell[], bend = false) {
@@ -122,11 +139,37 @@ type Props = {
   effect?: string;
   state?: VillageState;
   scene?: Scene;
+  completed?: readonly string[];
+  lore?: boolean;
+  moved?: boolean;
 };
-export default memo(function Landscape({ map, regions, event, lit, expedition, effect, state, scene }: Props) {
+export default memo(function Landscape({
+  map,
+  regions,
+  event,
+  lit,
+  expedition,
+  effect,
+  state,
+  scene,
+  completed = [],
+  lore = false,
+  moved = false,
+}: Props) {
   const { tiles, roads } = map;
-  const { objects, water, groups, impact, spans } = useMemo(() => plant(map, regions), [map, regions]);
+  const { objects, banks, water, groups, impact, spans } = useMemo(() => plant(map, regions), [map, regions]);
   const coast = useMemo(() => contour(tiles), [tiles]);
+  const mask = useId().replace(/:/g, '') + '-frontier';
+  // A continuous luminance mask covers the whole painted stack, including
+  // vertical overhangs and independent sprites. Only known places admit light.
+  const extent = useMemo(() => {
+    const pts = tiles.map(project),
+      xs = pts.map((p) => p.x),
+      ys = pts.map((p) => p.y);
+    const x = Math.min(...xs) - 560,
+      y = Math.min(...ys) - 560;
+    return { x, y, width: Math.max(...xs) - x + 560, height: Math.max(...ys) - y + 560 };
+  }, [tiles]);
   const first = water[0],
     last = water[water.length - 1];
   const stream = first
@@ -145,116 +188,203 @@ export default memo(function Landscape({ map, regions, event, lit, expedition, e
     >
       <Paints />
       <defs>
+        <radialGradient id="snowdrift">
+          <stop stopColor="#f7fcff" stopOpacity=".7" />
+          <stop offset="1" stopColor="#b4e1f1" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={mask + '-light'}>
+          <stop offset=".22" stopColor="white" />
+          <stop offset=".43" stopColor="white" stopOpacity=".92" />
+          <stop offset=".62" stopColor="white" stopOpacity=".58" />
+          <stop offset=".83" stopColor="white" stopOpacity=".16" />
+          <stop offset="1" stopColor="white" stopOpacity="0" />
+        </radialGradient>
+        <mask id={mask} maskUnits="userSpaceOnUse" {...extent}>
+          <rect {...extent} fill="#101010" />
+          <path d={coast} fill="#151515" />
+          {map.plots.map((plot, i) => {
+            const { x, y } = project(plot);
+            const radius =
+              (completed.includes(plot.id) ? 565 : i === 0 ? 420 : 318) + (hash(key(plot) + map.seed) % 25);
+            return (
+              <ellipse
+                key={plot.id}
+                cx={x}
+                cy={y - 26}
+                rx={radius}
+                ry={radius * 0.92}
+                fill={'url(#' + mask + '-light)'}
+              />
+            );
+          })}
+          {map.village && (
+            <ellipse
+              cx={project(map.village).x}
+              cy={project(map.village).y - 20}
+              rx="426"
+              ry="323"
+              fill={'url(#' + mask + '-light)'}
+            />
+          )}
+          {[188, 155, 130, 105, 85, 64, 48, 33, 22, 12].map((width) => (
+            <path d={coast} key={width} strokeWidth={width} fill="none" stroke="black" opacity=".11" />
+          ))}
+          {banks && lore && (
+            <ellipse
+              cx={banks.reed.x - 52}
+              cy={banks.stone.y - 16}
+              rx="218"
+              ry="169"
+              fill={'url(#' + mask + '-light)'}
+            />
+          )}
+          {[120, 86, 58, 37, 19].map((width) => (
+            <path key={width} d={road} fill="none" strokeWidth={width} stroke="white" strokeOpacity=".14" />
+          ))}
+        </mask>
         <clipPath id="inland">
           <path d={coast} />
         </clipPath>
       </defs>
-      <Relief map={map} regions={regions}/>
-      <g>
-        <path d={coast} stroke="#bcaa7b" strokeWidth={7} fill={home.color} />
-        {[...groups].map(([biome, cells]) => {
-          const { texture, color, night } = climates[biome];
-          const d = groups.size === 1 ? coast : contour(cells);
-          return (
-            <g key={biome}>
-              <path d={d} fill={color} stroke={color} strokeWidth={2} />
-              <path
-                d={d}
-                fill={'url(#paint' + texture + ')'}
-                opacity={biome === 'meadow' || biome === 'frost' ? 0.68 : night ? 0.38 : 0.29}
-              />
-              <path
-                d={contour(cells.filter((c) => 'wet' in c && Number(c.wet) > 0.35))}
-                fill={night ? '#190a46' : '#155937'}
-                opacity=".095"
-              />
-            </g>
-          );
-        })}
-        {tiles.map((t) => {
-          const { x, y } = project(t),
-            h = hash(key(t) + map.seed);
-          return h % 4 === 0 ? null : (
-            <path
-              key={key(t)}
-              d="M-5 3h1m7-7h1m-1 9h.5m8 0h.5m8 4h.2"
-              transform={'translate(' + (x + (h % 33) - 19) + ' ' + (y + (h % 23) - 13) + ')'}
-              stroke={home.night ? '#78f9ff' : h % 3 ? '#fff7b4' : '#ffc34c'}
-              strokeWidth={1.5 + (h % 3)}
-              opacity=".78"
-            />
-          );
-        })}
-        <Highlands map={map} regions={regions}/>
-        <g fill="none">
-          <path d={road} stroke="#635337" opacity=".32" strokeWidth="18" />
-          <path d={road} stroke="#d49d62" strokeWidth="13" />
-          <path d={road} stroke="#ffe1a4" strokeWidth="9" />
-          <path d={road} stroke="#fff1c8" strokeWidth="5" strokeDasharray="33 7 8 12 61 4" />
-          <path
-            d={road}
-            stroke={expedition ? '#15526a' : '#af7443'}
-            strokeWidth={expedition ? 4 : 2}
-            strokeDasharray={expedition ? '6 13' : '1 17 2 29'}
-            opacity=".75"
-          />
+      <g mask={'url(#' + mask + ')'}>
+        <Relief map={map} extent={extent} />
+        <g>
+          <path d={coast} stroke="#333c3b" strokeWidth={3} fill={home.color} />
           <g clipPath="url(#inland)">
-            <path d={stream} stroke="#4b6351" strokeWidth="44" />
-            <path d={stream} stroke="#eed6a3" strokeWidth="39" />
-            <path d={stream} stroke="#5bdede" strokeWidth="34" />
-            <path d={stream} stroke="url(#paint3)" opacity=".8" strokeWidth="28" />
-            <path d={stream} stroke="#c8fff3" strokeWidth="1.5" strokeDasharray="3 48 1 7 5 66" opacity=".34" transform="translate(7 0)" />
+            {[...groups].map(([biome, cells]) => {
+              const { texture, color, night } = climates[biome];
+              const alpine = biome === 'frost';
+              const base = alpine ? '#577055' : color;
+              const d = groups.size === 1 ? coast : contour(cells);
+              return (
+                <g key={biome}>
+                  {groups.size > 1 && (
+                    // Feather each incoming soil colour over its neighbour. These
+                    // are vector bands rather than a full-world raster blur.
+                    <g fill="none" stroke={base}>
+                      {[98, 86, 76, 66, 58, 50, 42, 35, 28, 22, 16, 10, 6, 3].map((size, i) => (
+                        <path key={size} d={d} strokeWidth={size} opacity={0.024 + i * 0.012} />
+                      ))}
+                    </g>
+                  )}
+                  <path d={d} fill={base} stroke={base} strokeWidth={2} />
+                  <path
+                    d={d}
+                    fill={'url(#paint' + (alpine ? 0 : texture) + ')'}
+                    opacity={alpine ? 0.33 : biome === 'meadow' ? 0.64 : night ? 0.38 : 0.29}
+                  />
+                  <path
+                    d={contour(cells.filter((c) => c.wet > 0.35))}
+                    fill={night ? '#190a46' : '#155937'}
+                    opacity=".17"
+                  />
+                  {alpine && (
+                    <g clipPath="url(#inland)">
+                      {cells
+                        .filter((c) => (c.height > 0.9 || c.r <= -4) && hash(key(c)) % 2 === 1)
+                        .map((c) => (
+                          <ellipse
+                            key={key(c)}
+                            cx={project(c).x}
+                            cy={project(c).y}
+                            rx={121}
+                            ry={94}
+                            fill="url(#snowdrift)"
+                          />
+                        ))}
+                    </g>
+                  )}
+                </g>
+              );
+            })}
           </g>
-        </g>
-        <RiverLip map={map}/>
-        <Village map={map} state={state} scene={scene}/>
-        {spans.map(({ x, y, angle }) => (
-          <g key={x + ',' + y} transform={'translate(' + x + ' ' + y + ') rotate(' + angle + ')'}>
-            <g transform="translate(0 30) scale(1 .82)">
-              <Sprite kind="bridge" size={87} />
-            </g>
+          {tiles.map((t) => {
+            const { x, y } = project(t),
+              h = hash(key(t) + map.seed);
+            return h % 4 === 0 ? null : (
+              <path
+                key={key(t)}
+                d="M-5 3h1m7-7h1m-1 9h.5m8 0h.5m8 4h.2"
+                transform={'translate(' + (x + (h % 33) - 19) + ' ' + (y + (h % 23) - 13) + ')'}
+                stroke={home.night ? '#78f9ff' : h % 3 ? '#fff7b4' : '#ffc34c'}
+                strokeWidth={1.5 + (h % 3)}
+                opacity=".49"
+              />
+            );
+          })}
+          <Highlands map={map} regions={regions} />
+          <g fill="none">
+            <path d={road} stroke="#352417" opacity=".31" strokeWidth="11" transform="translate(1 2)" />
+            <path d={road} stroke="#c08f50" strokeWidth="8" />
+            <path d={road} stroke={expedition ? '#ffc466' : '#f2cd83'} strokeWidth="5" />
+            <path d={road} stroke="#fff4b3" strokeWidth="2" opacity=".55" strokeDasharray="45 5 26 2 3 6" />
           </g>
-        ))}
-        {impact && event && (event.recovered || event.phase === 'impact' || event.phase === 'warning') && (
-          <g transform={'translate(' + project(impact).x + ' ' + project(impact).y + ')'}>
-            <ellipse
-              rx="34"
-              ry="22"
-              fill="#523a4f"
-              stroke="#f7bf6a"
-              strokeWidth="5"
-              opacity={event.phase === 'warning' ? 0.4 : 1}
-            />
-            {event.phase !== 'warning' && (
-              <g className={event.phase === 'impact' ? 'meteor' : ''}>
-                <Sprite kind="crystal" size={55} lit />
-              </g>
-            )}
-          </g>
-        )}
-        {objects.map(({ id, kind, biome, x, y, size }) => (
-          <g key={id} transform={'translate(' + x + ' ' + y + ')'}>
-            {climates[biome].night && (
-              <circle cy={-size / 2} r={size * 0.84} fill="url(#spark)" opacity=".36" />
-            )}
-            <Sprite kind={kind} size={size} lit={kind === 'crystal' && lit && hash(id) % 3 === 0} />
-          </g>
-        ))}
-        {effect === 'eclipse' && <path d={coast} fill="#19083d" opacity=".42" />}
-        {effect === 'thaw' && (
-          <path
-            d={stream}
-            clipPath="url(#inland)"
-            stroke="#befef7"
-            strokeWidth="14"
-            opacity=".7"
-            fill="none"
-            strokeDasharray="20 7"
+          <Watercourse tiles={water} seed={map.seed} />
+          <RiverLip map={map} />
+          <Village
+            biome={biomeAt(map, regions, map.village?.approach ?? map.plots[0].id)}
+            map={map}
+            state={state}
+            scene={scene}
           />
-        )}
-        {effect === 'signal' && (
-          <path d={road} stroke="#36edf1" strokeWidth="6" fill="none" className="signal-path" />
-        )}
+          {spans.map(({ x, y, angle }) => (
+            <g key={x + ',' + y} transform={'translate(' + x + ' ' + y + ') rotate(' + angle + ')'}>
+              <g transform="translate(0 30) scale(1 .82)">
+                <Sprite kind="bridge" size={87} />
+              </g>
+            </g>
+          ))}
+          {impact && event && (event.recovered || event.phase === 'impact' || event.phase === 'warning') && (
+            <g transform={'translate(' + project(impact).x + ' ' + project(impact).y + ')'}>
+              <ellipse
+                rx="34"
+                ry="22"
+                fill="#523a4f"
+                stroke="#f7bf6a"
+                strokeWidth="5"
+                opacity={event.phase === 'warning' ? 0.4 : 1}
+              />
+              {event.phase !== 'warning' && (
+                <g className={event.phase === 'impact' ? 'meteor' : ''}>
+                  <Sprite kind="crystal" size={55} lit />
+                </g>
+              )}
+            </g>
+          )}
+          {objects.map(({ id, kind, biome, x, y, size }) => (
+            <g key={id} transform={'translate(' + x + ' ' + y + ')'}>
+              {climates[biome].night && (
+                <circle cy={-size / 2} r={size * 0.84} fill="url(#spark)" opacity=".36" />
+              )}
+              <Sprite kind={kind} size={size} lit={kind === 'crystal' && lit && hash(id) % 3 === 0} />
+            </g>
+          ))}
+          {lore && banks && (
+            <>
+              <g transform={'translate(' + banks.stone.x + ' ' + banks.stone.y + ') scale(.79)'}>
+                <Stonebanks changed={moved} />
+              </g>
+              <g transform={'translate(' + banks.reed.x + ' ' + banks.reed.y + ') scale(.7)'}>
+                <ReedCities changed={moved} />
+              </g>
+            </>
+          )}
+          {effect === 'eclipse' && <path d={coast} fill="#19083d" opacity=".42" />}
+          {effect === 'thaw' && (
+            <path
+              d={stream}
+              clipPath="url(#inland)"
+              stroke="#befef7"
+              strokeWidth="14"
+              opacity=".7"
+              fill="none"
+              strokeDasharray="20 7"
+            />
+          )}
+          {effect === 'signal' && (
+            <path d={road} stroke="#36edf1" strokeWidth="6" fill="none" className="signal-path" />
+          )}
+        </g>
       </g>
     </svg>
   );

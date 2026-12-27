@@ -1,22 +1,33 @@
-import { Travel } from './render/Travel';
-import { bounds, safeBasin } from './generation/village';
+import { areaChart } from './generation/atlas';
+import { MapLabel } from './ui/MapOverlay';
+import { Lantern, type Draft } from './render/Beacon';
+import { validBeacon } from '../world/patch';
+import { Travel, type MapActions } from './render/Travel';
+import { bounds, safeBasin, surveyPoint } from './generation/village';
 import { parseVillageState } from '../world/living/state';
 import { villageScene } from '../world/living/story';
 import { activeEffect, clearings } from '../world/events';
-import FieldGuide from '../world/FieldGuide';
+
 import { chapter } from '../world/story';
-import { useEffect, useMemo, useState } from 'react';
-import { useStore, ViewportPortal, ReactFlow, type NodeProps } from '@xyflow/react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useStore,
+  useReactFlow,
+  ViewportPortal,
+  ReactFlow,
+  type NodeProps,
+  type ReactFlowInstance,
+} from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { activities } from '../activities/presentation';
 import { Check, BookOpen } from 'lucide-react';
-import type { World, Status } from '../types';
+import type { World, Status, Point } from '../types';
 import type { ExpeditionModule } from '../services/expedition';
 import { statusOf } from '../utils/world';
-import { Sparkles } from 'lucide-react';
+
 import Landscape, { biomeAt } from './render/Landscape';
 import { Sprite, building, climates, type Asset, type Material } from './art/Sprite';
-import { frontierGate, project } from './generation/chart';
+import { project } from './generation/chart';
 import './trail.css';
 
 type StopData = {
@@ -25,23 +36,33 @@ type StopData = {
   status: Status;
   number: number;
   next: boolean;
+  located: boolean;
+  beaconLabel: boolean;
   guardian: boolean;
+  route?: string;
   asset: Asset;
   material: Material;
 };
 function Stop({ data }: NodeProps) {
-  const { activity, title, status, number, next } = data as StopData;
-  const detail = useStore((s) =>
-    s.transform[2] < 0.41 ? ' overview-only' : s.transform[2] < 0.72 ? ' compact-stop' : '',
-  );
-  const { label, icon: Icon } = activities[activity];
+  const { activity, title, status, number, next, located, route } = data as StopData;
+  const zoom = useStore((s) => s.transform[2]);
+  const detail = zoom < 0.41 ? ' overview-only' : '';
   return (
-    <div className={'trail-stop ' + status + (next ? ' next' : '') + detail}>
+    <div
+      className={
+        'trail-stop ' +
+        status +
+        (next ? ' next' : '') +
+        (located ? ' located' : '') +
+        (route ? ' route-start' : '') +
+        detail
+      }
+    >
       <div className="trail-marker">
         <svg viewBox="-86 -160 172 168" width="162" height="158" aria-hidden="true">
           <Sprite
             kind={(data as StopData).asset}
-            size={151}
+            size={route ? 151 : 122 + ((number * 17) % 29)}
             material={(data as StopData).material}
             lit={status === 'completed'}
           />
@@ -51,7 +72,7 @@ function Stop({ data }: NodeProps) {
             </g>
           )}
         </svg>
-        <b>
+        <b style={{ scale: Math.min(2, Math.max(0.55, 1.12 / zoom)) }}>
           {status === 'completed' ? (
             <Check size={17} />
           ) : status === 'locked' ? (
@@ -61,30 +82,123 @@ function Stop({ data }: NodeProps) {
           )}
         </b>
       </div>
-      <div className="trail-sign" title={title}>
-        <small>
-          <Icon size={14} style={{ display: 'inline' }} />{' '}
-          {next ? 'Next · ' : status === 'locked' ? 'Practice · ' : ''}
-          {label}
-        </small>
-        <strong>{activity === 'flashcards' ? title.replace(/ Flashcards$/i, '') : title}</strong>
-      </div>
+      {!(data as StopData).beaconLabel && (
+        <div
+          className="map-stop-name"
+          title={title}
+          style={{ transform: 'translateX(-50%) scale(' + 1 / zoom + ')' }}
+        >
+          <MapLabel kind="stop">
+            {route ?? (activity === 'flashcards' ? title.replace(/ Flashcards$/i, '') : title)}
+          </MapLabel>
+        </div>
+      )}
     </div>
   );
 }
 
 const nodeTypes = { stop: Stop };
 
+export function rememberedView(id: string, narrow: boolean) {
+  try {
+    const v = JSON.parse(localStorage.getItem('wf:valley:' + id + ':' + narrow) ?? 'null');
+    if (
+      v &&
+      Number.isFinite(v.x) &&
+      Number.isFinite(v.y) &&
+      Number.isFinite(v.zoom) &&
+      v.zoom >= 0.045 &&
+      v.zoom <= 2.2
+    )
+      return {
+        x: v.x as number,
+        y: v.y as number,
+        zoom: v.zoom as number,
+        anchor: typeof v.anchor === 'string' ? v.anchor : undefined,
+      };
+  } catch {
+    /* Saving the camera is optional. */
+  }
+}
+
+export type MapTarget = { id: string; beacon?: boolean; locate?: boolean; question?: string; point?: Point };
+
+// A navigation request is consumed once. Lesson dialogs and ordinary re-renders
+// must never keep snapping the learner back after they pan away.
+function Locate({ target, map }: { target: MapTarget; map: NonNullable<World['chart']> }) {
+  const camera = useReactFlow();
+  const width = useStore((s) => s.width),
+    height = useStore((s) => s.height);
+  const handled = useRef<MapTarget>();
+  useEffect(() => {
+    if (!width || !height || handled.current === target) return;
+    const stop = map.plots.find((p) => p.id === target.id);
+    if (validBeacon(target.point)) {
+      handled.current = target;
+      void camera.setCenter(target.point.x, target.point.y - 36, { zoom: 1.1 });
+      return;
+    }
+    if (!stop) return;
+    const p = project(stop);
+    const spot = (target.beacon || (target.locate && width < 820)) && surveyPoint(map, target.id);
+    const zoom = spot
+      ? Math.min(
+          1.16,
+          (width - 18) / (Math.abs(spot.x - p.x) + 210),
+          (height - 166) / (Math.abs(spot.y - p.y) + 186),
+        )
+      : Math.min(1.16, width / 298, height / 422);
+    const x = spot ? p.x + (spot.x - p.x) * 0.55 : p.x;
+    const y = spot ? (spot.y + p.y) / 2 - (spot.y < p.y ? -10 : 38) : p.y - 60;
+    handled.current = target;
+    void camera.setCenter(x, y, { zoom: Math.max(0.45, zoom) });
+  }, [camera, map, target, width, height]);
+  return null;
+}
+
+// The sheet borrows the camera, so dismissal returns to the exact pan and zoom.
+// No lesson, focus or note action can modify the underlying chart.
+function FrameSelection({ map, id }: { map: NonNullable<World['chart']>; id: string }) {
+  const camera = useReactFlow();
+  const width = useStore((s) => s.width),
+    height = useStore((s) => s.height);
+  useEffect(() => {
+    const stop = map.plots.find((p) => p.id === id);
+    if (!stop || !width || !height) return;
+    const before = camera.getViewport(),
+      p = project(stop);
+    const spot = surveyPoint(map, id);
+    const zoom = Math.max(0.46, Math.min(0.84, width / 452, height / 780));
+    const bias = spot ? Math.sign(spot.x - p.x) * Math.min(94, (width * 0.21) / zoom) : 0;
+    void camera.setCenter(p.x + bias, p.y + (height * 0.065) / zoom, { zoom });
+    return () => {
+      void camera.setViewport(before);
+    };
+  }, [camera, map, id, width, height]);
+  return null;
+}
+
 export default function TrailMap({
   world,
+  area = 0,
+  travel,
+  anchor,
   onSelect,
-  onDiscover,
   onSite,
+  target,
+  previewTools,
+  actions,
 }: {
+  actions?: MapActions;
+  area?: number;
+  travel?: (id: number) => void;
+  target?: MapTarget;
+  previewTools?: ReactNode;
   world: World;
-  onSite: (id:string)=>void;
+  anchor?: string;
+  onSite: (id: string) => void;
   onSelect: (id: string) => void;
-  onDiscover: (id: string) => void;
+  onDiscover?: (id: string) => void;
 }) {
   const [narrow, setNarrow] = useState(() => window.innerWidth < 820);
   useEffect(() => {
@@ -93,21 +207,55 @@ export default function TrailMap({
     query.addEventListener('change', change);
     return () => query.removeEventListener('change', change);
   }, []);
-  const [overview, toggle] = useState(() => innerHeight > 680);
+  const surface = useRef<HTMLDivElement>(null);
+  const settle = useRef<number>();
+  useEffect(() => () => window.clearTimeout(settle.current), []);
+  // An interrupted zoom can report its end after the next zoom starts.
+  // Keep the layer until the last actual camera update has settled.
+  const moving = () => {
+    surface.current?.toggleAttribute('data-moving', true);
+    window.clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => surface.current?.removeAttribute('data-moving'), 180);
+  };
+  const flow = useRef<Pick<ReactFlowInstance, 'screenToFlowPosition'>>();
+  const [draft, change] = useState<Draft>();
+  const placing = draft?.step === 'place';
+  const placeAt = (e: { clientX: number; clientY: number }) => {
+    if (!placing || !flow.current) return;
+    const point = flow.current.screenToFlowPosition({ x: e.clientX, y: e.clientY });
+    change({ ...draft, point, step: 'ask', moving: false });
+  };
+  useEffect(() => {
+    if (target?.beacon)
+      change({ question: target.question ?? '', step: target.point ? 'ask' : 'place', point: target.point });
+  }, [target]);
+  const [inspected, inspect] = useState<string>();
+  useEffect(() => {
+    inspect(undefined);
+  }, [target, narrow]);
   const home =
     climates[biomeAt(world.chart!, world.expedition?.expedition.plan?.regions, world.chart!.plots[0].id)];
-  const map = world.chart!;
-  const basin=safeBasin(map);
-  const state=useMemo(()=>parseVillageState(basin && world.villages?.[basin.id]),[basin,world.villages]);
-  const scene=villageScene(state,!world.story?.off);
-  const box=useMemo(()=>bounds(map),[map]);
+  const map = useMemo(() => areaChart(world, area), [world, area]);
+  const basin = safeBasin(map);
+  const state = useMemo(
+    () => parseVillageState(basin && world.villages?.[basin.id]),
+    [basin, world.villages],
+  );
+  const scene = villageScene(state, !world.story?.off);
+  const completed = useMemo(
+    () => world.modules.filter((m) => m.completed || m.discovery).map((m) => m.id),
+    [world.modules],
+  );
+  const box = useMemo(() => bounds(map), [map]);
   const nodes = useMemo(() => {
     const modules = world.expedition!.expedition.modules;
     const current = world.modules.find((item) => statusOf(world, item) === 'current');
     const counts = new Map<string, number>();
-    const nodes = modules.map((m, i) => {
+    const nodes = modules.flatMap((m, i) => {
+      const plot = map.plots.find((p) => p.id === m.key);
+      if (!plot || area) return [];
       const status = statusOf(world, world.modules.find((item) => item.id === m.key)!);
-      const { x, y } = project(map.plots[i]);
+      const { x, y } = project(plot);
       const position = { x: x - 90, y: y - 132 };
       const plan = world.expedition!.expedition.plan;
       const role =
@@ -140,6 +288,7 @@ export default function TrailMap({
           status === 'current' ? 'ready' : status === 'locked' ? 'practice' : status,
         ].join(' · '),
         data: {
+          route: !inspected && !target && region?.id === 'route-' + i && i < 3 ? region.title : undefined,
           guardian: m.type === 'quiz' && !world.story?.off && status !== 'completed',
           asset,
           material,
@@ -147,41 +296,42 @@ export default function TrailMap({
           title: m.title,
           status,
           number: i + 1,
-          next: m.key === current?.id,
+          next: m.key === (previewTools ? anchor : current?.id),
+          located: m.key === (inspected ?? anchor),
+          beaconLabel: !!target?.point && target.id === m.key && !inspected,
         },
       };
     });
     return nodes;
-  }, [world, map]);
-  const key = 'wf:valley:' + world.id + ':' + narrow;
-  const camera = useMemo(() => {
-    try {
-      const v = JSON.parse(localStorage.getItem(key) ?? 'null');
-      return v &&
-        Number.isFinite(v.x) &&
-        Number.isFinite(v.y) &&
-        Number.isFinite(v.zoom) &&
-        v.zoom >= 0.045 &&
-        v.zoom <= 2.2
-        ? v
-        : null;
-    } catch {
-      return null;
-    }
-  }, [key]);
+  }, [world, map, anchor, previewTools, inspected, target, area]);
+  const viewId = area ? world.id + '@' + area : world.id;
+  const key = 'wf:valley:' + viewId + ':' + narrow;
+  const camera = useMemo(
+    () => (previewTools ? undefined : rememberedView(viewId, narrow)),
+    [viewId, narrow, previewTools],
+  );
+  // The pan limit needs room for half a screen beyond a coastal lesson. Otherwise
+  // React Flow clamps a correctly centered camera when it is restored on desktop.
+  const padX = Math.max(150, Math.min(650, innerWidth * 0.44 - 235));
+  const padY = Math.max(150, Math.min(480, innerHeight * 0.44 - 220));
   const { gate } = useMemo(() => clearings(map), [map]);
-  const end = map.plots[map.plots.length - 1].id;
-  const frontier = useMemo(() => frontierGate(map, end), [map, end]);
-  const stage = world.story?.off ? 0 : chapter(world);
+  const origin = world.modules.find((m) => m.id === anchor) ?? world.modules[0];
+  const beacons = world.modules.filter((m) => validBeacon(m.beacon) && (m.area ?? 0) === area);
+  const index = world.modules.findIndex((m) => m.id === inspected);
+  const selected = world.modules[index];
+  const choose = (id: string) => {
+    if (previewTools || area || !narrow) onSelect(id);
+    else inspect(id);
+  };
+  const stage = area || world.story?.off ? 0 : chapter(world);
   return (
-    <div className={'trail painted-trail' + (home.night ? ' night' : '')}>
-      <FieldGuide world={world} travel={onSelect} />
-      {map.plots.length < 20 && (
-        <button className="unwritten" onClick={() => onDiscover(end)}>
-          <Sparkles size={18} /> The Unwritten
-        </button>
-      )}
-      {stage === 3 && overview && (
+    <div
+      ref={surface}
+      className={'trail painted-trail' + (home.night ? ' night' : '')}
+      data-inspect={!!selected}
+      data-placing={placing}
+    >
+      {stage === 3 && !narrow && (
         <span className="field-signal" aria-label="Infinity signal">
           ∞
         </span>
@@ -190,6 +340,9 @@ export default function TrailMap({
       <ReactFlow
         key={key}
         nodes={nodes}
+        onInit={(instance) => {
+          flow.current = instance;
+        }}
         edges={[]}
         nodeTypes={nodeTypes}
         nodesDraggable={false}
@@ -197,56 +350,79 @@ export default function TrailMap({
         elementsSelectable={false}
         minZoom={0.045}
         maxZoom={2.2}
-        translateExtent={[[box.x-150,box.y-150],[box.x+box.width+150,box.y+box.height+150]]}
-        fitView={!camera}
-        defaultViewport={camera ?? undefined}
+        translateExtent={[
+          [
+            Math.min(box.x - padX, ...beacons.map((m) => m.beacon!.x - innerWidth * 0.52)),
+            Math.min(box.y - padY, ...beacons.map((m) => m.beacon!.y - innerHeight * 0.58)),
+          ],
+          [
+            Math.max(box.x + box.width + padX, ...beacons.map((m) => m.beacon!.x + innerWidth * 0.52)),
+            Math.max(box.y + box.height + padY, ...beacons.map((m) => m.beacon!.y + innerHeight * 0.52)),
+          ],
+        ]}
+        fitView={!area && !camera && !previewTools && !target}
+        defaultViewport={
+          camera ?? (area ? { x: innerWidth / 2, y: innerHeight / 2, zoom: narrow ? 0.64 : 0.82 } : undefined)
+        }
         fitViewOptions={{
           nodes: nodes.slice(0, 3),
           padding: narrow
-            ? { top: '54px', bottom: overview ? '147px' : '73px', left: '16px', right: '16px' }
+            ? {
+                top: '90px',
+                bottom: '165px',
+                left: '22px',
+                right: '22px',
+              }
             : 0.28,
-          maxZoom: 1.23,
+          maxZoom: nodes[0]?.data.route ? 0.93 : 1.23,
         }}
+        onMove={moving}
         onMoveEnd={(_, v) => {
+          if (previewTools || selected) return;
           try {
-            localStorage.setItem(key, JSON.stringify(v));
+            localStorage.setItem(key, JSON.stringify({ ...v, anchor: origin.id }));
           } catch {
             /* Storage optional */
           }
         }}
-        onNodeClick={(_, node) => onSelect(node.id)}
+        onNodeClick={(e, node) => (placing ? placeAt(e) : choose(node.id))}
+        onPaneClick={(e) => (placing ? placeAt(e) : inspect(undefined))}
         onKeyDown={(e) => {
           const id = (e.target as HTMLElement).closest<HTMLElement>('.react-flow__node')?.dataset.id;
           if (id && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
-            onSelect(id);
+            choose(id);
           }
         }}
       >
+        {target && <Locate target={target} map={map} />}
+        {selected && <FrameSelection map={map} id={selected.id} />}
         <ViewportPortal>
           <Landscape
             state={state}
             scene={scene}
-            effect={activeEffect(world)}
-            event={world.story?.off ? undefined : world.event}
+            effect={area ? undefined : activeEffect(world)}
+            event={area || world.story?.off ? undefined : world.event}
             expedition={world.scenario === 'expedition'}
             regions={world.expedition?.expedition.plan?.regions}
             map={map}
-            lit={world.modules.some((m) => m.completed)}
+            lit={completed.length > 0}
+            completed={completed}
+            lore={!world.story?.off}
+            moved={world.story?.finds?.includes('refuge')}
           />
-          {frontier && (
-            <button
-              className="ghost-landmark nodrag nopan"
-              aria-label="Expand the frontier"
-              onClick={() => onDiscover(end)}
-              style={{ left: project(frontier).x - 53, top: project(frontier).y - 83 }}
-            >
-              <svg width="106" height="96" viewBox="-53 -93 106 96">
-                <Sprite kind="ghost" size={99} />
-              </svg>
-              <span>+ Discover</span>
-            </button>
-          )}
+          {!previewTools &&
+            beacons.map((m) => (
+              <Lantern
+                key={m.id}
+                point={m.beacon!}
+                name={m.title}
+                label={!draft && !selected && target?.id === m.id}
+                open={() => choose(m.id)}
+              />
+            ))}
+          {draft?.step === 'ask' && draft.point && <Lantern name="" point={draft.point} />}
+
           {stage >= 2 && gate && (
             <svg
               aria-hidden="true"
@@ -288,7 +464,43 @@ export default function TrailMap({
             </svg>
           )}
         </ViewportPortal>
-        <Travel world={world} overview={overview} toggle={toggle} visit={onSite}/>
+        {previewTools ??
+          (actions && (
+            <Travel
+              scene={scene}
+              state={state}
+              world={world}
+              anchor={origin.id}
+              actions={actions}
+              area={area}
+              travel={travel}
+              map={map}
+              draft={draft}
+              change={(value) => {
+                inspect(undefined);
+                change(value);
+              }}
+              selected={
+                selected && {
+                  id: selected.id,
+                  number: index + 1,
+                  title: selected.title,
+                  type: activities[world.expedition!.expedition.modules[index].type].label,
+                  saved: !!selected.discovery,
+                  onOpen: () => onSelect(selected.id),
+                  onClose: () => inspect(undefined),
+                  onPlace:
+                    world.modules.length < 20
+                      ? () => {
+                          inspect(undefined);
+                          change({ step: 'place', question: '' });
+                        }
+                      : undefined,
+                }
+              }
+              visit={onSite}
+            />
+          ))}
       </ReactFlow>
     </div>
   );

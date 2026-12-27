@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
 export default function Sheet({
@@ -12,17 +12,29 @@ export default function Sheet({
 }) {
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = ref.current!;
+    const trigger = document.activeElement;
     node.showModal();
-    return () => node.close();
+    return () => {
+      // Close before React detaches the dialog. Otherwise Chromium may leave
+      // keyboard focus on the document behind the stop sheet.
+      node.close();
+      if (document.activeElement === document.body && trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog
       ref={ref}
       className="lg-sheet"
       aria-labelledby={titleId}
-      onCancel={close}
+      onCancel={(event) => {
+        // A nested exercise owns Escape. Leave its parent and the draft open.
+        event.stopPropagation();
+        event.preventDefault();
+        close();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) close();
       }}

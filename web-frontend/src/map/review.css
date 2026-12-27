@@ -1,0 +1,326 @@
+.map-review {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  color: #f8f4e7;
+  background: #08151b;
+  isolation: isolate;
+}
+.map-review.atlas-mode {
+  grid-template-columns: minmax(268px, 23%) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.map-review > header {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  background: #0b1b20;
+  border-bottom: 1px solid #ffffff26;
+  padding: 8px 20px;
+}
+.map-review :is(header, footer, aside, .review-zoom) :is(button, a),
+.map-review .review-open {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.map-review nav {
+  display: flex;
+  border: 1px solid #a3e0ca45;
+  border-radius: 12px;
+  padding: 3px;
+}
+.map-review nav a {
+  padding: 0 16px;
+  border-radius: 9px;
+}
+.map-review nav a[aria-current] {
+  color: #0b1b20;
+  background: #d1f0c5;
+}
+.map-review :is(aside, header, footer, .review-zoom) svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.map-review small {
+  color: #c1cec6;
+  font-size: 14px;
+}
+.map-review > aside,
+.map-review > footer {
+  background: #10242a;
+}
+.review-canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.atlas-mode .review-canvas {
+  grid-column: 2;
+  grid-row: 2;
+}
+.map-review > aside {
+  grid-area: 2/1;
+  padding: 30px 16px;
+  overflow-y: auto;
+}
+.map-review h1 {
+  font-size: clamp(20px, 1.8vw, 30px);
+  line-height: 1.18;
+  color: inherit;
+  margin: 0;
+}
+.map-review > aside h1::after {
+  content: '✧';
+  color: #f6d48d;
+  font-size: 0.9em;
+  margin-left: 10px;
+}
+.map-review > aside p {
+  color: #c1cec6;
+  line-height: 1.4;
+  margin: 10px 0 22px;
+}
+.map-review > aside ol {
+  display: grid;
+  gap: 6px;
+}
+.map-review > aside li button[aria-pressed] {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 13px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  gap: 14px;
+}
+.map-review > aside li button svg {
+  margin-left: auto;
+  color: #d8e6ca;
+}
+.map-review > aside li span {
+  width: 27px;
+  height: 27px;
+  flex: none;
+  border-radius: 50%;
+  background: #0b181e;
+  border: 1px solid #91ada0;
+  display: grid;
+  place-items: center;
+}
+.map-review > aside li button[aria-pressed='true'] {
+  background: #1e3b3b;
+  border-color: #86a68a;
+}
+.map-review > aside li button[aria-pressed='true'] span {
+  background: #d8f394;
+  color: #0b181e;
+}
+.map-review > aside strong {
+  display: block;
+  line-height: 1.25;
+}
+.map-review button.review-open {
+  border-radius: 10px;
+  background: #ceef92;
+  color: #0b191c;
+  padding: 8px 20px;
+}
+.map-review > aside .review-open {
+  width: 100%;
+  margin-top: 22px;
+}
+.map-review > footer {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+.map-review > footer div {
+  min-width: min(310px, 36vw);
+}
+.map-review
+  :is(header, footer, aside, .review-zoom)
+  :is(button, a):hover:not(.review-open, .map-review nav a[aria-current]) {
+  background-color: #ffffff16;
+  border-radius: 9px;
+}
+.map-review :is(a, button, .react-flow__node):focus-visible {
+  outline: 3px solid #ffcb61;
+  outline-offset: 2px;
+}
+.map-review .review-locations.travel {
+  bottom: 12px;
+  white-space: nowrap;
+}
+.map-review.trail-mode .lg-sheet .folio-engraving {
+  display: none;
+}
+.map-review.atlas-mode .lg-sheet .folio-engraving {
+  opacity: 0.58;
+}
+.map-review .painted-trail .trail-marker b {
+  right: 6px;
+  top: 34px;
+}
+.map-review .review-canvas .react-flow__node:focus-visible {
+  outline: 3px solid #ffcb61;
+}
+.map-review .painted-trail .overview-only .trail-marker b {
+  scale: 2.9;
+}
+.map-review .review-canvas .painted-trail .trail-marker > svg:first-child {
+  scale: 0.78;
+}
+.map-review .review-zoom {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  right: 14px;
+  display: grid;
+  background: #0b1b20ed;
+  border: 1px solid #81b5a867;
+  color: #fffdee;
+  border-radius: 12px;
+}
+.map-review .trail-stop:not(.next) .trail-sign,
+.atlas-mode .trail-sign,
+.map-review .trail-sign small {
+  display: none !important;
+}
+.map-review .trail-stop.next .trail-marker b {
+  background: #d8f394;
+  color: #102523;
+}
+.map-review .trail-stop:not(.next) .trail-marker b {
+  background: #102523;
+  color: white;
+}
+@media (max-width: 760px) {
+  .map-review.atlas-mode {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .map-review > header {
+    padding: 6px 12px;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .map-review > header small {
+    width: 100%;
+    font-size: 12px;
+    text-align: center;
+  }
+  .map-review nav a {
+    padding: 0 13px;
+  }
+  .map-review > footer {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    text-align: center;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+  .map-review > footer .review-open {
+    grid-column: 1/-1;
+  }
+  .atlas-mode .review-canvas {
+    grid-column: 1;
+  }
+  .map-review > aside {
+    grid-area: 3/1;
+    padding: 10px 14px;
+    max-height: 39dvh;
+  }
+  .map-review > aside p {
+    display: none;
+  }
+  .map-review > aside ol {
+    margin-top: 6px;
+    gap: 2px;
+  }
+  .map-review > aside li button[aria-pressed] {
+    padding: 4px 6px;
+    gap: 8px;
+  }
+  .map-review > aside li div {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .map-review > aside li button strong {
+    font-size: 14px;
+  }
+  .map-review > aside li small {
+    font-size: 12px;
+  }
+  .map-review > aside li button svg {
+    display: none;
+  }
+  .map-review .review-canvas .review-zoom {
+    top: 10px;
+    right: 9px;
+    display: flex;
+  }
+  .map-review .review-zoom button {
+    min-width: 41px;
+    min-height: 41px;
+  }
+  .map-review .painted-trail .trail-marker b {
+    right: 13px;
+    top: 54px;
+  }
+  .map-review > aside .review-open {
+    margin-top: 8px;
+  }
+  .map-review .review-locations.travel button {
+    flex-direction: row;
+    gap: 4px;
+    padding: 2px 8px;
+  }
+  .map-review .review-locations.travel button:last-child {
+    min-width: 0;
+  }
+  .map-review .review-zoom {
+    top: 8px;
+    right: 8px;
+  }
+}
+@media (max-height: 500px) {
+  .map-review > header small,
+  .map-review > aside h1,
+  .map-review > aside p {
+    display: none;
+  }
+  .map-review > footer {
+    display: flex;
+    padding: 6px;
+  }
+  .map-review > footer div {
+    min-width: 0;
+  }
+  .map-review > footer h1 {
+    font-size: 16px;
+  }
+  .map-review.atlas-mode {
+    grid-template-columns: min(38vw, 270px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .atlas-mode .review-canvas {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .map-review > aside {
+    grid-area: 2/1;
+    max-height: none;
+  }
+}

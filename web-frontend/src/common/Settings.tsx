@@ -1,11 +1,13 @@
+import { useTeachingSupport } from '../hooks/useTeachingSupport';
 import { useState } from 'react';
-import { AudioLines, Check, Settings2, Sparkles, SlidersHorizontal, Map, List } from 'lucide-react';
+import { AudioLines, Settings2, Sparkles, SlidersHorizontal, Map, List } from 'lucide-react';
 import { useProfileName } from '../hooks/useProfile';
 import { usePreferences, setPreferences } from '../hooks/usePreferences';
-import { personalities, readGuide, saveGuide, type Guide } from '../services/guide';
+import { preferences, defaults, saveGuide } from '../services/guide';
 import SoundSettings from '../audio';
 import Sheet from '../study/Sheet';
-import InfinityBot from './InfinityBot';
+import CustomizeInfinity, { guideSummary } from './CustomizeInfinity';
+import './customize.css';
 import '../study/study.css';
 
 function Toggle({ label, value, change }: { label: string; value: boolean; change: () => void }) {
@@ -19,57 +21,23 @@ function Toggle({ label, value, change }: { label: string; value: boolean; chang
   );
 }
 function GuideOptions() {
-  const [guide, setGuide] = useState(readGuide);
+  const support = useTeachingSupport();
+  const { liveAI } = usePreferences();
+  const [guide, setGuide] = useState(preferences);
   const [saved, report] = useState(true);
-  const voice = personalities[guide.style];
-  function change(value: Guide) {
+  function change(value: typeof defaults) {
     setGuide(value);
     report(saveGuide(value));
   }
   return (
-    <div className="grid gap-4">
-      <div className="wf-voice">
-        <InfinityBot
-          size={72}
-          mood={
-            guide.style === 'rival'
-              ? 'determined'
-              : guide.style === 'clumsy'
-                ? 'surprised'
-                : guide.humor
-                  ? 'playful'
-                  : guide.style === 'direct'
-                    ? 'thinking'
-                    : 'happy'
-          }
-        />
-        <p aria-live="polite">
-          {voice.greeting} {guide.humor && voice.joke}
-        </p>
-      </div>
-      <div role="group" aria-label="Teaching style" className="grid grid-cols-2 gap-2">
-        {(Object.keys(personalities) as Guide['style'][]).map((style) => (
-          <button
-            className="wf-option"
-            aria-pressed={style === guide.style}
-            key={style}
-            onClick={() => change({ ...guide, style })}
-          >
-            {guide.style === style && <Check size={17} />}
-            {personalities[style].name}
-          </button>
-        ))}
-      </div>
-      <Toggle
-        label="Gentle humor"
-        value={guide.humor}
-        change={() => change({ ...guide, humor: !guide.humor })}
-      />
-      <p className="text-sm text-ink-700" role="status">
-        {saved
-          ? 'This style guides future AI requests. Saved lessons and reviewed paths stay as they are.'
-          : 'Could not save your choice on this device.'}
-      </p>
+    <div className="grid gap-3">
+      <CustomizeInfinity guide={guide} liveAI={liveAI} support={support?.guide} change={change} />
+      <button type="button" className="wf-link min-h-11" onClick={() => change(defaults)}>
+        Restore teaching defaults
+      </button>
+      {!saved && (
+        <p role="status">This choice only lasts until you reload. Browser storage is unavailable.</p>
+      )}
     </div>
   );
 }
@@ -80,6 +48,10 @@ function Preferences() {
   const p = usePreferences();
   return (
     <div className="grid gap-4">
+      <Toggle label="Live AI" value={p.liveAI} change={() => report(setPreferences({ liveAI: !p.liveAI }))} />
+      <p className="text-sm text-ink-700">
+        Only an explicit preview sends a question. Reviewed lessons and saved work are always available.
+      </p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -156,18 +128,24 @@ const panels = [
   ['Infinity', Sparkles],
   ['Sound', AudioLines],
 ] as const;
-export default function Settings({ teaching = false }: { teaching?: boolean }) {
+export default function Settings({
+  teaching = false,
+  onDismiss,
+}: {
+  teaching?: boolean;
+  onDismiss?: () => void;
+}) {
   const [open, show] = useState(false);
   const [panel, pick] = useState(teaching ? 1 : 0);
   return (
     <>
-      {teaching ? (
+      {onDismiss ? null : teaching ? (
         <button
           type="button"
           className="font-semibold text-forest underline underline-offset-2"
           onClick={() => show(true)}
         >
-          Teaching style · {personalities[readGuide().style].name}
+          Teaching style · {guideSummary(preferences())}
         </button>
       ) : (
         <div>
@@ -182,11 +160,12 @@ export default function Settings({ teaching = false }: { teaching?: boolean }) {
           </button>
         </div>
       )}
-      {open && (
+      {(open || onDismiss) && (
         <Sheet
           title="Settings"
           close={() => {
             show(false);
+            onDismiss?.();
           }}
         >
           <div className="wf-options" role="group" aria-label="Settings section">

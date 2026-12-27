@@ -159,14 +159,16 @@
 }
 
 .painted-trail {
-  background: #067f98;
+  background: radial-gradient(ellipse at 47% 45%, #111e23, #04080e 64%, #020307);
   isolation: isolate;
-}
-.painted-trail.night {
-  background: #10163f;
 }
 .painted-trail .react-flow__viewport {
   isolation: isolate;
+}
+/* Reuse the masked terrain while the camera moves. Release the layer when
+   settled so the artwork renders sharply at the final scale. */
+.painted-trail[data-moving] .react-flow__viewport {
+  will-change: transform;
 }
 .painted-trail .landscape {
   position: absolute;
@@ -200,39 +202,6 @@
 .painted-trail .trail-marker b svg:first-child {
   position: static;
   filter: none;
-}
-.painted-trail .trail-sign {
-  margin-top: 1px;
-  box-shadow:
-    0 3px 1px #31433253,
-    0 5px 18px #182c342b;
-  border: 1.5px solid #fff9db;
-  background: #fffaf0;
-  border-radius: 13px;
-  padding: 7px 12px;
-}
-.painted-trail .trail-sign small {
-  margin-bottom: 2px;
-  letter-spacing: 0.025em;
-}
-.painted-trail .trail-sign strong {
-  font-weight: 750;
-  line-height: 1.14;
-}
-.painted-trail .trail-stop.current:has(.trail-marker b) .trail-sign {
-  color: #1c392f;
-}
-.painted-trail .trail-stop.completed .trail-sign {
-  background: #d2f5be;
-  border-color: #92d396;
-}
-.painted-trail .trail-stop.next .trail-sign {
-  background: #163f34;
-  color: #fff !important;
-  border-color: #def584;
-}
-.painted-trail .trail-stop.next .trail-sign small {
-  color: #d6f899;
 }
 .painted-trail .trail-stop.next .trail-marker b {
   background: #c8f578;
@@ -305,12 +274,6 @@
   pointer-events: none;
 }
 @media (max-width: 819px) {
-  .painted-trail .trail-sign strong {
-    font-size: 18px;
-  }
-  .painted-trail .trail-sign small {
-    font-size: 15px;
-  }
   .field-trigger,
   .unwritten {
     top: 8px;
@@ -367,16 +330,10 @@
     }
   }
 }
-.painted-trail .trail-sign {
-  position: relative;
-  min-width: 110px;
-}
 .painted-trail .trail-stop .trail-marker {
   flex: 0 0 134px;
 }
-.painted-trail .trail-sign small {
-  font-weight: 700;
-}
+
 .ghost-landmark:before {
   content: '';
   position: absolute;
@@ -397,30 +354,4 @@
 }
 .painted-trail .trail-stop.locked {
   color: #24483c;
-}
-
-.painted-trail .compact-stop .trail-sign {
-  padding: 8px;
-  width: 207px;
-  max-width: none;
-  flex: none;
-}
-.painted-trail .compact-stop .trail-sign strong {
-  font-size: 24px;
-}
-.painted-trail .compact-stop .trail-sign small {
-  display: none;
-}
-.painted-trail :is(.compact-stop, .overview-only) .trail-marker b {
-  scale: 1.45;
-}
-.painted-trail .overview-only .trail-marker b {
-  scale: 2.3;
-  right: 0;
-}
-.painted-trail .overview-only .trail-sign {
-  display: none;
-}
-.painted-trail .overview-only:focus-visible .trail-sign {
-  display: block;
 }
