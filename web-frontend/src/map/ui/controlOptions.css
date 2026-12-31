@@ -1,0 +1,119 @@
+/* Map review only. The standard view keeps the selected B controls. */
+.wf-map-ui:is([data-variant=c], [data-variant=d]) {
+  --ink: #172f2c;
+  --paper: #faf6ea;
+  --night: #102322;
+  --line: #ffffff29;
+  --lift: 0 4px 14px #07130f40;
+  & .wf-map-top .wf-map-glass, & > .wf-map-camera {
+    background: var(--night);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--lift);
+  }
+  &:has(.bm-panel) > .wf-map-camera { display: none; }
+  & .study-dock { gap: 4px; }
+  & .study-dock > .sd-beacon[aria-expanded=true] { box-shadow: none; }
+  & .study-dock .sd-caption { flex: 1; }
+  & .study-dock .sd-study { min-width: 0; }
+  & .bm-choice svg { flex-shrink: 0; }
+  & .study-dock > button {
+    border: 0;
+    box-shadow: none;
+    border-radius: 8px;
+    background: transparent;
+    min-height: 60px;
+  }
+  & .sd-book { background: none; width: auto; }
+  & .sd-caption strong { font-size: 1.125rem; }
+  & .sd-beacon { gap: 9px; }
+  & .bm-panel {
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 30px #05181536;
+    border-radius: 14px;
+    padding: 8px;
+    background: var(--night);
+  }
+  & .bm-choice { border-radius: 7px; }
+  & .bm-head h2 { font-size: 1.25rem; }
+  & .bm-head { border-color: var(--line); }
+  & .study-dock button:focus-visible { outline-offset: -4px; outline-color: currentColor; }
+  & .study-dock > button:hover { filter: none; background-color: #ffffff12; }
+  @container (min-width: 51.01rem) {
+    & .sd-places { flex-direction: row; font-size: .95rem; gap: 9px; }
+  }
+  @container (max-width: 51rem) {
+    & .study-dock > button { gap: 3px; min-height: 66px; }
+    & .sd-caption strong { font-size: 1rem; }
+    & .sd-beacon { padding-inline: 2px; }
+  }
+}
+
+/* C: one light instrument strip, with a small paper flyout. */
+.wf-map-ui[data-variant=c] {
+  & .study-dock {
+    width: min(42rem, 100% - 20px);
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    border-radius: 13px;
+    background: var(--paper);
+    padding: 5px;
+    box-shadow: var(--lift);
+    pointer-events: auto;
+  }
+  & .sd-places, & .sd-places svg, & .sd-study { color: var(--ink); }
+  & .study-dock > .sd-study {
+    flex: 1;
+    max-width: none;
+    border-left: 1px solid #29403830;
+    border-radius: 0;
+  }
+  & .study-dock > button:hover, & .bm-choice:hover { background: #e9e7da; }
+  & .study-dock > .sd-beacon { background: #193b34; color: #fff9ec; }
+  & .sd-beacon svg { color: #efcf8b; }
+  & .study-dock > .sd-beacon:is(:hover,[aria-expanded=true]) { background: #285548; }
+  & .bm-panel { background: var(--paper); --line: #263a3226; }
+  & .bm-panel :is(h2,button,svg) { color: var(--ink); }
+  & .bm-choice small { color: #51645d; }
+  & .bm-choice > svg:first-child { color: #835921; }
+  @container (max-width: 19rem) {
+    & .study-dock > .sd-study { flex: 1 0 100%; border: 0; }
+  }
+}
+
+/* D: quiet map edges, an uninterrupted middle and short command list. */
+.wf-map-ui[data-variant=d] {
+  & .wf-map-top::before {
+    content: "";
+    position: absolute;
+    inset: -60px -60px -42px;
+    background: linear-gradient(#081517 30%, #081517a8 64%, transparent);
+    z-index: -1;
+    pointer-events: none;
+  }
+  & .wf-map-top .wf-map-glass { background: transparent; border: 0; box-shadow: none; }
+  & .study-dock {
+    inset: auto 0 0;
+    padding: 8px max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+    background: #101f20;
+    border-top: 1px solid #ffffff30;
+    pointer-events: auto;
+  }
+  & .study-dock > .sd-study { border-left: 1px solid var(--line); border-radius: 0; }
+  & .sd-caption { color: #b8cec5; }
+  & .sd-study, & .sd-caption strong { color: var(--paper); }
+  & .study-dock > .sd-beacon { border: 1px solid #e9c68270; }
+  & .bm-panel { right: 16px; bottom: calc(100% + 10px); width: min(20rem, 100% - 32px); }
+  & .bm-choice small { display: none; }
+  & .study-dock > .sd-beacon[aria-expanded=true] { background: #f3d8a218; }
+  & .bm-choice { padding-block: 14px; font-weight: 500; }
+  & .bm-choice + .bm-choice { border-top: 1px solid var(--line); border-radius: 0; }
+  @container (max-width: 51rem) {
+    & .study-dock { padding-inline: 8px; }
+    & .bm-panel { right: 8px; width: min(22rem, 100% - 16px); }
+  }
+}
+@media (forced-colors:active) {
+  .wf-map-ui[data-variant] .study-dock > button { border: 1px solid ButtonText; }
+}

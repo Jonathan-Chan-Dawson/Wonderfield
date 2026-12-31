@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { StudyDock, type StudyAction } from './StudyDock';
 import { MapIcon } from './MapIcon';
 import './mapOverlay.css';
+import { layout } from './layout';
+import './controlOptions.css';
 
 type Action = () => void;
 type CameraProps = { onZoomIn: Action; onZoomOut: Action; onRecenter: Action };
@@ -126,7 +128,7 @@ export default function MapOverlay(props: MapOverlayProps) {
     returnTo.current = null;
   }, [dockVisible]);
   return (
-    <div ref={group} className="wf-map-ui nopan nodrag nowheel" role="group" aria-label="World controls" data-places={props.placesOpen}>
+    <div ref={group} data-variant={layout} className="wf-map-ui nopan nodrag nowheel" role="group" aria-label="World controls" data-places={props.placesOpen}>
       <span id={beaconHint} className="sr-only">Place the Wonder Beacon anywhere on the map.</span>
       <div className="wf-map-top">
         <div className="wf-map-world wf-map-glass">

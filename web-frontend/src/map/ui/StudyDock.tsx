@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, ChevronRight, Compass, MapPin, MessageCircle, Mountain, X } from 'lucide-react';
 import { WonderBeacon } from '../art/WonderBeacon';
 import './studyDock.css';
+import { layout } from './layout';
+import { BeaconGlyph } from './BeaconGlyph';
 
 type Action = () => void;
 export type StudyAction = { label: string; title: string; open: Action };
@@ -82,7 +84,7 @@ export function StudyDock({ study, places, ask, place, grow }: Props) {
           focusChoice.current = event.detail === 0;
           show(!opened);
         }}>
-        <WonderBeacon size={44} variant="icon" />
+        {layout === 'c' || layout === 'd' ? <BeaconGlyph size={26} /> : <WonderBeacon size={44} variant="icon" />}
         <span><span className="sd-wide">Wonder </span>Beacon</span>
       </button>
       {opened && (
