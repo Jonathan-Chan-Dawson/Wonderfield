@@ -1,12 +1,13 @@
 import Settings from './common/Settings';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { useEffect, useMemo, useRef } from 'react';
-import { ChartNoAxesCombined, Compass, Map, PlusCircle, Zap } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChartNoAxesCombined, Compass, Map, PanelsTopLeft, PlusCircle, Zap } from 'lucide-react';
 import ByteGuide from './common/ByteGuide';
 import { useWorlds } from './hooks/useWorlds';
 import { computeStats } from './utils/stats';
 import { recentWorlds, resumeWorld } from './dashboard/library';
 import './dashboard/hub.css';
+import './dashboard/navigationLayout.css';
 
 const NAV = [
   { to: '/', label: 'Home', icon: Compass },
@@ -15,8 +16,29 @@ const NAV = [
   { to: '/activity', label: 'Progress', icon: ChartNoAxesCombined },
 ];
 
+const layoutKey = 'wonderfield-navigation-layout';
+
+function readSidebar() {
+  try {
+    return localStorage.getItem(layoutKey) === 'sidebar';
+  } catch {
+    return false;
+  }
+}
+
 export default function AppShell() {
   const { worlds } = useWorlds();
+  const [sidebar, setSidebar] = useState(readSidebar);
+
+  function switchLayout() {
+    const next = !sidebar;
+    setSidebar(next);
+    try {
+      localStorage.setItem(layoutKey, next ? 'sidebar' : 'top');
+    } catch {
+      // The layout still works for this visit when browser storage is blocked.
+    }
+  }
   const { pathname, search } = useLocation();
   const { xp } = useMemo(() => computeStats(worlds), [worlds]);
   const recent = useMemo(() => resumeWorld(recentWorlds(worlds)), [worlds]);
@@ -35,9 +57,9 @@ export default function AppShell() {
     return () => { document.title = title; };
   }, [active]);
   return (
-    <div className="wf-hub">
+    <div className="wf-hub" data-navigation={sidebar ? 'sidebar' : 'top'}>
       <button className="wf-skip" onClick={() => main.current?.focus()}>Skip to content</button>
-      <header className="wf-header">
+      <header className="wf-header" role="banner">
         <div className="wf-wrap wf-header-inner">
           <Link className="wf-brand font-display" to="/">
             <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
@@ -60,6 +82,11 @@ export default function AppShell() {
             {xp > 0 && <Link to="/activity" className="wf-xp">
               <Zap size={16} fill="currentColor" aria-hidden />{xp} XP
             </Link>}
+            <button type="button" className="wf-layout-toggle" aria-pressed={sidebar}
+              title={sidebar ? 'Switch to top header' : 'Switch to left sidebar'} onClick={switchLayout}>
+              <PanelsTopLeft size={17} aria-hidden />
+              Layout
+            </button>
             <Settings />
             <ByteGuide world={recent} />
           </div>
