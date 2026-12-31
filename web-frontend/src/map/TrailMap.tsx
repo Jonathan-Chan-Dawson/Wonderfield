@@ -5,7 +5,7 @@ import { Instrument, type Draft } from './render/Beacon';
 import { WildSeed } from './ui/WildSeed';
 import { MissionArt, useZero } from './ui/Missions';
 import { lessonChart } from './generation/village';
-import { seedSite, suggestion } from '../world/seeds';
+import { seedSite, seedQuestion } from '../world/seeds';
 import { landing, ventPoint } from '../world/volcanicPatch';
 import { growRift } from './generation/rift';
 import { validBeacon } from '../world/patch';
@@ -34,7 +34,7 @@ import { statusOf } from '../utils/world';
 
 import Landscape, { biomeAt } from './render/Landscape';
 import { LandmarkArt } from './art/Landmark';
-import { familyOf, landmarkFor, regionsFor, type Family, type Landmark } from './generation/regions';
+import { siteFamily, landmarkFor, regionsFor, type Family, type Landmark } from './generation/regions';
 import { climates } from './art/Sprite';
 import { project } from './generation/chart';
 import './trail.css';
@@ -49,6 +49,7 @@ type StopData = {
   beaconLabel: boolean;
   satellite: boolean;
   family: Family;
+  biome: ReturnType<typeof biomeAt>;
   sprout: boolean;
   landmark: Landmark;
   route?: string;
@@ -72,7 +73,7 @@ function Stop({ data }: NodeProps) {
         <svg viewBox="-86 -176 172 184" width="162" height="158" aria-hidden="true">
           <g transform={(data as StopData).satellite ? 'scale(.68)' : undefined}>
             <LandmarkArt role={landmark} completed={status === 'completed'} family={(data as StopData).family}
-              sprout={(data as StopData).sprout} />
+              sprout={(data as StopData).sprout} biome={(data as StopData).biome} small={(data as StopData).satellite} />
           </g>
         </svg>
         <b style={{ scale: Math.min(2, Math.max(0.55, 1.12 / zoom)), ...((data as StopData).satellite ? {top:59,right:17} : {}) }}>
@@ -279,7 +280,7 @@ export default function TrailMap({
       const { x, y } = project(plot);
       const position = { x: x - 90, y: y - 132 };
       const region = regions.find((r) => r.conceptIds.includes(m.key));
-      const family = familyOf(biomeAt(map, regions, m.key), region, world.title);
+      const family = siteFamily(world, regions, m.key);
       const sprout = !!world.modules[i]?.discovery;
       return {
         id: m.key,
@@ -295,8 +296,8 @@ export default function TrailMap({
           status === 'current' ? 'ready' : status === 'locked' ? 'practice' : status,
         ].join(' · '),
         data: {
-          family, sprout,
-          satellite: sprout || (!!region?.id.startsWith('topic-') && region.conceptIds[0] !== m.key),
+          family, sprout, biome:biomeAt(map, regions, m.key),
+          satellite: sprout || (!!region && region.conceptIds[0] !== m.key),
           route: !inspected && !target && region?.id.startsWith('topic-') && region.conceptIds[0] === m.key
             ? region.title : !inspected && !target && region?.id === 'route-' + i && i < 3 ? region.title : undefined,
           landmark: landmarkFor(m.type, family, i === 0),
@@ -534,7 +535,7 @@ export default function TrailMap({
                       ? () => {
                           inspect(undefined);
                           const point = !area ? seedSite(world, selected.id) : undefined;
-                          const question = suggestion(world, selected.id)?.question ?? '';
+                          const question = seedQuestion(world, selected.id);
                           change({ step: point ? 'ask' : 'place', question, anchorId: selected.id, point });
                         }
                       : undefined,

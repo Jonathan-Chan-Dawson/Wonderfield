@@ -19,7 +19,7 @@ import { House, Map, Orbit, Compass, Telescope } from 'lucide-react';
 import type { World, Point } from '../../types';
 import { setPreferences, usePreferences } from '../../hooks/usePreferences';
 import { project } from '../generation/chart';
-import { seedSite, suggestion } from '../../world/seeds';
+import { seedSite, seedQuestion } from '../../world/seeds';
 import { bounds, lake, safeBasin } from '../generation/village';
 import { cue } from '../../audio';
 import { useWorlds } from '../../hooks/useWorlds';
@@ -348,7 +348,7 @@ export function Travel({
             plant={area || world.modules.length >= 20 ? undefined : id => {
               closePanel();
               const point = seedSite(world,id);
-              change({ anchorId:id, point, step: point ? 'ask' : 'place', question:suggestion(world,id)?.question ?? '' });
+              change({ anchorId:id, point, step: point ? 'ask' : 'place', question:seedQuestion(world,id) });
             }}
             panel={opened} world={world} close={closePanel} open={open} />
         </div>

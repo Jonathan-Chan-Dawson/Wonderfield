@@ -558,19 +558,20 @@ export default function StudyPage({ world }: { world: World }) {
               </details>
             </>}
           </div>
-          {world.expedition?.origin === 'provider' && !selected.discovery && (
+          {(selected.regenerated || (world.expedition?.origin === 'provider' && !selected.discovery)) && (
             <p className="mb-3 text-sm font-semibold text-ink-700">AI generated · Check important facts</p>
           )}
-          {selected.edited && <p className="mb-3 text-sm">Locally edited activity</p>}
+          {selected.edited && <p className="mb-3 text-sm">Edited activity · First results refer to the original attempt</p>}
           {selected.practiceOf && <p className="mb-3 text-sm">Recall practice from your saved lesson</p>}
           {selected.discovery && (
             <p className="mb-3 text-sm">
-              {selected.discoveryOrigin === 'authored' ? 'Authored lesson' : 'AI generated'} ·{' '}
+              {selected.regenerated ? 'Original question' : selected.discoveryOrigin === 'authored' ? 'Local activity' : 'AI generated'} ·{' '}
               {selected.discovery}
             </p>
           )}
           {selected.mastery?.firstScore !== undefined && (
-            <p className="mb-3">First pass · {selected.mastery.firstScore}%</p>
+            <p className="mb-3">First pass · {selected.mastery.firstScore}%
+              {selected.mastery.independent && (selected.mastery.firstScore === 100 ? ' · Independent success' : ' · Independent attempt')}</p>
           )}
           {missing.length > 0 && (
             <p className="mb-3 rounded-xl bg-amber-100 p-3 text-sm">

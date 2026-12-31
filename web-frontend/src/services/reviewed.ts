@@ -116,6 +116,16 @@ function starterExpedition(topic: StarterTopic, path: ExpeditionPath): Expeditio
   return { expedition, origin: 'reviewed' };
 }
 
+// Keyword matches find candidates. A specific learner question can contain a
+// second subject or constraint the starter never addresses.
+export function coversPrompt(question: string, result: ExpeditionResult) {
+  const {title,objective,description,modules} = result.expedition;
+  const corpus = JSON.stringify([title,objective,description,modules.map(m=>[m.title,m.config])]).toLowerCase();
+  const words = question.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const ignore = /^(a|an|the|how|does|do|did|is|are|why|what|when|would|could|and|to|in|of|on|can|i|me|my|teach|learn|explain|about|affect|show|please|using|work|for|with|help)$/;
+  return words.every(word=>ignore.test(word) || corpus.includes(word.replace(/s$/, '')));
+}
+
 // Vercel builds web-frontend independently of Expo. The parity test guards these copies.
 export function reviewed(prompt: string, path: ExpeditionPath): ExpeditionResult | undefined {
   const isMinimax = /\b(?:mini[ -]?max|min[ -]max (?:algorithm|search|strategy))\b/i.test(prompt);

@@ -26,12 +26,12 @@
   height: 98px;
   transition: transform 0.16s;
 }
-.trail-marker svg:first-child {
+.trail-marker > svg:first-child {
   position: absolute;
   inset: 0;
   filter: drop-shadow(0 5px 0 #46775b);
 }
-.trail-marker svg:nth-child(2) {
+.trail-marker > svg:nth-child(2) {
   position: relative;
 }
 .trail-marker b {

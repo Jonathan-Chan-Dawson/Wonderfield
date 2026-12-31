@@ -68,7 +68,7 @@ function useVisible(id: string) {
 
 export function Missions({world, full = false}: {world: World; full?: boolean}) {
   const [visible,toggle] = useVisible(world.id);
-  const { missions, fragments, target } = milestones(world);
+  const { missions, fragments, target, evidence } = milestones(world);
   return <details className="py-2">
     <summary className="cursor-pointer font-semibold">Missions · {visible ? missions.filter(m => m.earned).length + ' of ' + missions.length : 'Off'}</summary>
     <label className="flex items-center gap-2 py-3"><input type="checkbox" checked={visible} onChange={toggle}/> Show missions in this world</label>
@@ -82,6 +82,11 @@ export function Missions({world, full = false}: {world: World; full?: boolean}) 
       {target === 5 && <p><strong>The Five Fragments · {fragments}/5</strong><br/>
         <small>{fragments === 5 ? 'The Relay is awake.' : 'Each original stop adds one fragment to the ring at Overview.'}</small></p>}
     </>}
+    {full && evidence.length > 0 && <section className="mt-3">
+      <strong>First attempts by topic</strong>
+      {evidence.map(r=><p key={r.id}>{r.title} · {r.passed}/{r.total} passed · {r.independent} independently perfect</p>)}
+      <small>Passing means at least 80%. An independent success requires 100% before feedback. Neither is required to explore.</small>
+    </section>}
   </details>;
 }
 

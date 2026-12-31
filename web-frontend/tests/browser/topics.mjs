@@ -30,6 +30,14 @@ try {
   await page.locator('.react-flow__node').first().waitFor();
   const initial = await saved();
   assert.match(initial.expedition.expedition.plan.id,/^w-tree-/);
+  // Only the outer marker can have a positioning/filter rule. A filter on
+  // the inner SVG leaks the entire sprite sheet past its painted footprint.
+  const plates = page.locator('.trail-marker [data-landmark] svg[viewBox]');
+  await plates.first().waitFor({state:'attached'});
+  assert.ok(await plates.evaluateAll(nodes=>nodes.every(node=>{
+    const css=getComputedStyle(node);
+    return css.overflow==='hidden' && css.filter==='none' && css.position==='static';
+  })));
   await snap('topics-map');
   await page.locator('.react-flow__node[data-id="relay"]').click();
   await button('Plant a Wonderseed').click();
@@ -82,6 +90,19 @@ try {
   await page.locator('.wild-seed').waitFor();
   assert.match(await page.locator('.wild-seed').getAttribute('title'),/face|memory|brain/i);
   await snap('psychology');
+  await page.goto(origin+'/#/create');
+  await page.getByLabel('Map source').selectOption('reading');
+  const passage = 'A clerk counted copies at the port.';
+  await page.getByLabel('Reading passages').fill(passage+'\n\nThe second record lists the title of each pamphlet.');
+  await button('Preview plan').click();
+  await button('Save and explore').click();
+  await button('Field Kit').waitFor();
+  await page.reload();
+  await button('Field Kit').waitFor();
+  const reading=await saved();
+  assert.equal(reading.expedition.origin,'local');
+  assert.equal(reading.expedition.expedition.modules.at(-1).config.cards[0].back,passage);
+  assert.ok(!reading.title.includes(passage));
   assert.deepEqual(errors,[]);
   console.log('Custom poetry world, anchored follow-up, reload, Chaos and Off, Quick Study, edit, undo and shared completion passed.');
 } catch (e) {

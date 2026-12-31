@@ -46,6 +46,7 @@ class Replacement(Strict):
 
 class Request(Strict):
     prompt: Text
+    topics: int | None = Field(default=None, ge=1, le=5)
     level: Level | None = None
     goal: Literal["understand", "practice", "remember", "investigate"] | None = None
     path: Literal['quick', 'full'] = 'full'
@@ -61,6 +62,10 @@ class Request(Strict):
     @model_validator(mode="after")
     def separate_standalone(self):
         """A standalone activity never creates a plan or changes a saved world."""
+        if self.topics is not None and (
+            not self.wonderverse or self.focus or (self.path == "quick" and self.topics != 1)
+        ):
+            raise ValueError("Topic groups belong to a new world only")
         if self.activity and (self.focus or self.wonderverse):
             raise ValueError("Choose a standalone activity or a world")
         if self.context and (not self.activity or self.refine):
@@ -185,9 +190,27 @@ class Role(Strict):
     assetKey: Asset
 
 
+class Topic(Strict):
+    """A model supplies subject matter only. The server owns all links and IDs."""
+    title: Text = Field(max_length=56)
+    question: Text
+    lesson: Lesson
+    cards: list[Card] = Field(min_length=2, max_length=3)
+    questions: list[Question] = Field(min_length=2, max_length=3)
+
+
+class Course(Strict):
+    title: Text = Field(max_length=80)
+    description: Text
+    objective: Text
+    biome: Biome
+    material: Material
+    topics: list[Topic] = Field(min_length=1, max_length=5)
+
+
 class Proposal(Route):
     regions: list[Region] = Field(min_length=1, max_length=5)
-    roles: list[Role] = Field(min_length=1, max_length=5)
+    roles: list[Role] = Field(min_length=1, max_length=15)
     reasons: list[Text] = Field(max_length=20)
 
 

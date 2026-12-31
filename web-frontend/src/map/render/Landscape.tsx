@@ -201,6 +201,14 @@ export default memo(function Landscape({
   const lamps = new Set(bright.flat().map(key));
   const road = roads.map((r) => path(r)).join('');
   const home = climates[biomeAt(map, regions, map.plots[0].id)];
+  const climate = biomeAt(map, regions, map.plots[0].id);
+  const paving = climate === 'volcano' ? ['#643733','#eb8755','#ffdd97'] :
+    climate === 'machine' ? ['#624239','#ca9665','#f5d695'] :
+    climate === 'ancient' || climate === 'desert' ? ['#947351','#dcb677','#ffe6ae'] :
+    climate === 'wilds' || climate === 'meadow' ? ['#827243','#dcb877','#ffe7ac'] :
+    climate === 'cosmic' || climate === 'arcane' || climate === 'mirror' ? ['#564570','#bbadd9','#fff1ff'] :
+    climate === 'frost' || climate === 'sky' || climate === 'sunken' ? ['#477287','#8ac3ce','#e8fcfa'] :
+    ['#a27a44',expedition ? '#fac678' : '#edd299','#fff0bd'];
   const culture = familyOf(biomeAt(map, regions, map.plots[0].id), regions?.find(r=>r.conceptIds.includes(map.plots[0].id)), topic);
   return (
     <svg
@@ -388,10 +396,11 @@ export default memo(function Landscape({
           <Highlands map={map} regions={regions} />
           <g fill="none">
             <path d={road} stroke="#4f492a" opacity=".21" strokeWidth="20" transform="translate(1 3)" />
-            <path d={road} stroke="#a27a44" strokeWidth="14" />
-            <path d={road} stroke={expedition ? '#fac678' : '#edd299'} strokeWidth="11" />
-            <path d={road} stroke="#fff0bd" strokeWidth="6" opacity=".64" />
-            <path d={road} stroke="#e1ae75" strokeWidth="2" opacity=".65" strokeDasharray="1 13 2 47 5 39" />
+              <path d={road} stroke={paving[0]} strokeWidth="14" />
+              <path d={road} stroke={paving[1]} strokeWidth="11" />
+              <path d={road} stroke={paving[2]} strokeWidth="6" opacity=".64" />
+              <path d={road} stroke={paving[0]} strokeWidth={climate === 'ancient' ? 11 : 3} opacity=".42"
+                strokeDasharray={climate === 'ancient' ? '2 17' : climate === 'machine' ? '7 8' : '1 13 2 47 5 39'} />
             {guided && <path d={path(guided)} stroke="#f8ff8e" strokeWidth="16" opacity=".76" />}
             {bright.length > 0 && <path d={bright.map(r => path(r)).join('')} stroke="#fff599" strokeWidth="5" />}
           </g>

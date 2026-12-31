@@ -13,6 +13,46 @@ from backend.wonderverse.prompts import MOVES, PLANNING, discovery
 fixture = Path(__file__).parents[1] / "web-frontend/tests/tides.json"
 
 
+@pytest.mark.parametrize("count", [1, 2, 5])
+def test_topic_groups(count):
+    """One structured completion for the course. IDs and layout never come from the model."""
+    settings = json.loads(fixture.with_name("course-v5.json").read_text())
+    settings.update(topics=count, path="quick" if count == 1 else "full")
+    request = Request(**settings)
+    calls = []
+    topic = dict(question="What does the delay tell us?",
+                 lesson=dict(introduction="A returning echo takes time.",
+                             sections=[dict(heading="Delay", body="Measure the round trip.",
+                                            example="At a fixed speed, twice the delay means twice the distance.")]),
+                 cards=[dict(front="Echo", back="Reflected sound"), dict(front="Delay", back="Elapsed time")],
+                 questions=[dict(prompt="Which path is measured?", options=["Out only", "Round trip"], answer=1,
+                                 explanation="The call must travel out and return."),
+                            dict(prompt="With fixed speed, which gives a longer delay?", options=["Far", "Near"],
+                                 answer=0, explanation="A longer path takes longer to travel.")])
+    course = dict(title="Echoes", description="Compare recordings", objective="Explain delay", biome="wilds",
+                  material="copper", topics=[dict(topic, title=f"Survey {i}") for i in range(count)])
+
+    async def complete(instructions, body, schema):
+        calls.append(body)
+        assert schema["title"] == "Course" and f"exactly {count}" in instructions
+        return json.dumps(course)
+
+    provider = structured_provider(complete)
+    world = asyncio.run(provider(request))
+    assert len(calls) == 1 and calls[0]["topics"] == count
+    assert len(world.modules) == count * 3 and len(world.connections) == count * 3 - 1
+    assert world.plan.level == world.difficulty == "intermediate"
+    for i, region in enumerate(world.plan.regions):
+        assert region.conceptIds == [f"idea-{i}", f"cards-{i}", f"check-{i}"]
+    course["topics"][0]["question"] = "<script>invalid</script>"
+    with pytest.raises(ValidationError):
+        asyncio.run(provider(request))
+    with pytest.raises(ValidationError):
+        Request(**{**settings, "topics": 6})
+    with pytest.raises(ValidationError):
+        Request(**{**settings, "topics": 2, "path": "quick"})
+
+
 @pytest.mark.parametrize("settings", json.loads(fixture.with_name("levels.json").read_text()))
 def test_teaching_scope(settings):
     async def complete(instructions, body, schema):

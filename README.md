@@ -2,7 +2,11 @@
 
 Start with the [playable walkthrough and implementation status](docs/V5-plan/STATUS.md). From `web-frontend`, run `npm run dev -- --host 127.0.0.1 --port 5185 --strictPort` if the preview is stopped. Keep the same browser and port for local saves. Choose **The brain → Save and explore** to play without a key. The discovery tool is now **Wonderseed**. Existing `/#/beacon` links still work.
 
-## V4 reference and environment setup
+### Generate a custom V5 world
+
+Run the FastAPI setup below separately from Vite. Set `WEB_ORIGIN=http://127.0.0.1:5185` for this preview. Keep credentials in the backend environment. Select **Create → Live AI → Standard → Customize world**. Confirm the question, level and topic count before choosing **Generate with AI**. After saving, select a landmark and **Plant a Wonderseed**. Edit the question and optionally include the displayed title context. Previewing a live activity makes a separate provider request. Keeping it and reloading are local.
+
+### V4 reference and environment setup
 
 The following notes describe the earlier interface. Use the V5 walkthrough for current controls.
 

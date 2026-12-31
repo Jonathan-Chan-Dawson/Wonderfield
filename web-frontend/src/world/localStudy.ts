@@ -68,6 +68,31 @@ Inference = A conclusion drawn from evidence | It may have rained.
 Claim = A statement you want to support | The garden needs more water.
 Counterexample = A case that disproves a general claim | A black swan disproves “all swans are white.”`;
 
+/** Reading material stays in the local save. Cards reveal the exact quoted passage. */
+export function fromReading(text: string): ExpeditionResult {
+  const passages = text.trim().split(/\r?\n\s*\r?\n/).filter(Boolean);
+  if (!text.trim() || text.length > 12000 || passages.length > 20)
+    throw Error('Use 1–20 paragraphs separated by blank lines, up to 12,000 characters.');
+  const groups = Math.ceil(passages.length / 4);
+  const modules: ExpeditionModule[] = [];
+  for (let i = 0; i < groups; i++) {
+    const sections = passages.slice(i*4,i*4+4).map((paragraph,j) => {
+      const body = paragraph.trim();
+      if (!plain(body) || body.includes('\uFFFD')) throw Error('Use plain text. Break passages longer than 600 characters with a blank line.');
+      return {heading:'Passage ' + (i*4+j+1),body,
+        example:'Restate the main idea in your own words. Which phrase from this passage supports your reading?'};
+    });
+    // Titles may appear in optional follow-ups. Keep the source itself out of them.
+    const title = sections.length === 1 ? sections[0].heading : 'Passages '+(i*4+1)+'–'+(i*4+sections.length);
+    modules.push({key:'read-'+i, title, type:'overview', config:{introduction:'Read the original wording, then recall the key idea.',sections}},
+      {key:'review-'+i, title:'Recall · '+title, type:'flashcards', config:{cards:sections.map(s=>({
+        front:s.heading+' · What follows “'+short(s.body,38)+'”?',back:s.body,
+        explanation:'Compare your explanation with the original wording.',
+      }))}});
+  }
+  return local('Reading · '+modules[0].title, 'Read and recall passages from your own text. The original wording stays on this device.',modules);
+}
+
 /** A local, deterministic editor for user-supplied vocabulary. No upload or model. */
 export function fromWords(text: string): ExpeditionResult {
   const groups: { title: string; cards: { front: string; back: string; explanation?: string }[] }[] = [];

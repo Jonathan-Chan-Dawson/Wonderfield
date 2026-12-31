@@ -3,6 +3,7 @@ import { test, after } from 'node:test';
 import { createServer } from 'vite';
 import settings from './levels.json' with { type: 'json' };
 import instruments from './instruments.json' with { type: 'json' };
+import courseRequest from './course-v5.json' with { type: 'json' };
 
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true },
   server: { middlewareMode: true, hmr: false, ws: false } });
@@ -16,10 +17,48 @@ const { seedSite, suggestion } = await load('world/seeds');
 const { applyPatch, revision } = await load('world/patch');
 const { familyOf, regionsFor, landmarkFor, families } = await load('map/generation/regions');
 const { branching } = await load('world/routes');
-const { fromWords, inquiry, inquiryRoute, wordSample } = await load('world/localStudy');
+const { fromReading, fromWords, inquiry, inquiryRoute, wordSample } = await load('world/localStudy');
+test('passages stay local and cards stay with the nearest overview', () => {
+  const readings = Array.from({length:20},(_,i)=>'Passage '+i+' is the original source text.');
+  const result = fromReading(readings.join('\n\n'));
+  assert.equal(result.origin,'local');
+  assert.equal(result.expedition.modules.at(-1).config.cards.at(-1).back,readings.at(-1));
+  assert.throws(()=>fromReading('z'.repeat(601)));
+  assert.throws(()=>fromReading('<script>'));
+  assert.throws(()=>fromReading(readings.join('\n\n')+'\n\nToo many'));
+  const poetry=branching(reviewed('poetry','full'),'poetry');
+  assert.deepEqual(poetry.expedition.plan.regions.at(-1).conceptIds,['compare','transfer']);
+});
 const { parseExpedition, goals } = await load('services/expedition');
 const { milestones, restoration } = await load('world/missions');
 const { refineActivity } = await load('activities/refine');
+test('topic shapes, fresh suggestions and anchored practice inherit the host environment', async () => {
+  const {seedQuestion} = await load('world/seeds');
+  const {siteFamily} = await load('map/generation/regions');
+  const {coversPrompt} = await load('services/reviewed');
+  assert.equal(coversPrompt('How does poetry affect bat navigation?', reviewed('poetry','full')),false);
+  const prompt = courseRequest.prompt;
+  const result = branching(reviewed('space','full'),prompt,{shape:'tree', branches:courseRequest.topics,
+    biome:'frost', story:true, sequential:false});
+  const w = makeWorld({...result, origin:'provider'},prompt);
+  const region=result.expedition.plan.regions[1];
+  const anchorId=region.conceptIds[0];
+  assert.ok(seedQuestion(w,anchorId).includes(region.title));
+  const addition = seedAddition(inquiry('How does poetry connect to the orbit?'),w.chart.seed,'mirror');
+  const next = applyPatch(w,{worldId:w.id,requestId:'b-history',anchorId,baseRevision:0,change:{
+    kind:'expand',question:'How does poetry connect to the orbit?',addition,beacon:seedSite(w,anchorId),practice:true}});
+  const regions=next.expedition.expedition.plan.regions;
+  assert.equal(regions.at(-1).biome,'frost');
+  for (const m of next.modules.slice(-2)) assert.equal(siteFamily(next,regions,m.id),siteFamily(w,regions,anchorId));
+  const quiz=w.modules.find(m=>m.id===region.conceptIds[2]);
+  quiz.completed=true;
+  quiz.mastery={firstScore:100,reviewAt:new Date().toISOString()};
+  const evidence = () => milestones(w).evidence.find(r=>r.id===region.id);
+  assert.equal(evidence().passed,1);
+  assert.equal(evidence().independent,0);
+  quiz.mastery.independent=true;
+  assert.equal(evidence().independent,1);
+});
 test('refinements preserve saved identities, first evidence and notes and reject stale edits', () => {
   for (const prompt of ['poetry','Python','minimax']) {
     let w = makeWorld(branching(reviewed(prompt,'full'),prompt),prompt);

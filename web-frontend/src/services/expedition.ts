@@ -484,6 +484,7 @@ export async function requestExpeditionResult(
     | { activity: 'overview'; refine: Refinement }
     | (TeachingPlan & {
         wonderverse: true;
+        topics?: number;
         move?: Method;
         focus?: {
           anchorId: string;
@@ -514,6 +515,9 @@ export async function requestExpeditionResult(
     const strategy = options && 'strategy' in options ? options.strategy : undefined;
     if (options && 'level' in options && options.level !== undefined) level(options.level);
     if (options && 'goal' in options && options.goal !== undefined && !goals.includes(options.goal)) invalid();
+    if (options && 'topics' in options && options.topics !== undefined &&
+        (!Number.isInteger(options.topics) || options.topics < 1 || options.topics > 5 ||
+         options.focus || (path === 'quick' && options.topics !== 1))) invalid();
     if (guide !== undefined) checkGuide(guide);
     if (
       strategy != null &&
@@ -567,6 +571,13 @@ export async function requestExpeditionResult(
     const expedition = parseExpedition(body);
     if (origin === 'provider') {
       checkGeneratedActivities(expedition);
+      if (options && 'topics' in options && options.topics && !/\b(?:mini[- ]?max|min[- ]max|game trees?)\b/i.test(question)) {
+        const groups = expedition.plan?.regions;
+        if (groups?.length !== options.topics || expedition.modules.length !== options.topics * 3 ||
+            groups.some(r => r.conceptIds.map(id => expedition.modules.find(m => m.key === id)?.type)
+              .join(',') !== 'overview,flashcards,quiz')) invalid();
+      }
+      if (options && 'level' in options && options.level && expedition.difficulty !== options.level) invalid();
       const single =
         options && ('focus' in options ? options.focus : 'activity' in options && !('refine' in options));
       const [first] = expedition.modules;

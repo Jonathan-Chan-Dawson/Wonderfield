@@ -22,6 +22,7 @@ export interface Point {
 export interface LearningModule {
   mastery?: { firstScore?: number; independent?: boolean; reviewAt: string };
   edited?: boolean;
+  regenerated?: boolean;
   discovery?: string;
   discoveryOrigin?: 'authored' | 'provider';
   /** Exact foot of the lantern in the world's local projected coordinates. */

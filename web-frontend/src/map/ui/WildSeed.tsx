@@ -3,7 +3,7 @@ import { Sprout } from 'lucide-react';
 import { useMemo } from 'react';
 import type { World } from '../../types';
 import type { Draft } from '../render/Beacon';
-import { seedSite, suggestion } from '../../world/seeds';
+import { seedSite, seedQuestion } from '../../world/seeds';
 
 /** One invitation per world. Recompute only when a stop changes, never on pan. */
 export function WildSeed({ world, change }: { world: World; change: (draft: Draft) => void }) {
@@ -12,9 +12,9 @@ export function WildSeed({ world, change }: { world: World; change: (draft: Draf
     if (world.modules.length >= 20 || world.modules.some(m => m.discovery)) return;
     const anchor = world.modules.find(m => !m.completed && m.kind !== 'root') ?? world.modules[0];
     if (!anchor) return;
-    const item = suggestion(world, anchor.id);
+    const question = seedQuestion(world, anchor.id);
     const point = seedSite(world, anchor.id);
-    if (point && item) return { point, question: item.question, anchorId: anchor.id };
+    if (point && question) return { point, question, anchorId: anchor.id };
   }, [world]);
   if (!seed || zoom < .4) return null;
   return <button type="button" className="wild-seed nopan nodrag" title={seed.question}

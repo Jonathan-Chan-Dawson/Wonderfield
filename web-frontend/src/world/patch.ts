@@ -182,6 +182,7 @@ export function applyPatch(w: World, p: Patch): World {
         studyNote: undefined,
         mastery: undefined,
         edited: undefined,
+        regenerated: undefined,
         region: region.title,
         kind: 'lesson',
         minutes: role.minutes,
@@ -194,10 +195,14 @@ export function applyPatch(w: World, p: Patch): World {
         beacon: point && { x: point.x, y: point.y },
       },
     ];
+    // A planted stop is built of the same materials as its parent. Explicit terrain
+    // extensions (including the volcanic rift) retain their own environment.
+    const parent = point && !area && !undo.riftId && plan.regions.find(r=>r.conceptIds.includes(anchor.id));
+    const district = parent ? {...region, biome:parent.biome, material:parent.material} : region;
     plan = {
       ...plan,
       timeBudget: plan.timeBudget + role.minutes,
-      regions: [...plan.regions, { ...region, id, conceptIds: [id] }],
+      regions: [...plan.regions, { ...district, id, conceptIds: [id] }],
       landmarks: [...plan.landmarks, { ...role, id, activityId: id, conceptId: id, regionId: id }],
       links: [
         ...plan.links,

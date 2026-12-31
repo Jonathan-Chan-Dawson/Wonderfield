@@ -4,7 +4,7 @@ import { contour, project } from '../generation/chart';
 import { bounds, lake, safeBasin, lessonChart } from '../generation/village';
 import { climates } from '../art/Sprite';
 import { LandmarkArt } from '../art/Landmark';
-import { familyOf, landmarkFor, regionsFor } from '../generation/regions';
+import { siteFamily, landmarkFor, regionsFor } from '../generation/regions';
 import { Highlands } from './Relief';
 
 // Render a light, spoiler-safe projection of the actual chart. No camera,
@@ -100,12 +100,13 @@ export default memo(function WorldPreview({ world, floating = false }: { world: 
           {map.plots.map((p, i) => {
             const district = region?.find(r => r.conceptIds.includes(p.id));
             const activity = course?.modules.find(m => m.key === p.id);
-            const family = familyOf(district?.biome ?? 'meadow', district, world.title);
+            const family = siteFamily(world, region ?? [], p.id);
             const role = landmarkFor(activity?.type ?? 'overview', family, i === 0);
             const done = world.modules.find(m => m.id === p.id)?.completed;
             return <g transform={'translate(' + project(p).x + ' ' + project(p).y + ')'} key={p.id}>
-              {map.rift?.id !== p.id && <g transform={district?.conceptIds[0] !== p.id && district?.id.startsWith('topic-') ? 'scale(.68)' : undefined}>
-                <LandmarkArt role={role} family={family} completed={false} />
+              {map.rift?.id !== p.id && <g transform={district?.conceptIds[0] !== p.id || world.modules[i]?.discovery ? 'scale(.68)' : undefined}>
+                <LandmarkArt role={role} family={family} completed={!!done} biome={district?.biome}
+                  small={district?.conceptIds[0] !== p.id} sprout={!!world.modules[i]?.discovery} />
               </g>}
               <circle r={12} fill={done ? '#afff84' : '#ffd27e'} />
             </g>;

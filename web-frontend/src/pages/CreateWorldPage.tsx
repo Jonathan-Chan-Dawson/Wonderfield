@@ -3,7 +3,7 @@ import { WorldBrief } from '../dashboard/WorldBrief';
 import { sizes, type WorldSize } from '../map/generation/atlas';
 import { branching, defaults } from '../world/routes';
 import { Customize, RouteMap } from '../dashboard/WorldOptions';
-import { fromWords, inquiryRoute, wordSample } from '../world/localStudy';
+import { fromReading, fromWords, inquiryRoute, wordSample } from '../world/localStudy';
 import Settings from '../common/Settings';
 import RouteEditor from '../dashboard/RouteEditor';
 import { questionDraft as draft } from '../dashboard/questionDraft';
@@ -20,7 +20,7 @@ import Button from '../common/Button';
 import DiscoveryCard from '../dashboard/DiscoveryCard';
 import TopicIcon from '../common/TopicIcon';
 import { useWorlds } from '../hooks/useWorlds';
-import { reviewed } from '../services/reviewed';
+import { reviewed, coversPrompt } from '../services/reviewed';
 import {
   providerAvailable,
   levels, goals, type Level,
@@ -67,10 +67,13 @@ export default function CreateWorldPage() {
     <Settings teaching />
   </div>;
   const [words, setWords] = useState<string>();
+  const [reading, setReading] = useState(false);
   const fileVersion = useRef(0);
   const usingWords = words !== undefined;
   const [offerPractice, offer] = useState(false);
   const path: ExpeditionPath = single || size === 'small' ? 'quick' : 'full';
+  const topics = single || /\b(?:mini[- ]?max|min[- ]max|game trees?)\b/i.test(prompt) ? undefined :
+    path === 'quick' ? 1 : settings.branches || 2;
   const [brief, review] = useState(false);
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -154,7 +157,7 @@ export default function CreateWorldPage() {
     if (busy || loading || request.current || preview || (source === 'ai' && !live)) return;
     if (usingWords) {
       try {
-        const result = fromWords(words);
+        const result = reading ? fromReading(words) : fromWords(words);
         setPreview(branching(result, result.expedition.title, settings));
         setError('');
         document.querySelector('main')?.scrollTo({ top: 0 });
@@ -170,7 +173,9 @@ export default function CreateWorldPage() {
     if (source === 'catalog') {
       if (/<\s*\/?[a-z][^>]*>|javascript\s*:|\x00/i.test(question)) return setError('Use plain text in your question.');
       const match = reviewed(question, path);
-      if (!match && live) {
+      // A broad catalog keyword is only a suggestion. Route a more specific
+      // question to the explicit live review before spending any credits.
+      if (live && (!match || !coversPrompt(question,match)) && !brief) {
         setMode('ai');
         review(true);
         return;
@@ -205,7 +210,7 @@ export default function CreateWorldPage() {
         path,
         controller.signal,
         readGuide(),
-        { ...(single ? { activity: 'overview' as const } : { wonderverse: true as const }),
+        { ...(single ? { activity: 'overview' as const } : { wonderverse: true as const, topics }),
           ...(level !== 'beginner' ? {level} : {}), ...(goal !== 'understand' ? {goal} : {}),
           move: move ?? detectMove(question) },
       );
@@ -260,6 +265,7 @@ export default function CreateWorldPage() {
         size={size}
         setSize={setSize}
         single={single}
+        topics={topics}
         areaCounts={sizes}
         live={live}
         off={!liveAI}
@@ -268,6 +274,7 @@ export default function CreateWorldPage() {
         busy={busy}
         error={error || creationError || ''}
         notice=""
+        offline={practice}
         edit={() => {
           review(false);
           setError('');
@@ -303,7 +310,13 @@ export default function CreateWorldPage() {
             {single ? 'Single' : size} · {preview.expedition.difficulty} · {sizes[size]} {sizes[size] === 1 ? 'area' : 'connected areas'}
           </p>
           {!study && preview.expedition.modules.length > 1 && <RouteMap result={preview} prompt={usingWords ? preview.expedition.title : prompt.trim()} />}
-          {preview.origin === 'reviewed' && <button type="button" className="wf-link min-h-11" onClick={practice}>Investigate my exact question with my own sources</button>}
+          {preview.origin === 'reviewed' && <>
+            {!coversPrompt(prompt,preview) && <p className="text-sm">Related starter · This prepared path may cover only part of your question.</p>}
+            <button type="button" className="wf-link min-h-11" onClick={practice}>Investigate my exact question with my own sources</button>
+            {live && <button type="button" className="wf-link min-h-11" onClick={()=>{
+              setPreview(undefined); setMode('ai'); review(true);
+            }}>Review my exact question for Live AI</button>}
+          </>}
           {sizes[size] > 1 && (
             <p className="text-sm">
               Lessons start at Home. Travel to the other regions through Places. Add activities there with a
@@ -328,11 +341,12 @@ export default function CreateWorldPage() {
                   <select
                     className="wf-input mt-1"
                     aria-label="Map source"
-                    value={usingWords ? 'words' : source}
+                    value={usingWords ? reading ? 'reading' : 'words' : source}
                     disabled={locked}
                     onChange={(e) => {
                       fileVersion.current++;
-                      const vocab = e.target.value === 'words';
+                      setReading(e.target.value === 'reading');
+                      const vocab = e.target.value === 'words' || e.target.value === 'reading';
                       if (vocab) {
                         setSize('standard');
                         setSingle(false);
@@ -346,6 +360,7 @@ export default function CreateWorldPage() {
                   >
                     <option value="catalog">Reviewed starters</option>
                     <option value="words">My vocabulary list</option>
+                    <option value="reading">My reading passages</option>
                     <option value="ai" disabled={!live}>
                       Live AI · {live || (live === false ? 'Offline' : 'Checking…')}
                     </option>
@@ -377,7 +392,7 @@ export default function CreateWorldPage() {
                 )}
               </div>
               <p className="wf-muted mt-3">
-                {usingWords ? 'One topic per group. Your list stays in this browser.' : source === 'ai'
+                {usingWords ? reading ? 'Local reading and recall. Saving stores these passages in this browser.' : 'One topic per group. Your list stays in this browser.' : source === 'ai'
                   ? 'Your question and teaching preferences go to ' +
                     live +
                     '. Check facts before relying on them. Usage limits apply.'
@@ -401,14 +416,14 @@ export default function CreateWorldPage() {
             </div>
             <div className="min-w-0">
               <label htmlFor="wf-question" className="block text-lg font-bold">
-                {usingWords ? 'Which words are you learning?' : 'What would you like to learn?'}
+                {usingWords ? reading ? 'What are you reading?' : 'Which words are you learning?' : 'What would you like to learn?'}
               </label>
               <textarea
                 id="wf-question"
                 onSelect={e => { draft.cursor = e.currentTarget.selectionStart; }}
                 aria-describedby="wf-limit"
                 className="wf-input mt-3 !p-4 sm:!text-lg"
-                aria-label={usingWords ? 'Vocabulary list' : 'Learning prompt'}
+                aria-label={usingWords ? reading ? 'Reading passages' : 'Vocabulary list' : 'Learning prompt'}
                 disabled={locked}
                 value={words ?? prompt}
                 onChange={(e) => {
@@ -424,14 +439,15 @@ export default function CreateWorldPage() {
                 rows={usingWords ? 8 : 3}
                 maxLength={usingWords ? 12000 : 600}
                 placeholder={
-                  usingWords ? wordSample : source === 'catalog'
+                  usingWords ? reading ? 'Paste a short reading here. Separate paragraphs with blank lines.' : wordSample : source === 'catalog'
                     ? 'Try “How does the brain learn?”'
                     : 'What would you like to understand?'
                 }
               />
-              <p className="wf-muted text-sm mt-2" id="wf-limit">{usingWords ? 'Use # for a topic, then 2–12 lines of word = meaning | optional example.' : prompt.length + ' / 600'} · Ctrl or ⌘ + Enter to {source === 'sample' ? 'open outline' : 'preview'}</p>
+              <p className="wf-muted text-sm mt-2" id="wf-limit">{usingWords ? reading ? 'Up to 20 paragraphs of 600 characters each.' : 'Use # for a topic, then 2–12 lines of word = meaning | optional example.' : prompt.length + ' / 600'} · Ctrl or ⌘ + Enter to {source === 'sample' ? 'open outline' : 'preview'}</p>
               {usingWords && <div className="mt-2 flex flex-wrap items-center gap-4">
-                {!words && <button type="button" className="wf-link" onClick={() => setWords(wordSample)}>Try example words</button>}
+                {!reading && !words && <button type="button" className="wf-link" onClick={() => setWords(wordSample)}>Try example words</button>}
+                {words && <button type="button" className="wf-link" onClick={()=>{fileVersion.current++;setWords('');setError('');}}>Clear text</button>}
                 <label className="wf-link cursor-pointer">Open text file
                   <input className="sr-only" type="file" accept=".txt,text/plain" onChange={async e => {
                     const file = e.target.files?.[0];
@@ -440,7 +456,7 @@ export default function CreateWorldPage() {
                     if (file.size > 48000 || !/\.txt$/i.test(file.name)) return setError('Choose a small .txt file.');
                     try {
                       const token = ++fileVersion.current;
-                      const content = await file.text();
+                      const content = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
                       if (token !== fileVersion.current) return;
                       if (content.length > 12000 || content.includes('\u0000')) return setError('Use plain text up to 12,000 characters.');
                       setWords(content);

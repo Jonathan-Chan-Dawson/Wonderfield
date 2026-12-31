@@ -108,6 +108,7 @@ type Composer = Placement & {
   research?: boolean;
   local?: string;
   ideas?: ReactNode;
+  previewLabel?: string;
   example?: () => void;
   question: string;
   onQuestion: (text: string) => void;
@@ -123,6 +124,7 @@ type Composer = Placement & {
 };
 
 export function DiscoverHere({
+  previewLabel,
   research,
   prepared,
   local,
@@ -206,7 +208,7 @@ export function DiscoverHere({
                 ? 'Live AI unavailable'
                 : 'Live AI is off in Settings.'
               : provider
-                ? 'Live AI · ' + provider
+                ? 'Live AI · ' + provider + ' · Preview uses credits'
                 : 'Live AI preview')}
         {!prepared && !local && onCheck && !busy && (provider === false || error) && (
           <button onClick={onCheck} type="button">
@@ -237,7 +239,7 @@ export function DiscoverHere({
           disabled={busy || (placed && (!question.trim() || (!research && !local && !prepared && !provider)))}
           onClick={placed ? onConfirm : onMove}
         >
-          {placed ? (local ? 'Preview terrain' : research ? 'Preview exercise' : 'Preview lesson') : !question ? 'Place on map' : 'Choose location'}
+          {placed ? (local ? 'Preview terrain' : research ? 'Preview exercise' : previewLabel ?? 'Preview lesson') : !question ? 'Place on map' : 'Choose location'}
         </button>
       </div>
     </section>

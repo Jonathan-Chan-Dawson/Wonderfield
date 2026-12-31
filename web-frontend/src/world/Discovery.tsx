@@ -70,7 +70,8 @@ function Frontier({ world, from }: { world: World; from: string }) {
   const destination = plan.landmarks[plan.landmarks.length - 1];
   const region = plan.regions.find(r => r.id === destination.regionId);
   const activity = world.expedition?.expedition.modules.find(m => m.key === destination.activityId);
-  const role = landmarkFor(activity?.type ?? 'overview', familyOf(region?.biome ?? 'meadow', region, world.title), false);
+  const family = familyOf(region?.biome ?? 'meadow', region, world.title);
+  const role = landmarkFor(activity?.type ?? 'overview', family, false);
   const origin = points[map.plots.findIndex((p) => p.id === from)];
   const span = [origin, last];
   const xs = span.map((p) => p.x),
@@ -141,7 +142,7 @@ function Frontier({ world, from }: { world: World; from: string }) {
         fill="#132f3a"
       />
       <g transform={'translate(' + last.x + ' ' + (last.y + 14) + ')'}>
-        <g transform="scale(.68)"><LandmarkArt role={role} completed={false} /></g>
+        <g transform="scale(.68)"><LandmarkArt role={role} family={family} biome={region?.biome} sprout completed={false} /></g>
       </g>
     </svg>
   );

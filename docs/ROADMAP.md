@@ -1,6 +1,10 @@
 # Wonderfield roadmap
 
-## V4 · current direction
+## V5 · integrated review
+
+Use the [V5 handoff](V5-plan/STATUS.md) for the current build. It combines Controls, Expanse and the local implementation in one review branch. Both deployment roots are required for local live generation. The [release checklist](V5-plan/12-release.md) tracks remaining verification.
+
+## V4 · previous direction
 
 The [Infinity test candidate](PROJECT_MEMORY.md#infinity--first-shared-test-candidate) covers reasoning checks, alternate explanations, independent teaching preferences and Teach Infinity. Hold this revision for hands-on review. The next separate polish pass covers editable prompts, vocabulary, reading scale, practice amount and offline hints during typed and multiple-choice recall. Preserve legacy large text and first-attempt evidence. No automatic progression to learning memory, history or adaptive journeys.
 

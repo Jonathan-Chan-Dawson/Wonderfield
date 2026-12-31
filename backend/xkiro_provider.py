@@ -40,7 +40,7 @@ def xkiro_completion(
                 {"role": "user", "content": json.dumps(body, ensure_ascii=False)},
             ],
             "stream": False,
-            "max_tokens": 3000 if body["path"] == "quick" else 5000,
+            "max_tokens": 3000 if body["path"] == "quick" else max(5000, 1300 * (body.get("topics") or 1)),
             "reasoning_effort": "none",
             # xKiro treats JSON mode as a prompt instruction on Qwen. Validation is local.
             "response_format": {"type": "json_object"},

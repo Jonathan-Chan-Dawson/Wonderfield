@@ -12,6 +12,7 @@ type Props = {
   size: WorldSize;
   setSize: (s: WorldSize) => void;
   single?: boolean;
+  topics?: number;
   areaCounts?: Partial<Record<WorldSize, number>>;
   match?: Expedition;
   live?: string | false;
@@ -24,12 +25,14 @@ type Props = {
   loading: boolean;
   error: string;
   notice: string;
+  offline?: () => void;
   children: ReactNode;
 };
 
 export function WorldBrief({
   question,
   single,
+  topics,
   source,
   choose,
   size,
@@ -46,6 +49,7 @@ export function WorldBrief({
   loading,
   error,
   notice,
+  offline,
   children,
 }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -58,7 +62,7 @@ export function WorldBrief({
   const reviewed = source === 'catalog' && match;
   const locked = busy || loading;
   const areas = areaCounts?.[size] ?? 1;
-  const count = single ? 1 : size === 'small' ? 3 : 5;
+  const count = single ? 1 : topics ? topics * 3 : size === 'small' ? 3 : 5;
   return (
     <section className="wf-panel wf-world-review p-5 sm:p-8">
       <p className="wf-label">{busy || notice || error ? 'World draft' : 'Local draft'}</p>
@@ -124,6 +128,8 @@ export function WorldBrief({
                 <strong>
                   Request {count} {single ? 'activity' : 'starting activities'} · {areas} {areas === 1 ? 'area' : 'connected areas'}
                 </strong>
+                {topics && <p>{topics} {topics === 1 ? 'topic' : 'topics'} with a worked lesson, cards and a quiz each.
+                  {size !== 'small' && ' Overview connects the topics.'}</p>}
                 <p>
                   {live
                     ? 'Review the starting path before saving. Other areas open as terrain, ready for your own discoveries.'
@@ -161,6 +167,8 @@ export function WorldBrief({
             </p>
           )}
           {notice && <p role="status">{notice}</p>}
+          {ai && !locked && (error || live === false) && offline &&
+            <button className="wf-link min-h-11" onClick={offline}>Preview an offline research exercise</button>}
           <div className="wf-actions mt-4">
             {busy ? (
               <>

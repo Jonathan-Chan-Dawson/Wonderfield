@@ -39,7 +39,7 @@ function Panel({biome,topic,stage}:{biome:Biome;topic:string;stage?:string}) {
         const m=world.expedition!.expedition.modules[i];
         const role=landmarkFor(m.type,family,i===0);
         return <g key={p.id} transform={`translate(${pt.x} ${pt.y}) scale(${m.type==='overview' && !world.modules[i].discovery ? 1 : .68})`}>
-          <LandmarkArt role={role} family={family} sprout={!!world.modules[i].discovery} completed={false}/>
+          <LandmarkArt role={role} family={family} biome={biome} small={m.type!=='overview'} sprout={!!world.modules[i].discovery} completed={false}/>
         </g>;
       })}
     </svg>

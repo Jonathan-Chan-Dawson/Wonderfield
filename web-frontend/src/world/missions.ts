@@ -23,6 +23,14 @@ export function milestones(world: World) {
   const original = world.modules.filter(m => m.kind !== 'root' && !m.discovery && !m.practiceOf);
   const quizzes = new Set(e?.modules.filter(m => m.type === 'quiz').map(m => m.key));
   const quizCount = original.filter(m => quizzes.has(m.id)).length;
+  // Only the saved first pass counts. Practice retries and XP cannot upgrade it.
+  const evidence = (e?.plan?.regions ?? []).flatMap(r=>{
+    const checks = original.filter(m=>quizzes.has(m.id) && r.conceptIds.includes(m.id));
+    if (!checks.length) return [];
+    return [{id:r.id,title:r.title, total:checks.length,
+      passed:checks.filter(m=>m.completed && (m.mastery?.firstScore ?? 0) >= 80).length,
+      independent:checks.filter(m=>m.completed && m.mastery?.independent && m.mastery.firstScore === 100).length}];
+  });
   const goals: Mission[] = [];
   if (original.length) goals.push({ metric: 'completed', target: Math.min(3,original.length),
     label: 'Finish activities', reward: 'Light the landmarks' });
@@ -39,5 +47,5 @@ export function milestones(world: World) {
   });
   const target = Math.min(original.length, 5);
   const fragments = Math.min(target, new Set(original.filter(m => m.completed).map(m => m.id)).size);
-  return { missions, fragments, target, awake: target > 0 && fragments === target };
+  return { missions, fragments, target, awake: target > 0 && fragments === target, evidence };
 }

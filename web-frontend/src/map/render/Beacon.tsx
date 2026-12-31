@@ -103,7 +103,8 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
   const [error, fail] = useState('');
   const [busy, wait] = useState(false);
   const [proposal, preview] = useState<Patch>();
-  const [practice, togglePractice] = useState(false);
+  const [format, setFormat] = useState('1');
+  const [selfGuided, setSelfGuided] = useState(false);
   const intent = useMemo(() => suggestIntent(question), [question]);
   const local = draft.terrainMode || intent.status === 'ready';
   const before = useRef<ReturnType<typeof camera.getViewport>>();
@@ -244,8 +245,11 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
     });
   }
   const anchorId = draft.anchorId ?? (area ? world.modules[0].id : closest(world, point ?? centre));
-  const preset = preparedSeed(question);
-  const offline = !local && !preset && (!liveAI || provider === false) ? inquiry(question) : undefined;
+  const canGenerate = !!provider && liveAI && !selfGuided;
+  const activity = canGenerate && (format === 'quiz' || format === 'flashcards') ? format : 'overview';
+  const practice = format === '2';
+  const preset = activity === 'overview' && !(canGenerate && format === 'ai') ? preparedSeed(question) : undefined;
+  const offline = !local && !preset && (!liveAI || provider === false || selfGuided) ? inquiry(question) : undefined;
   const example = suggestion(world, anchorId);
   const nearby = world.modules.find((m) => m.id === anchorId)!;
   const neighbors = world.edges.flatMap((c) =>
@@ -294,7 +298,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
             ...(draft.useTopic && context
               ? context
               : { topic: 'Independent question', title: 'Follow the question alone' }),
-            activity: 'overview',
+            activity,
           },
         },
       );
@@ -303,9 +307,9 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
         origin !== 'provider' ||
         !addition.plan ||
         addition.modules.length !== 1 ||
-        addition.modules[0].type !== 'overview'
+        addition.modules[0].type !== activity
       )
-        throw Error('Could not verify one AI lesson. Try again.');
+        throw Error('Could not verify the requested activity. Try again.');
       const patch: Patch = {
         worldId: world.id,
         requestId,
@@ -334,7 +338,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
             (preparedSeed(proposal.change.question) ? 'Prepared lesson' : 'Offline research exercise') : 'AI generated'}</p>
           <p>From {nearby.title} · {familyLabel(answer.modules[0])} · {deck ? '2 activities' : '1 activity'}</p>
           <p>{answer.objective}</p>
-          {proposal.change.authored && answer.modules[0].type === 'overview' && (
+          {answer.modules[0].type === 'overview' && (
             <p>{answer.modules[0].config.introduction}</p>
           )}
           {error && <p role="alert">{error}</p>}
@@ -374,6 +378,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
   }
   return (
     <DiscoverHere
+      previewLabel={activity === 'quiz' ? 'Preview quiz' : activity === 'flashcards' ? 'Preview cards' : undefined}
       prepared={!!preset}
       research={!!offline}
       ideas={
@@ -381,9 +386,15 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
         !busy && (
           <>
             {point && <p className="seed-parent">From {nearby.title}</p>}
+            {!preset && liveAI && provider && (error || selfGuided) && (
+              <button type="button" onClick={() => {fail(''); setFormat('1'); setSelfGuided(!selfGuided);}}>
+                {selfGuided ? 'Use Live AI' : 'Use a self-guided exercise instead'}
+              </button>
+            )}
             {example && !preset && (
               <button className="seed-example" type="button" onClick={() => {
                 fail('');
+                setFormat('1');
                 change({ ...draft, question: example.question, useTopic: false });
               }}>Try a prepared question · {example.question}</button>
             )}
@@ -399,7 +410,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
                 );
               }}
             />}
-            {!preset && context && liveAI && provider !== false && question && (
+            {!preset && context && canGenerate && question && (
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -453,9 +464,12 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
       <div className="grid gap-2 py-2">
         <label className="seed-count">
           Grow
-          <select disabled={busy} value={practice ? '2' : '1'} onChange={e => togglePractice(e.target.value === '2')}>
+          <select disabled={busy} value={canGenerate || practice ? format : '1'} onChange={e => setFormat(e.target.value)}>
             <option value="1">1 activity · Lesson</option>
             <option value="2" disabled={world.modules.length >= 19}>2 activities · Lesson and cards</option>
+            {canGenerate && preparedSeed(question) && <option value="ai">Live AI · New lesson</option>}
+            {canGenerate && <option value="flashcards">Live AI · Cards</option>}
+            {canGenerate && <option value="quiz">Live AI · Quiz</option>}
           </select>
         </label>
         {!area && other && (

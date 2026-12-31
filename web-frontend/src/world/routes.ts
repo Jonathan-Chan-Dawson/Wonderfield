@@ -66,7 +66,9 @@ function groupsFor(result: ExpeditionResult, count: number): Group[] {
   for (const m of e.modules) {
     const region = e.plan?.regions.find(r => r.conceptIds.includes(m.key));
     const parent = e.connections.find(c => c.target === m.key && owners.has(c.source));
-    const same = region && groups.find(g => g.region?.id === region.id);
+    // A single imported region may contain several lessons. Its practice belongs
+    // with the most recent one, not the first overview in that region.
+    const same = region && [...groups].reverse().find(g => g.region?.id === region.id);
     let group = m.type === 'overview' ? undefined : same ?? (parent && owners.get(parent.source)) ?? groups[groups.length-1];
     if (!group) {
       group = { title: m.type === 'overview' ? m.title : region?.title ?? m.title, items: [], region };
