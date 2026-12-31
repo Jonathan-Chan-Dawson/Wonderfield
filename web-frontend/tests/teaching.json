@@ -1,0 +1,80 @@
+{
+  "intent": [
+    ["Why does light pass through blue glass?", null, null],
+    ["Explain how light passes through blue glass.", null, null],
+    ["Explain light transmission through glass", null, null],
+    ["Teach me how light travels through glass.", null, null],
+    ["Walk me through this equation", null, null],
+    ["Please explain how air travels through a flute", null, null],
+    ["Can you teach photosynthesis through a kitchen analogy?", null, "through"],
+    ["Please explain databases through a library analogy.", null, "through"],
+    ["How do nutrients travel through roots?", null, null],
+    ["What if air stops flowing through a flute?", null, "whatif"],
+    ["Please teach routing through water pipes", null, "through"],
+    ["Teach routing through water pipes", null, "through"],
+    ["Explain computer networks through water pipes.", null, "through"],
+    ["What if light passes through blue glass?", null, "whatif"],
+    ["Teach routing through water pipes", "reverse", "reverse"],
+    ["What if light passes through blue glass?", "pattern", "pattern"]
+  ],
+  "hintRequests": [
+    "Can I have a hint?",
+    "Another hint please.",
+    "Any hints?",
+    "Any clues for the next step?",
+    "Could you give another hint?",
+    "Please don’t solve it for me.",
+    "I tried subtracting. One more nudge?",
+    "Could I get a small hint?",
+    "Give me one more clue about the narrator.",
+    "Just a nudge, please.",
+    "Hint: What will this loop print?",
+    "Help me solve 3x + 5 = 20 without giving away the answer.",
+    "Don't tell me the answer. Which step first?",
+    "I’m stuck. Can you give me a second hint?",
+    "Please hint at the next step.",
+    "A clue, please.",
+    "How do I start? No spoilers."
+  ],
+  "ordinaryRequests": [
+    "What does a hint of irony mean?",
+    "What is a type hint in Python?",
+    "Are there any clues in the last line?",
+    "Any hints of irony in this poem?",
+    "Why don’t we solve it by substitution?",
+    "Don't solve this by substitution. Use elimination instead.",
+    "Which clue helps the detective?",
+    "What if the clue is false?",
+    "No hints, just solve it.",
+    "Explain this without a hint.",
+    "Give me the answer now.",
+    "Does the author hint at the ending?",
+    "Another hint of mint would change the recipe. Why?"
+  ],
+  "blocked": [
+    ["Why do seasons change?", "Earth’s tilted orbit causes the seasons."],
+    ["What happens at the equinox?", "One hemisphere always tilts toward the Sun."],
+    ["What is an orbit? One sentence.", "An orbit is a path. The Moon orbits Earth."],
+    ["Give me a hint only.", "The final answer is 42."],
+    ["Any hints?", "The answer is 42."],
+    ["Could I have another hint?", "The correct answer is B."],
+    ["Help with 3x + 5 = 20. Just a hint.", "Subtract 5, then divide by 3. So x = 5."]
+  ],
+  "allowed": [
+    ["Why do seasons change?", "Earth’s axial tilt changes the angle and duration of sunlight."],
+    ["Teach routing through water pipes", "Routers choose where packets go, but pipes do not read destinations."],
+    ["What is an orbit? One sentence.", "An orbit is a path an object follows around another object under gravity."],
+    ["Teach routing through water pipes", "Like valves at a junction, devices choose a next hop using a destination address."],
+    ["Does an orbital tilt cause seasons?", "Earth’s tilted orbit causes the seasons is a misconception. The tilt of its axis changes sunlight."],
+    ["Why is it warmer in summer?", "It is a misconception that Earth’s tilted orbit causes the seasons."],
+    ["Give me a hint only.", "Which operation would undo the last step?"]
+  ],
+  "badOptions": [["Berlin", "Paris", "No idea"], ["2", "2.0", "3"]],
+  "review": [
+    ["Teach routing through water pipes. Response: Water pipes carry water from a reservoir to a faucet.", "The analogy drifted to plumbing. Check that the target concept and a limit of the analogy are explained."],
+    ["The first stained glass window was installed at precisely 8 am in 675.", "Check the evidence for both the historical first and the exact time."],
+    ["Which fault stopped the machine, a loose wire or a failed battery?", "Both fit the symptom. Ask for a discriminating observation."],
+    ["Which gas do plants use, oxygen or carbon dioxide?", "Specify respiration or photosynthesis before grading."],
+    ["Which organ pumps blood, a heart, a spoon or a mountain?", "Replace implausible choices with plausible misconceptions."]
+  ]
+}

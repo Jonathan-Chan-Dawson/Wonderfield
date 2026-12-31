@@ -1,64 +1,150 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Compass, Play, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import Sheet from '../study/Sheet';
+import { ArrowUpRight, MoreHorizontal, Map, Play, Trash2 } from 'lucide-react';
 import type { World } from '../types';
-import { fmtDate, timeAgo } from '../utils/format';
+import { timeAgo } from '../utils/format';
+import { resumePoint, shelf } from './shelf';
 import { progressOf } from '../utils/world';
-import ProgressRing from '../common/ProgressRing';
-import ConfirmDialog from '../common/ConfirmDialog';
+import ProgressBar from '../common/ProgressBar';
+import { useWorlds } from '../hooks/useWorlds';
+import { parseExpedition } from '../services/expedition';
+import { makeWorld, sourceLabel } from '../study/studyWorld';
 
-const ACCENTS = [
-  { bg: '#C7F36B', fg: '#173D32' }, { bg: '#FF795D', fg: '#173D32' }, { bg: '#F2C66D', fg: '#173D32' }, { bg: '#A8B9A0', fg: '#173D32' },
-];
-const accentFor = (id: string) => ACCENTS[[...id].reduce((s, c) => s + c.charCodeAt(0), 0) % ACCENTS.length];
-
-function Constellation({ world, color }: { world: World; color: string }) {
-  const byId = new Map(world.modules.map((m) => [m.id, m]));
-  return (
-    <svg viewBox="-780 -700 1560 1400" className="h-full w-full" aria-hidden>
-      {world.edges.map((e) => {
-        const a = byId.get(e.source), b = byId.get(e.target);
-        return a && b ? <line key={e.id} x1={a.position.x} y1={a.position.y} x2={b.position.x} y2={b.position.y} stroke="#173D32" strokeOpacity=".45" strokeWidth="7" /> : null;
-      })}
-      {world.modules.map((m) => (
-        <circle key={m.id} cx={m.position.x} cy={m.position.y} r={m.kind === 'root' ? 80 : m.kind === 'region' ? 52 : 34}
-          fill={m.completed || m.kind === 'root' ? '#173D32' : color} stroke="#173D32" strokeWidth="10" />
-      ))}
-    </svg>
-  );
-}
-
-export default function WorldCard({ world, onDelete }: { world: World; onDelete: (id: string) => void }) {
-  const navigate = useNavigate();
+export default function WorldCard({ world, onDelete, organize }: {
+  world: World;
+  onDelete: (id: string) => void;
+  organize: (id: string, change: {pinned?:boolean; archived?:boolean; folder?:string; title?:string}) => void;
+}) {
+  const { addWorld } = useWorlds();
+  const [copyError, setCopyError] = useState('');
+  // Only copy an intact starter. Later discoveries depend on stored anchors and revision history.
+  const canCopy = world.expedition && !world.chart?.rift && !world.modules.some(m=>m.discovery || m.edited || m.practiceOf);
+  function duplicate() {
+    if (!world.expedition || !canCopy) return;
+    try {
+      const expedition = parseExpedition(world.expedition.expedition);
+      const copy = makeWorld({...world.expedition,expedition},world.prompt);
+      copy.title = world.title.slice(0,72) + ' (copy)';
+      if (world.atlas) copy.atlas = { ...world.atlas };
+      addWorld(copy);
+      show(false);
+    } catch {
+      setCopyError('This route cannot be duplicated safely. Your original is unchanged.');
+    }
+  }
+  const [menu, show] = useState(false);
+  const { next, to } = resumePoint(world);
+  const { pinned, archived, folder } = shelf(world.id);
   const [confirm, setConfirm] = useState(false);
   const { done, total, pct } = progressOf(world);
-  const a = accentFor(world.id);
-
+  const source = !world.expedition
+    ? 'Editable outline'
+    : world.modules.some((m) => m.discovery && m.discoveryOrigin!=='authored') && world.expedition.origin === 'reviewed'
+      ? 'Reviewed + AI'
+      : sourceLabel(world.expedition.origin);
   return (
-    <>
-      <motion.article whileHover={{ y: -6 }} className="group relative overflow-hidden rounded-[32px] bg-white shadow-card transition-shadow hover:shadow-lift">
-        <div role="link" tabIndex={0} aria-label={`Open ${world.title}`} onClick={() => navigate(`/world/${world.id}`)} onKeyDown={(e) => e.key === 'Enter' && navigate(`/world/${world.id}`)}
-          className="relative block h-40 cursor-pointer overflow-hidden p-4" style={{ background: a.bg }}>
-          <div className="h-full w-full origin-center transition-transform duration-700 ease-out group-hover:rotate-6 group-hover:scale-110"><Constellation world={world} color={a.bg === '#C7F36B' ? '#F8F5EA' : '#F8F5EA'} /></div>
-          <span className="absolute bottom-3 right-3 rounded-full bg-ivory p-1 shadow-card">
-            <ProgressRing pct={pct} size={52} stroke={6} color="#173D32" track="rgba(23,61,50,.12)"><span className="text-xs font-bold">{pct}%</span></ProgressRing>
-          </span>
-          <button onClick={(e) => { e.stopPropagation(); setConfirm(true); }} aria-label={`Delete ${world.title}`}
-            className="absolute left-3 top-3 rounded-xl bg-forest/80 p-2 text-ivory transition hover:bg-coral hover:text-forest md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"><Trash2 size={15} /></button>
-        </div>
-        <div className="p-5">
-          <h3 className="truncate font-display text-xl font-bold">{world.title}</h3>
-          <p className="mt-0.5 text-sm text-ink-500">{done} of {total} modules · created {fmtDate(world.createdAt)}</p>
-          <p className="text-xs text-ink-500">Opened {timeAgo(world.lastOpenedAt)}</p>
-          <div className="mt-4 flex gap-2">
-            <Link to={`/world/${world.id}?continue=1`} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-forest py-2.5 text-sm font-semibold text-ivory shadow-[0_3px_0_#0E2A21] hover:bg-forest-700"><Play size={14} /> Continue</Link>
-            <Link to={`/world/${world.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-ivory-line px-4 py-2.5 text-sm font-semibold hover:border-forest"><Compass size={14} /> Explore</Link>
+    <article className="wf-panel relative flex flex-col p-5">
+      <div className="flex items-center justify-between">
+        <span className="wf-label">{pinned && 'Pinned · '}{source}</span>
+        <button
+          onClick={() => show(true)}
+          aria-haspopup="dialog"
+          aria-label={'Options for ' + world.title}
+          className="relative z-10 -mr-3 -mt-2 grid h-11 w-11 place-items-center rounded-xl text-ink-500 hover:bg-sage-soft"
+        >
+          <MoreHorizontal size={20} />
+        </button>
+      </div>
+      <Link
+        aria-label={'Open ' + world.title}
+        className="mb-4 grow after:absolute after:inset-0 after:rounded-3xl"
+        to={'/world/' + world.id}
+      >
+        <h3 className="text-xl font-bold leading-tight">
+          {world.title} <ArrowUpRight className="inline" size={18} />
+        </h3>
+        <p className="wf-muted mt-2 line-clamp-2">{next?.discovery || world.prompt}</p>
+        {folder && <p className="mt-1 text-sm font-semibold">{folder}</p>}
+      </Link>
+      <ProgressBar pct={pct} />
+      <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm">
+        <span>
+          {done} of {total} stops
+        </span>
+        <span>Opened {timeAgo(world.lastOpenedAt)}</span>
+      </div>
+      {next && <Link className="wf-link relative z-10 mt-2 min-h-11" to={to}>Resume {next.title}</Link>}
+      {menu && (
+        <Sheet title={world.title} close={() => show(false)}>
+          <p className="mb-3 text-sm text-ink-700">
+            {source} · {done} of {total} complete
+          </p>
+          <div className="grid gap-2">
+            {next && (
+              <Link
+                className="flex items-center gap-3 rounded-2xl bg-forest p-4 font-semibold text-white"
+                to={to}
+              >
+                <Play size={18} />
+                Resume {next.title}
+              </Link>
+            )}
+            <Link
+              className="flex items-center gap-3 rounded-2xl bg-white p-4 font-semibold"
+              to={'/world/' + world.id}
+            >
+              <Map size={18} />
+              Open world
+            </Link>
+            <div className="flex flex-wrap gap-3">
+              <button className="wf-link min-h-11" onClick={() => {organize(world.id,{pinned:!pinned});show(false);}}>{pinned ? 'Unpin' : 'Pin world'}</button>
+              <button className="wf-link min-h-11" onClick={() => {organize(world.id,{archived:!archived});show(false);}}>{archived ? 'Restore world' : 'Archive world'}</button>
+            </div>
+            <details>
+              <summary className="cursor-pointer py-3 font-semibold">Rename or move</summary>
+              <form className="grid gap-3 py-2" onSubmit={event=>{
+                event.preventDefault();
+                const data = new FormData(event.currentTarget);
+                const title = String(data.get('title')).trim();
+                if (!title) return;
+                organize(world.id,{title,folder:String(data.get('folder')).trim()});
+                show(false);
+              }}>
+                <label>World name<input className="wf-input block w-full rounded-xl p-3" required pattern=".*\S.*" name="title" maxLength={80} defaultValue={world.title}/></label>
+                <label>Folder<input className="wf-input block w-full rounded-xl p-3" name="folder" placeholder="Leave empty to remove from folder" maxLength={48} defaultValue={folder}/></label>
+                <button className="min-h-11 rounded-xl bg-forest font-semibold text-white">Save changes</button>
+              </form>
+            </details>
+            {canCopy && <details>
+              <summary className="cursor-pointer py-3 font-semibold">Duplicate route</summary>
+              <p className="mb-2">Start a fresh copy in this browser without progress, attempts or personal notes.</p>
+              <button className="min-h-11 rounded-xl bg-forest px-4 font-semibold text-white" onClick={duplicate}>Create fresh copy</button>
+              {copyError && <p role="alert">{copyError}</p>}
+            </details>}
+            <button
+              onClick={() => {
+                show(false);
+                setConfirm(true);
+              }}
+              className="flex items-center gap-3 rounded-2xl p-4 font-semibold text-[#932f1a] hover:bg-coral-soft"
+            >
+              <Trash2 size={18} />
+              Delete world
+            </button>
           </div>
-        </div>
-      </motion.article>
-      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} title="Delete this world?" confirmLabel="Delete world"
-        message={`“${world.title}” and all of its progress will be removed from this browser. This can’t be undone.`} onConfirm={() => onDelete(world.id)} />
-    </>
+        </Sheet>
+      )}
+      {confirm && (
+        <Sheet title="Delete this world?" close={() => setConfirm(false)}>
+          <p>“{world.title}” and its progress ({done} of {total} stops complete) will be removed from this browser. This can’t be undone.</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button className="wf-primary" onClick={() => setConfirm(false)}>Keep it</button>
+            <button className="min-h-12 rounded-xl bg-[#922f23] px-4 font-semibold text-white"
+              onClick={() => onDelete(world.id)}>Delete world</button>
+          </div>
+        </Sheet>
+      )}
+    </article>
   );
 }

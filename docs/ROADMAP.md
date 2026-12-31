@@ -1,46 +1,43 @@
-# Wonderfield · next phases for Astra and the team
+# Wonderfield roadmap
 
-[Planning doc](https://docs.google.com/document/d/1bXYmAZfIht28rmUuHUr7zh0OmRUXXjvTpUUYoGlSpXw/edit) · [Build board](https://trello.com/b/gNZqgKb1/wonderfield-project-planning-creation) · [Testing board](https://trello.com/b/fhv2itEe/wonderfield-testing-submission)
+## V5 · integrated review
 
-**Demo goal** — A beginner asks how minimax chooses a move in Python, predicts the opponent’s reply, changes a score, explains the result and resumes the world later.
+Use the [V5 handoff](V5-plan/STATUS.md) for the current build. It combines Controls, Expanse and the local implementation in one review branch. Both deployment roots are required for local live generation. The [release checklist](V5-plan/12-release.md) tracks remaining verification.
 
-The current Vite app has a React Flow map, editing, activities, assessments, mastery and local progress. Its generator is a mock. FastAPI serves the Expo sample format. The interactive minimax renderer still lives in Expo. Treat all phases below as proposed work.
+## V4 · previous direction
 
-## Phase 1 · Agree on one example by Dec 23
+The [Infinity test candidate](PROJECT_MEMORY.md#infinity--first-shared-test-candidate) covers reasoning checks, alternate explanations, independent teaching preferences and Teach Infinity. Hold this revision for hands-on review. The next separate polish pass covers editable prompts, vocabulary, reading scale, practice amount and offline hints during typed and multiple-choice recall. Preserve legacy large text and first-attempt evidence. No automatic progression to learning memory, history or adaptive journeys.
 
-- Frontend and backend pair on one Python fixture. Keep the current web map and library. Trace creation from pages/CreateWorldPage through hooks/useCreateWorld to services/ai.
-- Map backend key to stable module ID and connections to edges. Retain typed activity config, objectives and explanations. Convert zero-based answer indexes before shuffling. Keep positions, timestamps, XP and progress client-owned.
-- Add contract tests for missing targets, duplicate keys, unknown types and invalid answers. Start with the existing Python provider tests. Finish when a reviewed response opens on the web map without modifying older saves.
+Direct study takes priority. Keep definitions, decks and follow-up questions accessible without a map. Evidence of learning stays separate from optional backstory and world mechanics. Retain the painted landscape.
 
-## Phase 2 · Complete one learning path by Dec 30
+Follow [the V4 plan](Wonderverse-V4.md) for the village, chart stability, rendering and four-way ownership. [Education](Wonderverse-Education.md) owns the teaching pass on top of 23256c7. Discovery and local practice stay with Living World. The playable V3 baseline follows.
 
-- Offer a prompt, optional experience and goal, then a short editable path preview. Keep one clear start action.
-- Click or tap any node to open its own activity. Separate drag from click. Back restores the camera and selection. Keep the small-screen list.
-- Port the minimax rules and tests from Expo into a trusted web activity. Let the learner change leaf values and see why the best move changes. Verify ties, quiz retries, challenge completion and XP on replay.
-- Finish when a learner can complete the sample without a key, close the page and resume.
+The 01 build supports direct lookup, ungraded recall, explicit follow-ups and the floating map controls. Field Kit or Place starts a free-position Wonder Beacon. Discover also works before choosing a location. Preview and try one activity, then keep it or cancel. The Journal reopens the saved lesson or locates the exact point. New worlds support regional travel from Places. See [the V4 evidence](PROJECT_MEMORY.md#v4--field-kit-and-regional-travel). Further work includes physical phone checks, generated accuracy review and scoped section editing on 04. Keep activity-only requests independent of geography.
 
-## Phase 3 · Connect BYTE by Jan 6
+## Wonderverse · local V3 implementation
 
-Borrow Habit Police’s staged input, validation and retry pattern. A focused prompt can generate immediately. For a vague request ask one skippable question. Use one server-side model client through structured_provider in backend/generation.py. A LangChain adapter is optional. Keep system instructions, learner input and schema separate.
+Read [Wonderverse-log.md](Wonderverse-log.md) for the current W0–W7 handoff. The [playbook](Wonderverse-Playbook.md) supersedes earlier creative directions. Live local xKiro calls now verified for creation, answering and adding lessons and cards. Keep the opt-in boundary. Painted terrain, the frontier, the four optional encounters and local sound controls are in V3. The latest usability pass adds optional onboarding, direct resume, first-attempt review links, world actions, teaching preferences and display controls. Further work includes human content review, testing physical phones and very large saves, semantic duplicate detection and more varied domain-specific simulations.
 
-1. Send only prompt and path to POST /api/v1/worlds/generate initially. Version both sides before adding preferences. Validate with Pydantic, then check again at the web boundary. Return safe errors and offer a clearly labeled sample on timeout or quota failure.
-2. Add one selected-module refinement with a preview and Apply or Cancel. Send the selected content and learning goal only. Preserve unrelated IDs, coordinates and progress. Reassess only changed questions. Use an operation ID to avoid duplicate branches or rewards on retry.
-3. Suggest a single follow-up branch after a missed concept. Require acceptance before changing the map. Never run generated code. Keep credentials off clients and enforce rate and spending limits server-side.
+## Earlier V3 checkpoints
 
-Example BYTE copy
+Follow [project memory](PROJECT_MEMORY.md). See [screenshots and walkthrough](V3-DEMO.md). Keep each pass independently reviewable.
 
-- “What would you like to build with Python?” · Skip
-- “Start with a game tree or jump into the code?”
-- “The opponent can force a 3 here. Want to try a different move?”
-- “I can add a short practice round. Preview it?”
-- “I couldn’t build that path. Try again or open the Python sample.”
+## Foundation 1 · implemented
 
-## Phase 4 · Polish and freeze by Jan 10
+Return to the Vite dashboard. A question or topic opens a learning path. A reusable road connects single-activity tiles. Keep lessons, cards, quizzes, saves and legacy editing. Offer opt-in localhost providers and bounded teaching preferences. Preserve Expo.
 
-Test keyboard and touch, loading, empty states, offline recovery, invalid responses and reopening a world. Protect existing local saves. If cloud sync is necessary, introduce Supabase Auth and owner-scoped PostgreSQL worlds, modules, edges and attempts. Use migrations, same-world foreign keys and two-user isolation tests before enabling sync. Keep guest mode.
+## Pass 2 · AI
 
-## Phase 5 · Demo and submit Jan 10–16
+The local API supports xKiro over HTTPS alongside Kiro CLI, OpenAI and reviewed material. Provider error handling distinguishes setup, quota, capacity and malformed lessons. Simulated unrelated prompts passed. Live generation quality remains unverified. Check a three-stop path on a connected machine, then review facts on unfamiliar topics before expanding.
 
-Run the complete journey on both desktop and a phone. Test one unfamiliar subject to demonstrate real generation. Record the minimax demo and fallback, check both production links, document AI use and credits, and prepare the Devpost submission a day early. Defer sharing, Discovery Fusion and extra games until the main path passes.
+## Pass 3 · Navigation and design
 
-**First Astra task** — Implement Phase 1 only on a feature branch. Show the fixture and adapter tests, a working web screenshot and remaining gaps. Preserve both Vercel roots, the web visual design and existing browser data.
+A draggable minimap tracks the viewport, current stop and progress. An independent lesson and practice stop can form a fork. Keep scenery low contrast. Review touch and legibility on physical phones.
+
+## Pass 4 · Learning
+
+Paced lesson sections, flashcard recall queues, quiz retries with first-pass scores, explicit predictions, personal notes, stop titles and a final teach-back prompt are implemented. Observe whether people remember explanations the next day. Add new kinds of activities only when they teach something better.
+
+## Before public AI access
+
+Add authentication, shared quotas and spending controls. Keep keys off devices and hosted previews. Preserve the two deployment roots and use a human review before any merge or submission.

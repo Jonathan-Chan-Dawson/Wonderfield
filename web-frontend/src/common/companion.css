@@ -1,0 +1,21 @@
+.composer .wf-companion {
+  color: #193d39;
+  border-block: 1px solid #d2ceba;
+  overflow-wrap: anywhere;
+}
+.wf-companion summary { cursor: pointer; padding: 10px 0; min-height: 44px; font-weight: 650; }
+.wf-companion-line { display: inline-flex; gap: 9px; align-items: center; vertical-align: middle; }
+.wf-companion details, .wf-companion .wf-mini-trial { padding: 3px 12px 8px; background: #f0f4e8; }
+.wf-companion p, .wf-companion label { margin-block: 8px; }
+.wf-companion label:has(input[type=checkbox]) { display:flex; align-items:center; gap:8px; min-height:44px; }
+.wf-companion input[type=checkbox] { width: 18px; height: 18px; accent-color:#15534c; }
+.wf-companion input[type=search] { width:100%; padding:9px; background:white; border:1px solid #688579; }
+.wf-companion button, .wf-companion-actions button {
+  padding: 7px 12px; color: #134e43; background: #fffdf4; border: 1px solid #91a89d;
+  border-radius: 9px; font-weight: 600; text-align:left; overflow-wrap:anywhere; max-width:100%;
+}
+.wf-companion button[aria-pressed=true] { color: white; background:#174b45; }
+.wf-companion-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-block:10px; }
+.wf-companion :is(button,summary):focus-visible { outline:3px solid #1c7060; outline-offset:2px; }
+.wf-companion small { display:block; margin-block: 4px 10px; }
+.wf-mini-trial > button { margin-block:6px; display:block; }

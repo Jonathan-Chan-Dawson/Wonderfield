@@ -111,6 +111,8 @@ export const saved = z
     updated: z.number(),
     positions: z.record(key, point),
     progress: z.record(key, progress),
+    // Client-only completion dates survive quiz retries. Older saves omit this field.
+    earned: z.record(key, z.number()).optional(),
     camera: point.extend({ zoom: z.number().positive() }).optional(),
   })
   .refine((w) =>
@@ -141,32 +143,16 @@ export function planPath(data: Payload, keys: string[]): Payload {
   return payload.parse({
     ...data,
     modules: keys.map((k) => data.modules.find((m) => m.key === k)),
-    connections: keys
-      .slice(1)
-      .map((target, i) => ({
-        source: keys[i],
-        target,
-        relationship: 'practice',
-      })),
+    connections: keys.slice(1).map((target, i) => ({
+      source: keys[i],
+      target,
+      relationship: 'practice',
+    })),
   });
 }
 export function create(data: Payload, prompt: string): World {
   const now = Date.now();
   // Keys are namespaced by the world ID. Layout is independent of provider content.
-  const slots =
-    data.modules.length === 3
-      ? [
-          [0, -150],
-          [-222, 110],
-          [222, 110],
-        ]
-      : [
-          [0, -160],
-          [-225, 0],
-          [225, 0],
-          [-225, 160],
-          [225, 160],
-        ];
   return saved.parse({
     id: 'w' + now.toString(36) + Math.random().toString(36).slice(2, 8),
     created: now,
@@ -175,7 +161,9 @@ export function create(data: Payload, prompt: string): World {
     data,
     positions: Object.fromEntries(
       data.modules.map(({ key }, i) => {
-        const [x, y] = slots[i] ?? [0, 320 + (i - 5) * 160];
+        const pair = data.modules.length > 3 && (i === 1 || i === 2);
+        const x = pair ? (i === 1 ? -103 : 103) : 0;
+        const y = (data.modules.length > 3 && i >= 2 ? i - 1 : i) * 154;
         return [key, { x, y }];
       }),
     ),
@@ -209,7 +197,7 @@ export function expand(
   if (w.data.modules.some((m) => m.key === bonus.key)) return w;
   // Sweep down until a full card fits, including space around the topic.
   const x = 0;
-  let y = 160;
+  let y = Math.max(...Object.values(w.positions).map((p) => p.y)) + 154;
   while (
     Object.values(w.positions).some(
       (p) => Math.abs(p.x - x) < 202 && Math.abs(p.y - y) < 105,

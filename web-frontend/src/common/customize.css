@@ -1,0 +1,88 @@
+.wf-customize {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.wf-customize summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: 12px;
+}
+.wf-customize .wf-setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-block: 10px;
+  font-weight: 600;
+}
+.wf-customize .wf-setting-row small {
+  width: 100%;
+  font-weight: 400;
+}
+.wf-customize select {
+  max-width: 100%;
+  min-height: 44px;
+  background: white;
+  border: 1px solid #92a99d;
+  padding: 6px;
+  border-radius: 8px;
+}
+.wf-customize > summary span {
+  margin: 3px 0 0 1.1em;
+}
+.wf-ink-example {
+  margin: 12px 0 18px;
+  padding: 14px 17px 17px;
+  border-radius: 16px;
+  background: #103736;
+  color: #fffbed;
+  line-height: 1.45;
+}
+.wf-ink-example > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffdb8f;
+}
+.wf-ink-example > p:first-of-type {
+  margin: 9px 0 5px;
+  font:
+    bold 1.15rem/1.25 Georgia,
+    serif;
+}
+.wf-ink-example > p:last-child {
+  color: #edf5ed;
+}
+.wf-customize .wf-setting-row {
+  border-top: 1px solid #dfebe1;
+}
+.wf-customize select {
+  min-width: min(9rem, 100%);
+}
+.wf-customize summary:focus-visible {
+  border-radius: 8px;
+}
+.lg-sheet:has(.wf-customize, .wf-teaching-practice) {
+  max-width: calc(100vw - 12px);
+}
+@media (max-width: 400px) {
+  .lg-sheet:has(.wf-customize, .wf-teaching-practice) {
+    width: calc(100vw - 16px);
+  }
+  .lg-sheet:has(.wf-customize, .wf-teaching-practice) > div {
+    padding: 12px;
+  }
+  .lg-sheet:has(.wf-customize) > div > div:last-child {
+    padding: 10px;
+  }
+  .wf-ink-example {
+    padding: 12px;
+  }
+  .wf-ink-example > div {
+    flex-wrap: wrap;
+  }
+  .wf-customize > summary span {
+    margin-left: 0;
+  }
+}

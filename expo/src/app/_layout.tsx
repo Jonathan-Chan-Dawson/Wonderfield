@@ -5,7 +5,7 @@ import { c } from '@/ui';
 export default function Layout() {
   return (
     <Provider>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,

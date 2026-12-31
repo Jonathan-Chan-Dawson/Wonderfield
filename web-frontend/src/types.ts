@@ -1,11 +1,35 @@
 export type ModuleKind = 'root' | 'region' | 'lesson' | 'project';
-export type ActivityType = 'flashcards' | 'quiz' | 'matching' | 'pomodoro' | 'assessment' | 'mastery' | 'completed' | 'created';
+export type ActivityType =
+  | 'flashcards'
+  | 'quiz'
+  | 'matching'
+  | 'pomodoro'
+  | 'assessment'
+  | 'mastery'
+  | 'completed'
+  | 'created';
 export type Status = 'completed' | 'current' | 'locked';
 
-export interface Term { term: string; definition: string }
-export interface Point { x: number; y: number }
+export interface Term {
+  term: string;
+  definition: string;
+}
+export interface Point {
+  x: number;
+  y: number;
+}
 
 export interface LearningModule {
+  mastery?: { firstScore?: number; independent?: boolean; reviewAt: string };
+  edited?: boolean;
+  regenerated?: boolean;
+  discovery?: string;
+  discoveryOrigin?: 'authored' | 'provider';
+  /** Exact foot of the lantern in the world's local projected coordinates. */
+  beacon?: Point;
+  area?: number;
+  practiceOf?: string;
+  studyNote?: string;
   id: string;
   title: string;
   description: string;
@@ -20,7 +44,12 @@ export interface LearningModule {
   position: Point;
 }
 
-export interface WorldEdge { id: string; source: string; target: string }
+export interface WorldEdge {
+  id: string;
+  source: string;
+  target: string;
+  relationship?: 'prerequisite' | 'related' | 'practice';
+}
 
 export interface HistoryEntry {
   id: string;
@@ -36,6 +65,15 @@ export interface HistoryEntry {
 }
 
 export interface World {
+  atlas?: {version:1;size:import('./map/generation/atlas').WorldSize};
+  villages?: Record<string, import('./world/interaction').VillageState>;
+  event?: import('./world/events').EventState;
+  scenario?: 'restoration' | 'expedition';
+  story?: import('./world/story').Story;
+  requests?: string[];
+  undo?: import('./world/patch').Undo;
+  chart?: import('./map/generation/chart').Chart;
+  expedition?: import('./services/expedition').ExpeditionResult;
   id: string;
   title: string;
   prompt: string;

@@ -1,0 +1,27 @@
+.learn-tool {
+  margin-block: .8rem;
+  border-top: 1px solid #77938e66;
+  padding-block: .5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.learn-tool summary { cursor: pointer; min-height: 44px; padding-block: .65rem; font-weight: 650; }
+.learn-tool :is(label,progress) { display: block; margin-block: .6rem; }
+.learn-tool progress { width: 100%; accent-color: #14645c; }
+.learn-tool :is(select,input:not([type=radio]),textarea) {
+  display: block; width: 100%; min-width: 0; min-height: 44px; font: inherit;
+  border: 1px solid #759189; border-radius: .5rem; padding: .35rem; color: #143c38; background: white;
+}
+.learn-tool :is(button):not(.folio button), .folio .learn-tool button {
+  color: #16473f; background: #fffdf7; min-height: 44px; padding: .4rem .65rem;
+  border: 1px solid #76948b; border-radius: .65rem; margin: .3rem .25rem .3rem 0;
+}
+.learn-tool button:disabled { opacity: .55; }
+.learn-tool button[aria-pressed=true], .learn-tool li[aria-current=step], .lg-study-tree label[data-trace=true] {
+  outline: 2px solid #167565; outline-offset: 1px;
+}
+.learn-tool ol { list-style: decimal; padding-inline-start: 1.65rem; margin-block: .8rem; }
+.learn-tool li { padding: .35rem; }
+.learn-tool code { white-space: pre-wrap; }
+.learn-tool :is(button,select,input,summary,textarea):focus-visible { outline: 3px solid #147267; outline-offset: 2px; }

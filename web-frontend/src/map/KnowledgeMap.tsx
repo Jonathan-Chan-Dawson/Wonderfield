@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Background, BackgroundVariant, Controls, MiniMap, Panel, ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, useReactFlow, type Edge, type Node } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { Point, Status, World } from '../types';
-import { statusOf } from '../utils/world';
+import { nextModule, statusOf } from '../utils/world';
 import { CurveEdge, HaloNode, LessonNode, ProjectNode, RegionNode, RootNode, SIZE, type HaloData, type OrbData } from './nodes';
 
 const nodeTypes = { root: RootNode, region: RegionNode, lesson: LessonNode, project: ProjectNode, halo: HaloNode };
@@ -22,7 +22,7 @@ function buildGraph(world: World, selectedId: string | null, fresh: Set<string>)
   const regions = new Map<string, typeof mods>();
   mods.filter((m) => m.kind !== 'root').forEach((m) => regions.set(m.region, [...(regions.get(m.region) ?? []), m]));
 
-  regions.forEach((group, name) => {
+  if (!world.expedition) regions.forEach((group, name) => {
     const cx = group.reduce((s, m) => s + m.position.x, 0) / group.length;
     const cy = group.reduce((s, m) => s + m.position.y, 0) / group.length;
     const r = Math.max(...group.map((m) => Math.hypot(m.position.x - cx, m.position.y - cy))) + 110;
@@ -34,8 +34,8 @@ function buildGraph(world: World, selectedId: string | null, fresh: Set<string>)
     const group = m.kind === 'root' ? mods.filter((x) => x.kind !== 'root') : mods.filter((x) => x.region === m.region);
     const pct = group.length ? Math.round((group.filter((x) => x.completed).length / group.length) * 100) : 0;
     const size = SIZE[m.kind];
-    nodes.push({ id: m.id, type: m.kind, position: { x: m.position.x - size / 2, y: m.position.y - size / 2 },
-      data: { module: m, status: statusOf(world, m), pct, selected: m.id === selectedId, fresh: fresh.has(m.id) } satisfies OrbData, zIndex: 1 });
+    nodes.push({ id: m.id, ariaRole:'button', ariaLabel:m.title, type: m.kind, position: { x: m.position.x - size / 2, y: m.position.y - size / 2 },
+      data: { activity: world.expedition?.expedition.modules.find(item=>item.key===m.id)?.type, module: m, status: statusOf(world, m), pct, selected: m.id === selectedId, fresh: fresh.has(m.id) } satisfies OrbData, zIndex: 1 });
   });
 
   const byId = new Map(mods.map((m) => [m.id, m]));
@@ -62,6 +62,11 @@ function Inner({ world, selectedId, focusId, onSelect, onMove }: Props) {
   const graph = useMemo(() => buildGraph(world, selectedId, fresh), [world, selectedId, fresh]);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(graph.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(graph.edges);
+  const cameraKey = 'wf:camera:' + world.id;
+  const camera = useMemo(() => {
+    try { return JSON.parse(sessionStorage.getItem(cameraKey) || 'null') }
+    catch { return null }
+  }, [cameraKey]);
   const { fitView } = useReactFlow();
 
   useEffect(() => { setNodes(graph.nodes); setEdges(graph.edges); }, [graph, setNodes, setEdges]);
@@ -72,11 +77,21 @@ function Inner({ world, selectedId, focusId, onSelect, onMove }: Props) {
     return () => clearTimeout(t);
   }, [focusId, fitView]);
 
+  // At phone scale framing all decorative halos makes the text unreadable.
+  // Start at the next action. The Fit control still shows the entire outline.
+  const start = window.innerWidth < 680 && !world.expedition ? nextModule(world) : undefined;
   return (
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
       onNodeClick={(_, n) => n.type !== 'halo' && onSelect(n.id)} onPaneClick={() => onSelect(null)}
       onNodeDragStop={(_, n) => n.type !== 'halo' && onMove(n.id, { x: n.position.x + SIZE[n.type as keyof typeof SIZE] / 2, y: n.position.y + SIZE[n.type as keyof typeof SIZE] / 2 })}
-      nodesConnectable={false} elementsSelectable fitView fitViewOptions={{ padding: 0.02 }} minZoom={0.2} maxZoom={1.8} className="map-canvas" proOptions={{ hideAttribution: false }}>
+      nodesConnectable={false} elementsSelectable panOnScroll zoomOnScroll={false}
+      defaultViewport={camera ?? undefined} fitView={!camera}
+      onMoveEnd={(_,v)=>{try { sessionStorage.setItem(cameraKey, JSON.stringify(v)) } catch { /* Private browsing */ }}}
+      onKeyDown={event=>{
+        if (!['Enter',' '].includes(event.key)) return;
+        const id=(event.target as HTMLElement).closest<HTMLElement>('.react-flow__node')?.dataset.id;
+        if (id && world.modules.some(m=>m.id===id)) { event.preventDefault(); onSelect(id); }
+      }} fitViewOptions={start ? { nodes:[{id:start.id}],maxZoom:1,padding:0.6 } : { padding: world.expedition ? (window.innerWidth < 680 ? .36 : .16) : .06 }} minZoom={0.2} maxZoom={1.8} className="map-canvas" proOptions={{ hideAttribution: false }}>
       <Background variant={BackgroundVariant.Dots} gap={36} size={1.5} color="#2D6652" />
       <Controls showInteractive={false} position="bottom-left" fitViewOptions={{ padding: 0.15, duration: 500 }} />
       <MiniMap pannable zoomable className="!hidden md:!block" maskColor="rgba(14,42,33,.72)" nodeColor={(n) => (n.type === 'halo' ? 'transparent' : (n.data as OrbData).module.color)} />

@@ -1,0 +1,23 @@
+
+.wf-panel.wf-preview { max-width: 1200px; margin-inline: auto; }
+.wf-itinerary { display:grid; grid-template-columns:minmax(0, 2fr) minmax(250px, 1fr); gap:clamp(1rem,3vw,3rem); margin-top:1.5rem; overflow-wrap:anywhere; }
+.wf-itinerary aside { align-self:start; background:#edf2e8; border-radius:18px; display:grid; gap:1rem; padding:clamp(1rem,2vw,1.5rem); }
+.wf-itinerary aside p { white-space:pre-wrap; }
+.wf-itinerary ol { margin-top:1rem; }
+.wf-itinerary li { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:.75rem; padding-block:1rem; border-top:1px solid #dae2d8; }
+.wf-itinerary small { display:block; color:#466052; font-size:.94rem; text-transform:capitalize; }
+.wf-route-tools { display:flex; flex-wrap:wrap; }
+.wf-route-tools button { border-radius:12px; width:44px; height:44px; display:grid; place-items:center; }
+.wf-route-tools button:disabled { opacity:.28; }
+.wf-route-tools button:hover:enabled { background:#edf2e8; }
+.wf-route-tools button[aria-pressed=true]:enabled { color:white; background:#143c38; }
+@media(max-width:960px) {
+  .wf-itinerary { grid-template-columns:minmax(0,1fr); }
+  .wf-itinerary li { grid-template-columns:auto minmax(0,1fr); }
+  .wf-route-tools { grid-column:1/-1; }
+}
+
+.wf-itinerary .wf-topic-heading { grid-column:1/-1; font:600 1.2rem/1.35 Georgia,serif; color:#225242; margin-top:.25rem; }
+.wf-itinerary li:has(.wf-topic-heading) { border-top:2px solid #b6cab9; }
+.wf-itinerary li > div { min-width:0; }
+.wf-itinerary aside { grid-template-columns:minmax(0,1fr); }

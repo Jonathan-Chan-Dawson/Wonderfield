@@ -1,0 +1,53 @@
+.wf-field.wf-volcanic {
+  bottom: max(20px, env(safe-area-inset-bottom));
+  width: min(384px, 100% - 24px);
+  max-height: min(65%, calc(100dvh - 100px));
+  scroll-padding-block: var(--pad);
+}
+.wf-volcanic .wf-volcanic-source,
+.wf-volcanic [role="alert"] { color: #ffe09c; }
+.wf-volcanic .wf-volcanic-source {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+}
+.wf-volcanic .wf-field-head { margin-bottom: 0; }
+.wf-volcanic h2 { margin-bottom: 4px; }
+.wf-volcanic details { border-bottom: 1px solid #bbdfce44; }
+.wf-volcanic summary { display: list-item; align-content: center; }
+.wf-volcanic details p { margin-bottom: 8px; white-space: pre-line; }
+.wf-volcanic .wf-volcanic-lesson {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.wf-volcanic input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  accent-color: #c9f66e;
+}
+.wf-volcanic [role="status"] { color: #c4e7db; margin-left: 31px; }
+.wf-volcanic .wf-volcanic-lesson:has(:disabled) { cursor: default; }
+.wf-volcanic [role="alert"] { margin-top: 8px; }
+.wf-volcanic .wf-field-row { gap: 4px; }
+.wf-volcanic .wf-field-row button { flex: 1 0 auto; }
+.wf-volcanic .wf-field-row .wf-field-primary { flex-grow: 2; }
+@media (max-width: 816px) {
+  .wf-field.wf-volcanic {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    width: auto;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-height: min(54%, calc(100dvh - 94px));
+  }
+}
+@media (forced-colors: active) {
+  .wf-volcanic button { border: 1px solid ButtonText; }
+}

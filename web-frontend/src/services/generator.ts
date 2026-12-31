@@ -1,5 +1,4 @@
-// Mock generation system. Everything here runs locally, with a short delay to
-// feel like a real request. See services/ai.ts for how to swap in a backend.
+// Local editable sample maps remain available without a server.
 import { TOPICS } from '../data/topics';
 import type { LearningModule, ModuleKind, Point, Term, World, WorldEdge } from '../types';
 import { uid } from '../utils/format';
@@ -55,7 +54,7 @@ function genericSeed(subject: string) {
 }
 
 export async function generateWorld(prompt: string): Promise<World> {
-  await delay(2400);
+  // Local examples are ready immediately.
   const topic = TOPICS.find((t) => t.match.test(prompt));
   const title = topic ? topic.title : subjectFrom(prompt);
   const seeds = topic ? topic.regions : genericSeed(title);

@@ -1,0 +1,4 @@
+{
+  "valid": ["orbit", "line", "motion", "loop", "none"],
+  "invalid": ["command", 9, {"script":"untrusted"}]
+}

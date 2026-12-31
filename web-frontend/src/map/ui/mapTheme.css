@@ -1,0 +1,31 @@
+[data-map-theme] {
+  --night: #102624;
+  --horizon: #20483e;
+  --signal: #ffda91;
+  --muted: #c2ddd0;
+}
+[data-map-theme=midnight] {
+  --night: #0f1b33;
+  --horizon: #263e68;
+  --signal: #a8dcff;
+  --muted: #c5d5ef;
+}
+[data-map-theme=ember] {
+  --night: #301e21;
+  --horizon: #683b32;
+  --signal: #ffc290;
+  --muted: #edd1c5;
+}
+.wf-theme-sample {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--night);
+  color: #fffbed;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: .9rem;
+  flex-wrap: wrap;
+}
+.wf-theme-sample span { color: var(--signal); margin-left: auto; }

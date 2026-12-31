@@ -1,0 +1,169 @@
+import { bounds } from '../generation/village';
+import { BeaconIdeas } from '../ui/BeaconIdeas';
+import { WonderBeacon } from '../art/WonderBeacon';
+import { useRef, useState } from 'react';
+import { key, project, type Chart } from '../generation/chart';
+import type { World, Point } from '../../types';
+import { validBeacon } from '../../world/patch';
+
+// The artwork covers the chart. The viewport clips overhang on the short axis.
+// Keep the original dock position in chart space even on older saved cameras.
+export const wonderverseZoom = 0.01;
+const skyAspect = 1.46;
+export const receiver = { x: 565, y: 625 / skyAspect } as const;
+
+export function signalOrigin(world: World, area: number, activeId?: string) {
+  if (area || world.story?.off || !world.chart) return;
+  const rift = world.chart.rift;
+  const ids = activeId ? [activeId] : (world.requests ?? []);
+  for (let i = ids.length - 1; i >= 0; i--) {
+    if (rift && rift.id === ids[i] && world.chart.tiles.some((c) => key(c) === key(rift)))
+      return project(rift);
+    const stop = world.modules.find((m) => m.id === ids[i] && !m.area && m.discovery);
+    if (stop && validBeacon(stop.beacon)) return stop.beacon;
+  }
+}
+
+// Keep V4's camera footprint so bookmarked views and zoom presets line up.
+export function orbitFrame(map: Chart) {
+  const b = bounds(map);
+  const scale = (Math.max(b.width, b.height * skyAspect) * 1.04) / 1096;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2, scale };
+}
+export function orbitZoom(map: Chart, width: number, height: number) {
+  const { scale } = orbitFrame(map);
+  return Math.min((width - 28) / (2370 * scale), (Math.max(80, height - 210) * skyAspect) / (2380 * scale));
+}
+export function socketFor(map: Chart) {
+  const frame = orbitFrame(map);
+  return { x: frame.x + receiver.x * frame.scale, y: frame.y + receiver.y * frame.scale };
+}
+export function SecondSignal({ map, source, id }: { map: Chart; source: Point; id: string }) {
+  const socket = socketFor(map),
+    glowScale = orbitFrame(map).scale / skyAspect;
+  return (
+    <g aria-hidden="true" pointerEvents="none" data-signal="warm">
+      <defs>
+        <radialGradient id={id + '-gold'}>
+          <stop stopColor="#ffefb4" />
+          <stop offset=".34" stopColor="#ffad29" stopOpacity=".68" />
+          <stop offset="1" stopColor="#ff970f" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={id + '-ice'}>
+          <stop stopColor="#f1ffff" />
+          <stop offset=".22" stopColor="#75edff" stopOpacity=".8" />
+          <stop offset="1" stopColor="#1084ec" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx={source.x} cy={source.y} r="44" fill={'url(#' + id + '-gold)'} opacity=".66" />
+      <g className="outer-sky" data-signal="answer">
+        <g transform={'translate(' + source.x + ' ' + source.y + ') scale(' + glowScale + ')'}>
+          <circle r="60" fill={'url(#' + id + '-gold)'} />
+          <circle r="11" fill="#fff6cd" />
+        </g>
+        <g transform={'translate(' + socket.x + ' ' + socket.y + ') scale(' + glowScale + ')'}>
+          <circle r="121" fill={'url(#' + id + '-ice)'} />
+          <circle r="27" stroke="#8be9ff" strokeWidth="5" fill="#216b97" />
+          <circle r="16" fill="#d4faff" />
+        </g>
+      </g>
+    </g>
+  );
+}
+const echo = 'How could we tell an echo from a second transmitter?';
+
+function Receiver() {
+  return (
+    <div className="reply-receiver" aria-hidden="true">
+      <span />
+      <WonderBeacon size={78} variant="abandoned" />
+      <svg viewBox="0 0 160 105" fill="none">
+        <path d="M33 100Q77 95 55 72T65 37M112 99Q92 95 102 84T109 64" stroke="#798451" strokeWidth="2" />
+        <path
+          d="M54 68Q33 68 38 54Q48 55 54 68M61 81Q61 66 70 65Q71 77 61 81M52 48Q55 34 44 31Q40 43 52 48M104 84Q101 70 118 72Q112 83 104 84M96 95Q90 90 88 79Q99 83 96 95"
+          fill="#93a862"
+        />
+      </svg>
+    </div>
+  );
+}
+
+export function InspectSignal({ world, ask }: { world: World; ask: (question: string) => void }) {
+  const panel = useRef<HTMLDetailsElement>(null);
+  const [traced, trace] = useState(false);
+  function close() {
+    if (!panel.current) return;
+    panel.current.open = false;
+    trace(false);
+    panel.current.querySelector('summary')?.focus();
+  }
+  function follow(question: string) {
+    close();
+    ask(question);
+  }
+  return (
+    <details
+      ref={panel}
+      className="second-signal nowheel nopan nodrag"
+      onToggle={(e) => {
+        if (!e.currentTarget.open) trace(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && panel.current?.open) {
+          e.stopPropagation();
+          close();
+        }
+      }}
+    >
+      <summary>
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        >
+          <path d="M15 4a8.5 8.5 0 1 1-6 0M5 13c-12 11 26-2 15-4" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" />
+          <circle cx="12" cy="2" r="1" />
+        </svg>
+        Inspect signal
+      </summary>
+      {!traced && (
+        <>
+          <strong>The Second Signal</strong>
+          <p>Your Wonderseed glows gold. A receiver on the ruined station answers in blue.</p>
+          <p>The signal came back twice.</p>
+        </>
+      )}
+      <button className="trace-reply" aria-expanded={traced} onClick={() => trace(!traced)}>
+        {traced ? 'Back to signal' : 'Trace reply'}
+      </button>
+      {traced && (
+        <section aria-label="Abandoned Wonderseed">
+          <Receiver />
+          <strong>Abandoned Wonderseed</strong>
+          <p className="reply-source">Story · Recovered note</p>
+          <blockquote>
+            <del aria-label="Crossed out I">I</del> We shut down the transmitter. The receiver kept answering.
+          </blockquote>
+          <details className="ink">
+            <summary>Inspect the correction</summary>
+            <p>Someone crossed out “I” and wrote “we”.</p>
+            <p>
+              <b>Infinity</b> “That’s my handwriting. I don’t remember writing this.”
+            </p>
+          </details>
+          <button className="reply-question" onClick={() => follow(echo)}>
+            Explore a related question
+          </button>
+          <button onClick={() => follow('')}>Ask my own</button>
+          <BeaconIdeas world={world} kind="abandoned" choose={follow} />
+        </section>
+      )}
+      <button onClick={close}>Later</button>
+    </details>
+  );
+}

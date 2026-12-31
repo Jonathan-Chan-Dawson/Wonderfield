@@ -1,0 +1,156 @@
+/* Share the map palette with navigation while keeping the lesson colors local. */
+.wf-hub .wf-header {
+  --midnight: var(--night);
+  --gold: var(--signal);
+  --nav-highlight: color-mix(in srgb, var(--signal) 13%, transparent);
+}
+
+.wf-hub .wf-content > nav[aria-label='Direct study'] {
+  background: color-mix(in srgb, var(--horizon) 68%, var(--night));
+  color: #fff9e9;
+}
+
+.wf-hub .wf-header nav a[aria-current] { background: var(--nav-highlight); }
+.wf-hub .wf-header nav a svg { flex: none; color: var(--signal); }
+.wf-hub .wf-header nav a:not([aria-current]) svg { color: var(--muted); }
+.wf-hub .wf-header nav a:hover { background: #ffffff20; }
+
+.wf-hub .wf-layout-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--muted) 32%, transparent);
+  border-radius: 9px;
+  color: #fff9e9;
+  font-size: .9rem;
+  white-space: nowrap;
+}
+
+.wf-hub .wf-guide > .wf-layout-toggle::after { content: none; }
+
+.wf-sidebar-toggle { display: none; }
+
+@media (min-width: 1100px) {
+  .wf-hub .wf-layout-toggle { display: inline-flex; }
+  .wf-hub .wf-layout-toggle[aria-pressed='true'] {
+    color: var(--gold);
+    background: #ffffff12;
+    border-color: color-mix(in srgb, var(--signal) 50%, transparent);
+  }
+
+  .wf-hub[data-navigation='sidebar'] {
+    --sidebar-width: 13.5rem;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    grid-template-rows: minmax(72px, auto) minmax(0, 1fr);
+  }
+
+  .wf-hub[data-navigation='sidebar'] > .wf-header,
+  .wf-hub[data-navigation='sidebar'] .wf-header-inner { display: contents; }
+
+  .wf-hub[data-navigation='sidebar']::before {
+    content: '';
+    grid-area: 1 / 1 / 3 / 2;
+    background: linear-gradient(175deg, var(--night) 12%, var(--horizon));
+    border-inline-end: 1px solid #d3eee329;
+    pointer-events: none;
+  }
+
+  .wf-hub[data-navigation='sidebar'] .wf-brand {
+    grid-area: 1 / 1 / 2 / 2;
+    margin: 0 16px;
+    font-size: 1.375rem;
+    gap: 8px;
+    overflow-wrap: normal;
+    color: #fff9e9;
+  }
+  .wf-hub[data-navigation='sidebar'] .wf-brand svg { width: 32px; flex: none; }
+
+  .wf-hub[data-navigation='sidebar'] .wf-header nav {
+    grid-area: 2 / 1 / 3 / 2;
+    align-items: stretch;
+    flex-direction: column;
+    padding: 18px 12px;
+    gap: 6px;
+    border-top: 1px solid #d3eee31c;
+    overflow-y: auto;
+    color: #fff9e9;
+  }
+
+  .wf-hub[data-navigation='sidebar'] .wf-header nav {
+    & a, & .wf-sidebar-toggle {
+      display: flex;
+      align-items: center;
+      flex: none;
+      gap: 13px;
+      padding-inline: 14px;
+      min-height: 48px;
+      border-radius: 10px;
+      color: var(--muted);
+    }
+    & svg { flex: none; width: 22px; height: 22px; }
+    & a[aria-current] {
+      background: var(--nav-highlight);
+      color: var(--gold);
+      box-shadow: inset 3px 0 var(--gold);
+    }
+    & .wf-sidebar-toggle {
+      margin-top: auto;
+      font-size: .9rem;
+      font-weight: 550;
+      color: var(--muted);
+    }
+    & .wf-sidebar-toggle:hover { background: #ffffff14; }
+  }
+
+  .wf-hub[data-navigation='sidebar'][data-collapsed='true'] {
+    --sidebar-width: 76px;
+    & .wf-brand { justify-content: center; margin: 0; }
+    & .wf-brand span, & .wf-header nav span { display: none; }
+    & .wf-header nav :is(a, .wf-sidebar-toggle) { justify-content: center; }
+  }
+
+  .wf-hub[data-navigation='sidebar'] .wf-header-inner > .wf-guide {
+    grid-area: 1 / 2 / 2 / 3;
+    justify-content: flex-end;
+    padding-inline: 12px max(4.5vw, calc((100vw - 1180px) / 2));
+    background: var(--midnight);
+    border-bottom: 1px solid #d3eee31c;
+    color: #fff9e9;
+  }
+
+  .wf-hub[data-navigation='sidebar'] > main {
+    grid-area: 2 / 2 / 3 / 3;
+    min-width: 0;
+  }
+  /* Match the full-width study bar to the content column. */
+  .wf-hub[data-navigation='sidebar'] .wf-content > nav {
+    width: 100cqw;
+  }
+}
+
+/* Let keyboard and pointer users identify an icon beside the compact rail. */
+@media (min-width: 1100px) and (min-height: 440px) {
+  .wf-hub[data-navigation='sidebar'][data-collapsed='true'] .wf-header nav {
+    overflow: visible;
+    z-index: 2;
+    & a { position: relative; }
+    & a:is(:hover, :focus-visible) span {
+      display: block;
+      position: absolute;
+      left: calc(100% + 10px);
+      background: var(--midnight);
+      color: #fff9e9;
+      border: 1px solid #ffffff38;
+      box-shadow: 0 4px 12px #00182030;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: .9rem;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+  }
+}

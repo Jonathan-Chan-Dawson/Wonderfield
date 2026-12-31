@@ -1,0 +1,95 @@
+.wf-teaching-practice {
+  display: grid;
+  gap: 14px;
+  max-width: 38rem;
+  margin: 12px auto;
+  padding: clamp(14px, 4vw, 26px);
+  background: #fffdf5;
+  color: #143c38;
+  border: 1px solid #bfd0bf;
+  border-radius: 14px;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.wf-teaching-practice label,
+.wf-teaching-practice > *,
+.wf-teaching-practice fieldset {
+  min-width: 0;
+}
+.wf-teaching-practice :is(fieldset, legend, p, h3, details) {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+  line-height: 1.5;
+  text-align: left;
+}
+.wf-teaching-practice h3 {
+  font:
+    600 1.3rem/1.35 Georgia,
+    serif;
+  white-space: pre-line;
+}
+.wf-teaching-practice p:not(:empty) {
+  margin-block: 6px;
+}
+.wf-teaching-practice legend {
+  margin-bottom: 10px;
+  white-space: pre-line;
+}
+.wf-teaching-practice legend b {
+  display: block;
+}
+.wf-teaching-practice .wf-practice-row,
+.wf-teaching-practice label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.wf-teaching-practice :is(select, button, summary) {
+  cursor: pointer;
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid #92a99d;
+  background: #fff;
+  color: #143c38;
+  padding: 9px 12px;
+  font:
+    600 1rem/1.4 system-ui,
+    sans-serif;
+  white-space: normal;
+}
+.wf-teaching-practice :is(button:hover, summary) {
+  background: #edf4e9;
+}
+.wf-teaching-practice :is(button[aria-pressed='true'], button:first-child:not([aria-pressed])) {
+  background: #143c38;
+  color: #fff;
+}
+.wf-teaching-practice :focus-visible {
+  outline: 3px solid #996310;
+  outline-offset: 3px;
+}
+.wf-teaching-practice .wf-rule-list {
+  display: grid;
+  gap: 8px;
+}
+.wf-teaching-practice .wf-rule-list button {
+  text-align: left;
+}
+.wf-teaching-practice .wf-rule-result {
+  padding: 10px 14px;
+  background: #edf4e9;
+  border-radius: 8px;
+}
+.wf-teaching-practice .wf-rule-list button:not([aria-pressed]):not(:hover) {
+  background: white;
+  color: #143c38;
+}

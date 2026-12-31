@@ -1,4 +1,4 @@
-import { Text, Pressable, type TextProps } from 'react-native';
+import { Platform, Text, Pressable, type TextProps } from 'react-native';
 import { c } from './theme';
 export function T({
   size = 16,
@@ -13,6 +13,14 @@ export function T({
       style={[
         {
           fontSize: size,
+          fontFamily:
+            size >= 21 && bold
+              ? Platform.select({
+                  android: 'serif',
+                  ios: 'Georgia',
+                  web: 'Georgia, serif',
+                })
+              : undefined,
           lineHeight: size * 1.38,
           color,
           fontWeight: bold ? '700' : '400',
@@ -42,6 +50,7 @@ export function Button({
         opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
         minHeight: 44,
         justifyContent: 'center',
+        alignItems: 'center',
         paddingHorizontal: 16,
         paddingVertical: 9,
         borderRadius: 14,

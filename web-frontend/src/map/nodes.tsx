@@ -1,20 +1,20 @@
 import { memo } from 'react';
 import { Handle, Position, BaseEdge, type EdgeProps, type NodeProps } from '@xyflow/react';
 import { motion } from 'framer-motion';
-import { BookOpen, Check, Flag, Layers, Lock, Sparkles } from 'lucide-react';
+import { BookOpen, Brain, Copy, GitFork, Check, Flag, Layers, Lock, Sparkles } from 'lucide-react';
 import type { LearningModule, Status } from '../types';
 import ProgressRing from '../common/ProgressRing';
 
 export const SIZE = { root: 188, region: 116, lesson: 78, project: 88 } as const;
 
-export interface OrbData { module: LearningModule; status: Status; pct: number; selected: boolean; fresh: boolean; [k: string]: unknown }
+export interface OrbData { activity?: string; module: LearningModule; status: Status; pct: number; selected: boolean; fresh: boolean; [k: string]: unknown }
 export interface HaloData { r: number; color: string; label: string; [k: string]: unknown }
 
 const hidden = { opacity: 0, top: '50%', left: '50%', pointerEvents: 'none' as const };
 const Handles = () => (<><Handle type="target" position={Position.Top} style={hidden} isConnectable={false} /><Handle type="source" position={Position.Top} style={hidden} isConnectable={false} /></>);
 
 const Label = ({ text, dim }: { text: string; dim?: boolean }) => (
-  <span className={`pointer-events-none absolute left-1/2 top-full mt-2.5 w-36 -translate-x-1/2 text-center font-sans text-[13px] font-semibold leading-tight ${dim ? 'text-sage/80' : 'text-ivory'}`}>{text}</span>
+  <span className={`pointer-events-none absolute left-1/2 top-full mt-2.5 w-36 break-words rounded-lg bg-[#12382e] px-1 py-0.5 -translate-x-1/2 text-center font-sans text-[13px] font-semibold leading-tight ${dim ? 'text-sage/80' : 'text-ivory'}`}>{text}</span>
 );
 
 /** Entrance scale-in wrapper, plus a one-shot burst when a node has just unlocked. */
@@ -50,7 +50,7 @@ export const RootNode = memo(({ data }: NodeProps) => {
 
 function Orb({ d, size, icon, shape }: { d: OrbData; size: number; icon: 'region' | 'lesson' | 'project'; shape: string }) {
   const { module: m, status, selected, pct, fresh } = d;
-  const Icon = status === 'locked' ? Lock : status === 'completed' ? Check : icon === 'region' ? Layers : icon === 'project' ? Flag : BookOpen;
+  const Icon = status === 'locked' ? Lock : status === 'completed' ? Check : d.activity === 'quiz' ? Brain : d.activity === 'flashcards' ? Copy : d.activity === 'minimax' ? GitFork : icon === 'region' ? Layers : icon === 'project' ? Flag : BookOpen;
   const bg = status === 'completed' ? m.color : status === 'current' ? (icon === 'region' ? '#F8F5EA' : '#0E2A21') : 'rgba(14,42,33,.55)';
   const iconColor = status === 'completed' ? '#173D32' : status === 'locked' ? '#6D8A6F' : icon === 'region' ? '#173D32' : m.color;
   return (

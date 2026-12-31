@@ -1,0 +1,145 @@
+.lg-sheet:has(.composer) { border-radius: 10px; background: #fcfaef; color: #142e37; }
+.composer .lw-practice {
+  padding: 2px 12px;
+  border-left: 3px solid #a28750;
+  background: #f1ecdb;
+  color: #1a353d;
+}
+.composer .lw-practice summary { padding-block: 11px; min-height: 44px; font-weight: 650; cursor: pointer; }
+.composer .lw-practice p, .composer .lw-practice label { margin-block: 9px; }
+.composer .lw-practice button { margin: 4px 6px 4px 0; }
+.composer .lw-split { background: #fffef7; border: 1px solid #b8b49c; padding: 10px 14px; }
+.composer .lw-split input { display: block; width: 100%; min-height: 44px; accent-color: #0e5753; }
+.composer .lw-split input[type="number"] { border: 1px solid #897c64; padding-inline: 8px; }
+.composer .lw-split [role="status"]:empty { display: none; }
+.composer :is(.discovery-pick, .verse-action, .thinking button, .thought-menu, .discover-tabs, textarea, select) { border-radius: 5px; }
+.composer :is(button, .verse-action) { min-height: 44px; }
+.composer .thought-menu button { max-width: 100%; }
+.composer .discovery-pick { background: #fffef8; border-color: #cfc7ae; }
+.composer .discovery-pick strong { color: #155351; }
+.composer .thinking { color: #183b3f; }
+.composer .thinking button[aria-pressed="true"] { background: #133946; }
+.composer .thought-menu { background: #e8ede6; }
+.composer .thought-row { margin-block: 5px; }
+.composer .lw-reference { display: grid; gap: 10px; }
+.composer .lw-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 6px;
+  padding-inline: 12px;
+  color: #44605c;
+  background: white;
+  border: 1px solid #889991;
+  border-radius: 5px;
+}
+.composer .lw-search input {
+  min-height: 46px;
+  width: 100%;
+  min-width: 0;
+  font: 400 1rem/1.5 system-ui, sans-serif;
+  color: #142e37;
+}
+.composer .lw-search:focus-within { outline: 2px solid #176859; outline-offset: 2px; }
+.composer .lw-search input:focus { outline: none; }
+.composer .lw-reference article, .composer .lw-reference details[open] {
+  padding: 15px 16px;
+  background: #fffefa;
+  border-left: 3px solid #337369;
+  line-height: 1.55;
+}
+.composer .lw-reference :is(small,[role="status"]) { color: #435e5e; font-size: .875rem; }
+.composer .lw-reference h3 { font: 600 1.35rem/1.3 Georgia, serif; }
+.composer .lw-reference p { margin-block: 7px; }
+.composer .lw-ref-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.composer .lw-reference button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 5px;
+  padding: 9px 11px;
+  font-weight: 600;
+  text-align: left;
+  color: #164940;
+  background: #e5f0e9;
+  max-width: 100%;
+}
+.composer .lw-reference svg { flex-shrink: 0; }
+.composer .lw-reference button + button { margin-top: 6px; }
+.composer .lw-ref-actions button + button { margin-top: 0; color: white; background: #164940; }
+.composer .lw-reference button:hover { text-decoration: underline; }
+.composer :is(.lw-reference,.lw-suggestions) summary {
+  cursor: pointer;
+  padding-block: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  color: #184b45;
+}
+.composer .lw-suggestions { border-top: 1px solid #c4cbbb; }
+.composer .lw-survey {
+  display: block;
+  width: 100%;
+  background:
+    repeating-linear-gradient(90deg, #b7a67699 0 1px, transparent 1px 12px) top / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, #b7a67699 0 1px, transparent 1px 12px) bottom / 100% 6px no-repeat,
+    radial-gradient(ellipse at center, #214856, #0c2333);
+  border: 1px solid #9c8756;
+  border-radius: 4px;
+}
+.composer .lw-anchor {
+  border-block: 1px solid #bfa66d;
+  padding: 10px 0;
+  color: #39534e;
+}
+.composer .lw-appearance { display: block; padding: 4px 2px; color: #204f4e; text-decoration: underline; text-underline-offset: 3px; }
+.composer .lw-intent { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.composer .lw-intent p { width: 100%; }
+.composer .lw-preview h3 { font: 600 1.4rem/1.3 Georgia, serif; }
+.composer .lw-preview > h3:focus { outline: none; }
+.composer .lw-try { border-block-start: 1px solid #b6b79c; }
+.composer .lw-try > summary {
+  font-weight: 650;
+  cursor: pointer;
+  color: #1c514a;
+  padding: 10px 0;
+  min-height: 44px;
+}
+.composer .lw-try > p { color: #365452; margin-bottom: 12px; }
+.composer .lw-preview .folio { min-width: 0; }
+.composer .lw-ideas { display: grid; gap: 4px; }
+.composer .lw-ideas button {
+  text-align: left;
+  color: #15564f;
+  background: #eaf0e5;
+  border-radius: 8px;
+  line-height: 1.4;
+  padding: 8px 12px;
+}
+.composer .lw-ideas button:hover { background: #dbeadc; }
+.composer .lw-context, .composer .lw-method, .composer .lw-result, .composer .lw-anchor {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.composer .lw-result select { width: auto; max-width: 100%; flex: 1; margin: 0; }
+.composer .lw-context {
+  min-height: 44px;
+  cursor: pointer;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  font-size: .92rem;
+  font-weight: 500;
+}
+.composer .lw-context input { width: 20px; height: 20px; flex: none; accent-color: #15564f; }
+.composer .lw-method { color: #15564f; font-weight: 600; }
+.composer fieldset[hidden] { display: none; }
+.composer .lw-suggestions > * + * { margin-top: 10px; }
+@media (max-width: 360px) {
+  .composer .discover-tabs { grid-template-columns: repeat(2, 1fr); }
+  .composer .discover-tabs button { flex-direction: row; }
+  .composer .lw-ref-actions button { width: 100%; }
+}

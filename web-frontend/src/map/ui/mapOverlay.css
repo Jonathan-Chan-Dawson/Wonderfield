@@ -1,0 +1,230 @@
+/* Shared by the camera, viewport controls and labels attached to live map markers. */
+.wf-map-glass {
+  background: linear-gradient(173deg, #143c38, #092326);
+  color: #fffbed;
+  border: 1px solid #78918a;
+  box-shadow: inset 0 0 0 1px #ffffff0f, 0 2px 0 #021c1e, 0 5px 11px #00141370;
+  border-radius: 18px;
+  font: 600 1rem/1.25 "Segoe UI", system-ui, sans-serif;
+  text-shadow: none;
+}
+.wf-map-ui {
+  --gap: 22px;
+  --edge: max(24px, env(safe-area-inset-bottom));
+  --left: max(var(--gap), env(safe-area-inset-left));
+  --right: max(var(--gap), env(safe-area-inset-right));
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  container-type: inline-size;
+  pointer-events: none;
+  user-select: none;
+}
+.wf-map-ui .wf-map-glass { pointer-events: auto; }
+.wf-map-ui button, .wf-map-camera button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.wf-map-glass svg { flex: none; }
+.wf-map-ui button:focus-visible, .wf-map-camera button:focus-visible {
+  outline: 3px solid #fffbed;
+  outline-offset: -4px;
+}
+.wf-map-ui :is(.wf-map-primary, [aria-pressed=true]):focus-visible { outline-color: #12362e; }
+@media (hover: hover) {
+  .wf-map-ui button:hover, .wf-map-camera button:hover { background-color: #b2ffe315; }
+  .wf-map-ui button.wf-map-glass:hover { background-image: linear-gradient(#20534a, #0d3538); }
+  .wf-map-ui :is(.wf-map-primary, [aria-pressed=true]):hover { filter: brightness(1.07); }
+}
+.wf-map-top {
+  position: absolute;
+  left: var(--left);
+  right: var(--right);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wf-map-top { top: max(21px, env(safe-area-inset-top)); }
+.wf-map-world, .wf-map-tools { display: flex; min-height: 55px; }
+.wf-map-world { width: 18.5rem; min-width: 0; }
+.wf-map-world button:first-child { flex: 0 0 51px; position: relative; }
+.wf-map-world button:last-child {
+  flex: 1;
+  padding: 6px 15px 6px 16px;
+  justify-content: space-between;
+  text-align: left;
+  font: bold 1.1375rem/1.25 Georgia, serif;
+  letter-spacing: -.025em;
+}
+.wf-map-world span, .wf-map-label span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.wf-map-world button:last-child svg {
+  width: 15px;
+  height: 15px;
+  color: #adc6c0;
+}
+.wf-map-tools { width: 22.6875rem; flex-shrink: 0; font-size: .96875rem; }
+.wf-map-tools button { flex: 1; position: relative; }
+.wf-map-tools button:last-child { flex-grow: 1.13; }
+.wf-map-tools svg { color: #fff3cf; }
+.wf-map-world button:first-child::after, .wf-map-tools button + button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 48%;
+  width: 1px;
+  background: #c6e9ce3b;
+}
+.wf-map-world button:first-child::after { left: auto; right: 0; }
+.wf-map-choices button.wf-map-primary {
+  color: #0b3029;
+  background: linear-gradient(#d5fc87, #b9ed60);
+  box-shadow: inset 0 0 0 1px #dcffa0;
+  font-weight: 700;
+}
+.wf-map-camera { display: flex; width: fit-content; border-radius: 17px; }
+.wf-map-camera button { width: 48px; height: 49px; }
+.wf-map-ui > .wf-map-camera {
+  position: absolute;
+  bottom: calc(var(--edge) + 94px);
+  right: var(--right);
+  flex-direction: column;
+}
+.wf-map-ui .wf-map-camera button + button::before {
+  content: "";
+  position: absolute;
+  width: 30px;
+  height: 1px;
+  margin-top: -49px;
+  background: #d1e8db40;
+}
+.wf-map-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  max-width: min(16rem, 60vw);
+  min-height: 35px;
+  white-space: normal;
+  padding: 5px 12px;
+  border-radius: 13px;
+  font-size: .875rem;
+  letter-spacing: .012em;
+  vertical-align: middle;
+  text-align: left;
+  pointer-events: none;
+}
+.wf-map-label[data-kind=beacon] { min-height: 32px; }
+.wf-map-label svg { width: 17px; height: 17px; color: #c9f66e; }
+.wf-map-sheet {
+  position: absolute;
+  bottom: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 28px;
+  width: min(30rem, 75%);
+  max-height: calc(100% - 110px - var(--edge));
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.wf-map-sheet:focus { outline: none; }
+.wf-map-caption { display: flex; align-items: center; gap: 8px; color: #c9f66e; }
+.wf-map-caption > svg { width: 17px; height: 17px; }
+.wf-map-caption span { text-transform: uppercase; font-size: .75em; letter-spacing: .08em; font-weight: 700; }
+.wf-map-caption button {
+  flex: 0 0 44px;
+  border-radius: 50%;
+  margin: -5px -6px -5px auto;
+  background: radial-gradient(circle closest-side, #254b46 80%, transparent 82%);
+  color: #fffbed;
+}
+.wf-map-sheet h2 { margin: 8px 0 0; font: bold 1.5em/1.22 Georgia, serif; letter-spacing: -.02em; }
+.wf-map-sheet p { margin: 6px 0 0; font-size: .9375em; font-weight: 400; color: #adc6c0; }
+.wf-map-choices { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 31px; }
+.wf-map-choices button { flex: 1 1 auto; min-height: 53px; padding: 8px 11px; gap: 10px; }
+.wf-map-choices button + button { background: #153a36; border: 1px solid #799b8b; font-size: .9375em; }
+.wf-map-choices svg { width: 20px; height: 20px; }
+[data-large=true] .wf-map-sheet { font-size: 1.18rem; }
+
+@container (max-width: 51rem) {
+  .wf-map-top {
+    --gap: 12px;
+    left: max(var(--gap), env(safe-area-inset-left));
+    right: max(var(--gap), env(safe-area-inset-right));
+  }
+  .wf-map-top { top: max(14px, env(safe-area-inset-top)); }
+  .wf-map-world, .wf-map-tools { min-height: 56px; border-radius: 16px; }
+  .wf-map-world { width: min(18rem, 100%); }
+  .wf-map-world button:first-child { flex-basis: 44px; }
+  .wf-map-world button:last-child { font-size: .9375rem; padding: 4px 9px 4px 0; gap: 4px; }
+  .wf-map-tools { width: 11.375rem; font-size: .75rem; }
+  .wf-map-tools button { flex-direction: column; gap: 4px; padding: 6px 0; }
+  .wf-map-tools button:last-child { flex-grow: 1; }
+  .wf-map-tools svg { width: 20px; height: 20px; }
+  .wf-map-tools button + button::before, .wf-map-world button:first-child::after,
+  .wf-map-ui > .wf-map-camera { display: none; }
+  .wf-map-sheet {
+    width: 100%;
+    max-height: calc(100% - max(86px, 6rem) - env(safe-area-inset-top));
+    bottom: 0;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+    box-shadow: inset 0 0 0 1px #ffffff0f, 0 -5px 18px #0014134d;
+    padding: 33px max(26px, env(safe-area-inset-right)) max(44px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left));
+  }
+  .wf-map-sheet::before {
+    content: "";
+    position: absolute;
+    width: 46px;
+    top: 9px;
+    left: calc(50% - 23px);
+    height: 4px;
+    border-radius: 6px;
+    background: #41605a;
+  }
+}
+@container (max-width: 22rem) {
+  .wf-map-top { --gap: 8px; gap: 6px; }
+  .wf-map-tools { width: min(9.875rem, 55%); }
+  .wf-map-world button:last-child { font-size: .875rem; padding-right: 4px; }
+  .wf-map-world button:last-child svg { display: none; }
+  .wf-map-sheet { padding: 24px 16px max(22px, env(safe-area-inset-bottom)); }
+  .wf-map-choices { margin-top: 18px; }
+}
+@container (max-width: 19rem) {
+  .wf-map-top { flex-direction: column; align-items: stretch; }
+  .wf-map-top .wf-map-glass { width: 100%; }
+  .wf-map-tools button { padding-inline: 3px; }
+  .wf-map-sheet { max-height: max(65%, 100% - 9rem); }
+  .wf-map-sheet h2 { font-size: 1.15em; }
+  .wf-map-sheet .wf-map-caption { position: sticky; top: -24px; padding-block: 8px; background: #143c38; }
+}
+@media (max-height: 440px) {
+  .wf-map-ui { --edge: max(8px, env(safe-area-inset-bottom)); }
+  .wf-map-ui > .wf-map-camera { bottom: 84px; }
+  .wf-map-sheet { padding-block: 20px max(14px, env(safe-area-inset-bottom)); max-height: 75%; }
+  .wf-map-ui .wf-map-top .wf-map-world span { -webkit-line-clamp: 1; }
+  .wf-map-ui .wf-map-top { top: max(6px, env(safe-area-inset-top)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes wf-map-reveal { from { opacity: 0; } to { opacity: 1; } }
+  .wf-map-top, .wf-map-sheet, .wf-map-label { animation: wf-map-reveal .16s ease-out; }
+  .wf-map-ui button, .wf-map-camera button { transition: background-color .14s, filter .14s; }
+}
+[data-reduce=true] :is(.wf-map-top, .wf-map-sheet, .wf-map-label) { animation: none; }
