@@ -2,7 +2,7 @@ import { useTeachingSupport } from '../hooks/useTeachingSupport';
 import { useState } from 'react';
 import { AudioLines, Settings2, Sparkles, SlidersHorizontal, Map, List } from 'lucide-react';
 import { useProfileName } from '../hooks/useProfile';
-import { usePreferences, setPreferences } from '../hooks/usePreferences';
+import { usePreferences, setPreferences, type MapTheme } from '../hooks/usePreferences';
 import { preferences, defaults, saveGuide } from '../services/guide';
 import { MapShadowSetting } from '../map/ui/MapShadowSetting';
 import VisitorKey from './VisitorKey';
@@ -10,6 +10,7 @@ import SoundSettings from '../audio';
 import Sheet from '../study/Sheet';
 import CustomizeInfinity, { guideSummary } from './CustomizeInfinity';
 import './customize.css';
+import '../map/ui/mapTheme.css';
 import '../study/study.css';
 
 function Toggle({ label, value, change }: { label: string; value: boolean; change: () => void }) {
@@ -103,6 +104,20 @@ function Preferences() {
               )}
             </button>
           ))}
+        </div>
+      </div>
+      <div className="wf-customize">
+        <label className="wf-setting-row">
+          Map colors
+          <select value={p.mapTheme}
+            onChange={event => report(setPreferences({ mapTheme: event.currentTarget.value as MapTheme }))}>
+            <option value="forest">Forest</option>
+            <option value="midnight">Midnight</option>
+            <option value="ember">Ember</option>
+          </select>
+        </label>
+        <div data-map-theme={p.mapTheme} className="wf-theme-sample" aria-hidden="true">
+          <Map size={17} /> Places <span>Wonder Beacon</span>
         </div>
       </div>
       <MapShadowSetting value={p.shadow} change={(shadow) => report(setPreferences({ shadow }))} />

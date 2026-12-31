@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { StudyDock, type StudyAction } from './StudyDock';
 import { MapIcon } from './MapIcon';
 import './mapOverlay.css';
-import { layout } from './layout';
+import type { MapTheme } from '../../hooks/usePreferences';
+import './mapTheme.css';
 import './controlOptions.css';
 
 type Action = () => void;
@@ -23,6 +24,7 @@ export type MapSelection = {
 
 export type MapOverlayProps = CameraProps & {
   title: string;
+  theme?: MapTheme;
   study: StudyAction;
   onGrow?: Action;
   selected?: MapSelection | null;
@@ -128,7 +130,7 @@ export default function MapOverlay(props: MapOverlayProps) {
     returnTo.current = null;
   }, [dockVisible]);
   return (
-    <div ref={group} data-variant={layout} className="wf-map-ui nopan nodrag nowheel" role="group" aria-label="World controls" data-places={props.placesOpen}>
+    <div ref={group} data-map-theme={props.theme ?? 'forest'} className="wf-map-ui nopan nodrag nowheel" role="group" aria-label="World controls" data-places={props.placesOpen}>
       <span id={beaconHint} className="sr-only">Place the Wonder Beacon anywhere on the map.</span>
       <div className="wf-map-top">
         <div className="wf-map-world wf-map-glass">
@@ -147,7 +149,7 @@ export default function MapOverlay(props: MapOverlayProps) {
         </div>
       </div>
       {props.hideDock ? null : selected ? <StopSheet key={selected.id} stop={selected} /> : (
-        dockVisible && <StudyDock study={props.study} places={fromDock('places', props.onPlaces)}
+        dockVisible && <StudyDock worldTitle={title} study={props.study} places={fromDock('places', props.onPlaces)}
           ask={props.onDiscover} place={fromDock('beacon', props.onPlace)}
           grow={props.onGrow && fromDock('beacon', props.onGrow)} />
       )}

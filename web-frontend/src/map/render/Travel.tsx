@@ -76,7 +76,7 @@ export function Travel({
   const basin = useMemo(() => village && lake(village), [village]);
   const w = useStore((s) => s.width),
     h = useStore((s) => s.height);
-  const { shadow, quiet: prefersQuiet } = usePreferences();
+  const { mapTheme, shadow, quiet: prefersQuiet } = usePreferences();
   const quiet = prefersQuiet || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [labels, setLabels] = useState(false);
   const [panel, setPanel] = useState<Panel | 'satchel' | 'places'>();
@@ -154,6 +154,7 @@ export function Travel({
       {command && <FrontMap world={world} state={state} quiet={quiet} home={island} />}
       <MapOverlay
         {...controls}
+        theme={mapTheme}
         study={outer
           ? { label: 'Return to map', title: 'Current stop', open: home }
           : next

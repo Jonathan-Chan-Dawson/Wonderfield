@@ -2,13 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, ChevronRight, Compass, MapPin, MessageCircle, Mountain, X } from 'lucide-react';
 import { WonderBeacon } from '../art/WonderBeacon';
 import './studyDock.css';
-import { layout } from './layout';
 import { BeaconGlyph } from './BeaconGlyph';
 
 type Action = () => void;
 export type StudyAction = { label: string; title: string; open: Action };
 
 type Props = {
+  worldTitle: string;
   study: StudyAction;
   places: Action;
   ask: Action;
@@ -16,7 +16,7 @@ type Props = {
   grow?: Action;
 };
 
-export function StudyDock({ study, places, ask, place, grow }: Props) {
+export function StudyDock({ worldTitle, study, places, ask, place, grow }: Props) {
   const [opened, show] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -84,13 +84,25 @@ export function StudyDock({ study, places, ask, place, grow }: Props) {
           focusChoice.current = event.detail === 0;
           show(!opened);
         }}>
-        {layout === 'c' || layout === 'd' ? <BeaconGlyph size={26} /> : <WonderBeacon size={44} variant="icon" />}
+        <BeaconGlyph size={26} />
         <span><span className="sd-wide">Wonder </span>Beacon</span>
       </button>
       {opened && (
         <section className="bm-panel" ref={panel} id={id} aria-label="Wonder Beacon actions">
           <header className="bm-head">
-            <h2>Wonder Beacon</h2>
+            <svg className="bm-orbits" viewBox="0 0 340 92" aria-hidden="true" fill="none">
+              <g stroke="currentColor" strokeWidth=".7">
+                <ellipse cx="46" cy="47" rx="38" ry="38"/>
+                <circle cx="46" cy="47" r="44" strokeDasharray="1 5"/>
+                <path d="M-14 89C29 10 89 4 188 12S283 3 354 4M-10 73Q35 22 122 -12"/>
+              </g>
+              <g fill="currentColor">
+                <circle cx="82" cy="35" r="2"/><circle cx="211" cy="13" r="1.5"/>
+                <path d="M274 6l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5Z"/>
+              </g>
+            </svg>
+            <WonderBeacon size={57} />
+            <div className="bm-heading"><h2>Wonder Beacon</h2><p>{worldTitle}</p></div>
             <button aria-label="Close Wonder Beacon" onClick={close}><X size={20} aria-hidden /></button>
           </header>
           <div className="bm-choices">
