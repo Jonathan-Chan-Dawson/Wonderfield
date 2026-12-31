@@ -1,21 +1,9 @@
-import landmarks from './landmarks.webp';
 import wilds from './wilds.webp';
 import relics from './relics.webp';
 import terrain from './terrain.webp';
 import type { Plan, Biome } from '../../services/expedition';
 
 // Rectangles follow the actual painted silhouettes. The shared origin is at the feet.
-const buildings = {
-  hall: [23, 11, 387, 386],
-  archive: [425, 9, 403, 391],
-  tower: [848, 0, 398, 398],
-  gate: [18, 416, 394, 400],
-  relay: [434, 412, 393, 414],
-  mill: [844, 410, 402, 410],
-  glasshouse: [10, 830, 405, 416],
-  lodge: [426, 829, 407, 410],
-  keep: [846, 822, 401, 424],
-};
 const scenery = {
   pine: [13, 4, 398, 409],
   oak: [420, 8, 407, 404],
@@ -38,21 +26,9 @@ const rare = {
   dragon: [420, 832, 409, 398],
   ghost: [842, 825, 406, 407],
 };
-const rects = { ...buildings, ...scenery, ...rare };
+const rects = { ...scenery, ...rare };
 export type Material = Plan['regions'][number]['material'];
 export type Asset = keyof typeof rects;
-type Role = Plan['landmarks'][number]['assetKey'];
-const alternatives: Record<Role, Asset[]> = {
-  hall: ['hall', 'glasshouse', 'lodge'],
-  archive: ['archive', 'mill', 'lodge'],
-  tower: ['tower', 'keep'],
-  gate: ['gate', 'keep'],
-  relay: ['relay', 'mill'],
-};
-export function building(role: Role, occurrence: number) {
-  const options = alternatives[role];
-  return options[occurrence % options.length];
-}
 
 // A biome changes the ground, light and distribution of objects, not the learning contract.
 type Climate = {
@@ -195,7 +171,7 @@ export function Sprite({
       )}
       <svg x={-size / 2} y={-h} width={size} height={h} viewBox={rect.join(' ')} overflow="hidden">
         <image
-          href={kind in buildings ? landmarks : kind in rare ? relics : wilds}
+          href={kind in rare ? relics : wilds}
           width={1254}
           height={1254}
         />

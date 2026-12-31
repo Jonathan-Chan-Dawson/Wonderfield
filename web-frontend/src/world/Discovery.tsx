@@ -1,5 +1,8 @@
 import ExplanationRetry from '../study/ExplanationRetry';
 import PracticeLauncher from '../study/PracticeLauncher';
+import InfinityBot from '../common/InfinityBot';
+import InfinityCompanion from '../common/InfinityCompanion';
+import { companionCue, readCompanion } from '../common/companionModel';
 import { useTeachingSupport } from '../hooks/useTeachingSupport';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePreferences, useVisitor } from '../hooks/usePreferences';
@@ -8,6 +11,7 @@ import type { Point, World } from '../types';
 import { useWorlds } from '../hooks/useWorlds';
 import Thinking, { moves, phrase, detectMove, type Move } from '../common/Thinking';
 import Button from '../common/Button';
+import { preparedFollowup, preparedSeed, seedAddition, seedLesson } from '../services/wonderseed';
 import { questionIdeas } from './questionIdeas';
 import {
   hintOnly,
@@ -18,11 +22,13 @@ import {
   type ExpeditionModule,
 } from '../services/expedition';
 import { uid } from '../utils/format';
-import { Sprite, building, climates } from '../map/art/Sprite';
+import { Sprite, climates } from '../map/art/Sprite';
+import { LandmarkArt } from '../map/art/Landmark';
+import { familyOf, landmarkFor } from '../map/generation/regions';
 import { BIOME_KEYS, type Biome } from '../services/expedition';
 import { contour, project, frontierGate } from '../map/generation/chart';
 import { suggestIntent } from './volcano';
-import { blockedRiftUndo,undoPatch, revision, planFor, type Patch, type Change } from './patch';
+import { blockedUndo, undoDiscovery, revision, planFor, type Patch, type Change } from './patch';
 import Sheet from '../study/Sheet';
 import SurveyPreview, { isSummerDraft, matchesActivity, surveyPreview } from './SurveyPreview';
 import { Practice } from './Reasoning';
@@ -62,10 +68,9 @@ function Frontier({ world, from }: { world: World; from: string }) {
     last = points[points.length - 1];
   const plan = planFor(world);
   const destination = plan.landmarks[plan.landmarks.length - 1];
-  // The proposed stop is appended last. The map uses a different building
-  // for each repeated landmark role, so preview the same occurrence and material.
-  const occurrence = plan.landmarks.slice(0, -1).filter((l) => l.assetKey === destination.assetKey).length;
-  const material = plan.regions.find((r) => r.id === destination.regionId)?.material;
+  const region = plan.regions.find(r => r.id === destination.regionId);
+  const activity = world.expedition?.expedition.modules.find(m => m.key === destination.activityId);
+  const role = landmarkFor(activity?.type ?? 'overview', familyOf(region?.biome ?? 'meadow', region, world.title), false);
   const origin = points[map.plots.findIndex((p) => p.id === from)];
   const span = [origin, last];
   const xs = span.map((p) => p.x),
@@ -136,7 +141,7 @@ function Frontier({ world, from }: { world: World; from: string }) {
         fill="#132f3a"
       />
       <g transform={'translate(' + last.x + ' ' + (last.y + 14) + ')'}>
-        <Sprite kind={building(destination.assetKey, occurrence)} material={material} size={94} />
+        <g transform="scale(.68)"><LandmarkArt role={role} completed={false} /></g>
       </g>
     </svg>
   );
@@ -163,10 +168,13 @@ export default function Discovery({
   added: (id: string) => void;
   open: (id: string) => void;
 }) {
-  const { updateWorld,commitWorld, worlds } = useWorlds();
+  const { commitWorld, worlds } = useWorlds();
   const [id, select] = useState(() => w.modules.find((m) => m.id === initial)?.id ?? w.modules[0].id);
   const anchored = unwritten && !placement;
-  const { liveAI } = usePreferences();
+  const { liveAI, quiet } = usePreferences();
+  const [companion, customize] = useState(readCompanion);
+  const [revealed, reveal] = useState(false);
+  const [parentQuestion, follow] = useState('');
   const visitor = useVisitor();
   const hasLanding = useMemo(
     () => !anchored || !!(w.chart && frontierGate(w.chart, id)),
@@ -195,7 +203,7 @@ export default function Discovery({
   const projected = useMemo(() => proposal && surveyPreview(w, proposal, anchored), [w, proposal, anchored]);
   const previewTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (proposal) previewTitle.current?.focus();
+    previewTitle.current?.focus();
   }, [proposal?.requestId]);
   const [error, fail] = useState('');
   const [live, setLive] = useState<string | false>(false);
@@ -239,6 +247,7 @@ export default function Discovery({
   const plan = planFor(w),
     region = plan.regions.find((r) => r.conceptIds.includes(anchor.id))!;
   const reset = () => {
+    reveal(false);
     fail('');
     preview(undefined);
     show(undefined);
@@ -249,9 +258,14 @@ export default function Discovery({
     mode === 'Ask' && hint && !hintOnly(literalPrompt) ? 'Hint only: ' + literalPrompt : literalPrompt;
   const summer = mode === 'Expand' && !move && isSummerDraft(text);
   const unavailable = mode === 'Expand' && !hasLanding;
-  const needsUpdate = mode === 'Ask' && support?.standalone === false;
+  const localFollowup = parentQuestion && !move && !excerpt.trim() && !useTitles
+    ? preparedFollowup(parentQuestion, text) : undefined;
+  const prepared = question && !move && !excerpt.trim() && !useTitles &&
+    (mode === 'Ask' || activity === 'overview') ? localFollowup ?? preparedSeed(text) : undefined;
+  const needsUpdate = !prepared && mode === 'Ask' && support?.standalone === false;
   const tooLong = question && [...fullPrompt].length > 600;
   const duplicate = w.modules.find((m) =>
+    (prepared && m.discoveryOrigin === 'authored' && preparedSeed(m.discovery ?? '') === prepared) ||
     [m.title, m.discovery].some((s) => s?.toLowerCase() === fullPrompt.toLowerCase()),
   );
   const request = async () => {
@@ -262,7 +276,7 @@ export default function Discovery({
       needsUpdate ||
       unavailable ||
       tooLong ||
-      (question && (!live || !text.trim()))
+      (question && ((!live && !prepared) || !text.trim()))
     )
       return;
     reset();
@@ -285,6 +299,15 @@ export default function Discovery({
         return;
       }
       const ask = mode === 'Ask';
+      if (prepared) {
+        if (ask) show(seedLesson(prepared));
+        else propose({
+          kind: 'expand', authored: true, question: localFollowup?.question ?? prompt,
+          addition: seedAddition(prepared, plan.seed, region.biome),
+          beacon: placement?.point, area: placement?.area,
+        });
+        return;
+      }
       const c = new AbortController();
       flight.current = c;
       wait(true);
@@ -341,7 +364,17 @@ export default function Discovery({
   const change = proposal?.change;
   const existing = mode === 'Expand' && duplicate;
   const activityAtStop = w.expedition?.expedition.modules.find((module) => module.key === anchor.id);
-  const directions = questionIdeas(text, activityAtStop, w.title);
+  const subject = region.id === 'home' ? w.title : region.title;
+  const related = parentQuestion && !text.trim()
+    ? ['Does it start slower?', 'Why does it curve?', 'What if they make a mistake?']
+        .filter(q => preparedFollowup(parentQuestion, q))
+    : [];
+  const directions = related.length ? related : questionIdeas(text || parentQuestion, activityAtStop, subject);
+  const coaching = prepared && !revealed && (hint || companion.style === 'coach');
+  const suggest = !quiet && companion.style !== 'quiet' && companion.followups;
+  const originalIntro = activityAtStop?.type === 'overview' ? activityAtStop.config.introduction : '';
+  const original = scope === 'world' ? w.title : scope === 'intro' ? originalIntro : anchor.title;
+  const blocked = blockedUndo(w);
   const otherWorlds = worlds.filter((other) => other.id !== w.id);
   const first = answer;
   function edit(value: string) {
@@ -349,6 +382,7 @@ export default function Discovery({
     reset();
   }
   function fillQuestion(value: string) {
+    follow('');
     attach('');
     hintMode(false);
     choose(undefined);
@@ -377,7 +411,7 @@ export default function Discovery({
     rememberDraft({ text, mode });
     changeScope(next);
     paint(region.biome);
-    edit('');
+    edit(next === 'intro' ? originalIntro : next === 'activity' ? anchor.title : '');
     setMode('Modify');
   }
   function changeTerrain(value: Biome) {
@@ -397,7 +431,7 @@ export default function Discovery({
   }
   return (
     <Sheet
-      title={mode === 'Modify' ? 'Edit this map' : anchored ? 'Wonder Beacon' : 'Discover'}
+      title={mode === 'Modify' ? 'Edit this map' : 'Wonderseed'}
       close={close}
     >
       <div className="composer space-y-4">
@@ -405,11 +439,11 @@ export default function Discovery({
           {question ? (
             <>
               <label>
-                Your question
+                Ask about {anchor.title}
                 <textarea
                   ref={questionInput}
                   aria-label="Follow-up question"
-                  rows={3}
+                  rows={2}
                   maxLength={600}
                   placeholder="What are you curious about?"
                   value={text}
@@ -425,10 +459,23 @@ export default function Discovery({
                   }}
                 />
               </label>
-              {!summer && !answer && directions.length > 0 && (
+              {parentQuestion && (
+                <div className="lw-method">
+                  <span>Following · {parentQuestion}</span>
+                  <button type="button" className="underline" onClick={() => { follow(''); reset(); }}>
+                    Remove link
+                  </button>
+                </div>
+              )}
+              {localFollowup && prepared && <p>Interpreted as “{localFollowup.question}”</p>}
+              {suggest && !summer && !answer && directions.length > 0 && (
                 <div className="lw-ideas" role="group" aria-label="Editable suggestions">
                   {directions.map((q) => (
-                    <button key={q} onClick={() => fillQuestion(q)}>
+                    <button type="button" key={q} onClick={() => {
+                      if (!related.length) return fillQuestion(q);
+                      edit(q);
+                      questionInput.current?.focus();
+                    }}>
                       {q}
                     </button>
                   ))}
@@ -440,6 +487,7 @@ export default function Discovery({
                   value={mode === 'Ask' ? (hint ? 'hint' : 'ask') : activity}
                   onChange={(e) => {
                     const next = e.target.value;
+                    if (next === 'edit') return editLocal('activity');
                     const answerOnly = next === 'ask' || next === 'hint';
                     hintMode(next === 'hint');
                     setMode(answerOnly ? 'Ask' : 'Expand');
@@ -452,15 +500,16 @@ export default function Discovery({
                 >
                   <option value="ask">Answer only</option>
                   <option value="hint">Hint only</option>
-                  <option value="overview">Lesson</option>
-                  <option value="flashcards">Flashcards</option>
-                  <option value="quiz">Quiz</option>
+                  <option value="overview">Add a lesson</option>
+                  <option value="flashcards" disabled={!live}>Add flashcards · Live AI</option>
+                  <option value="quiz" disabled={!live}>Add a quiz · Live AI</option>
+                  <option value="edit">Edit this map</option>
                 </select>
               </label>
               {mode === 'Expand' && (
                 <div className="lw-anchor">
                   {placement ? (
-                    <span>At your Wonder Beacon</span>
+                    <span>At your Wonderseed</span>
                   ) : (
                     <span>
                       Beside <strong>{anchor.title}</strong>
@@ -468,7 +517,7 @@ export default function Discovery({
                   )}
                   {onPlace && (
                     <button className="underline" onClick={() => onPlace(text)}>
-                      {placement ? 'Back to beacon' : 'Choose place'}
+                      {placement ? 'Back to Wonderseed' : 'Choose place'}
                     </button>
                   )}
                 </div>
@@ -486,13 +535,14 @@ export default function Discovery({
                       value={excerpt}
                       onChange={(e) => {
                         includeTitles(false);
+                        follow('');
                         attach(e.target.value);
                         reset();
                       }}
                     />
                   </label>
                   {excerpt && (
-                    <button type="button" className="underline" onClick={() => attach('')}>
+                    <button type="button" className="underline" onClick={() => { attach(''); reset(); }}>
                       Remove context
                     </button>
                   )}
@@ -505,6 +555,7 @@ export default function Discovery({
                     checked={useTitles}
                     onChange={(e) => {
                       includeTitles(e.target.checked);
+                      follow('');
                       reset();
                     }}
                   />
@@ -524,12 +575,21 @@ export default function Discovery({
               {fullPrompt !== text.trim() && <p>Question preview · {fullPrompt}</p>}
               {!summer && (
                 <p className="text-sm">
-                  {needsUpdate
+                  {prepared
+                    ? 'Prepared locally · No AI request'
+                    : needsUpdate
                     ? 'This server needs an update for answers and hints. You can still preview a lesson or search saved material.'
                     : live
-                      ? live + (mode === 'Ask' ? ' · No changes to your map.' : ' · Preview before saving.')
-                      : 'Live AI unavailable. Search saved material in More options.'}
+                      ? live + ' · Sends the question and selected context. Charges may apply.'
+                      : text.trim() ? 'Live AI unavailable. Try a prepared question or search your saved material.' : 'Choose a question to try it offline.'}
                 </p>
+              )}
+              {parentQuestion && !prepared && live && (
+                <button type="button" className="underline" onClick={() => {
+                  attach(parentQuestion);
+                  follow('');
+                  reset();
+                }}>Include previous question with AI request</button>
               )}
             </>
           ) : (
@@ -552,7 +612,8 @@ export default function Discovery({
                   value={scope}
                   onChange={(e) => {
                     changeScope(e.target.value);
-                    edit('');
+                    edit(e.target.value === 'intro' ? originalIntro :
+                      e.target.value === 'world' ? w.title : e.target.value === 'activity' ? anchor.title : '');
                   }}
                 >
                   <option value="activity">Activity title</option>
@@ -596,7 +657,7 @@ export default function Discovery({
             </div>
           )}
           {tooLong && <p role="alert">Shorten the combined question to 600 characters or fewer.</p>}
-          {!proposal && !terrain &&
+          {!proposal && !terrain && !answer &&
             !summer &&
             (existing ? (
               <button onClick={() => open(existing.id)} className="verse-action">
@@ -608,17 +669,20 @@ export default function Discovery({
                   needsUpdate ||
                   tooLong ||
                   unavailable ||
+                  (mode === 'Modify' && scope !== 'region' && text.trim() === original) ||
                   (scope === 'region' && mode === 'Modify' && biome === region.biome) ||
-                  (question && !live) ||
+                  (question && !live && !prepared) ||
                   (!text.trim() && (question || scope !== 'region'))
                 }
                 onClick={request}
               >
                 {busy
                   ? 'Waiting for AI…'
+                  : prepared
+                    ? mode === 'Expand' ? 'Preview lesson' : coaching ? 'Get hint' : 'Show answer'
                   : mode === 'Ask'
                     ? hint
-                      ? 'Get hint'
+                      ? 'Get AI hint'
                       : 'Ask AI'
                     : mode === 'Expand'
                       ? anchored
@@ -629,13 +693,22 @@ export default function Discovery({
             ))}
           {mode === 'Ask' && onPlace && (
             <button className={terrain?'verse-action':'ml-3 underline'} onClick={() => onPlace(text)}>
-              {terrain?'Place Wonder Beacon':placement ? 'Back to beacon' : 'Place on map'}
+              {terrain?'Plant a Wonderseed':placement ? 'Back to Wonderseed' : 'Place on map'}
             </button>
           )}
-          {mode === 'Ask' && !answer && (
-            <div>
-              <PracticeLauncher />
-            </div>
+
+          {question && (
+            <InfinityCompanion
+              key={id}
+              world={w}
+              subject={activityAtStop?.type === 'minimax' ? 'minimax' : subject}
+              scores={activityAtStop?.type === 'minimax' ? activityAtStop.config.scores : undefined}
+              quiet={quiet}
+              settings={companion}
+              change={customize}
+              open={open}
+              cue={prepared?.hint ?? companionCue(directions)}
+            />
           )}
           {mode === 'Ask' && (
             <StudyReference entries={entries} active={id} open={open} ask={askAbout} question={text} />
@@ -673,6 +746,9 @@ export default function Discovery({
                     value={id}
                     onChange={(e) => {
                       select(e.target.value);
+                      follow('');
+                      includeTitles(false);
+                      attach('');
                       paint(plan.regions.find((r) => r.conceptIds.includes(e.target.value))!.biome);
                       changeScope('activity');
                       reset();
@@ -686,9 +762,7 @@ export default function Discovery({
                   </select>
                 </label>
               )}
-              <button className="lw-appearance" onClick={() => editLocal('region')}>
-                Edit map or scenery
-              </button>
+              <PracticeLauncher />
               {otherWorlds.length > 0 && (
                 <details className="lw-practice">
                   <summary>Connect another saved subject</summary>
@@ -738,9 +812,31 @@ export default function Discovery({
         {first?.type === 'overview' && (
           <>
             <article className="space-y-2 rounded-xl bg-white p-4" aria-live="polite">
-              <strong>{hintOnly(fullPrompt) ? 'AI hint' : 'AI answer'} · Check important facts</strong>
-              <p>{first.config.introduction}</p>
-              {!hintOnly(fullPrompt) &&
+              <div className="wf-companion-line">
+                {!quiet && companion.style !== 'quiet' &&
+                  <InfinityBot size={42} mood={coaching || hint ? 'thinking' : 'happy'} />}
+                <strong>{prepared ? (coaching ? 'Prepared hint' : 'Prepared answer') :
+                  (hintOnly(fullPrompt) ? 'AI hint · Check important facts' : 'AI answer · Check important facts')}</strong>
+              </div>
+              <p>{prepared && coaching ? prepared.hint : first.config.introduction}</p>
+              {prepared && !coaching && (companion.examples ? <p><b>Example</b> {prepared.example}</p> :
+                <details><summary>Show example</summary><p>{prepared.example}</p></details>)}
+              {prepared && (
+                <button className="underline mr-4" onClick={() => {
+                  if (coaching) {
+                    hintMode(false);
+                    reveal(true);
+                  }
+                  else {
+                    pick('overview');
+                    setMode('Expand');
+                    reset();
+                  }
+                }}>
+                  {coaching ? 'Reveal answer' : 'Add as a lesson'}
+                </button>
+              )}
+              {!prepared && !hintOnly(fullPrompt) &&
                 !oneSentence(fullPrompt) &&
                 first.config.sections.map((s) => (
                   <div key={s.heading}>
@@ -753,6 +849,12 @@ export default function Discovery({
                 type="button"
                 className="underline"
                 onClick={() => {
+                  if (prepared) {
+                    fillQuestion('');
+                    follow(prepared.question);
+                    hintMode(!!coaching);
+                    return;
+                  }
                   const context = followUpContext(
                     text,
                     excerpt,
@@ -767,12 +869,12 @@ export default function Discovery({
                 Ask a follow-up
               </button>
             </article>
-            <ExplanationRetry
+            {!prepared && <ExplanationRetry
               question={fullPrompt}
               answer={first.config.introduction}
               move={method}
               strategies={liveAI && live ? support?.strategies : undefined}
-            />
+            />}
           </>
         )}
         {proposal && change && (
@@ -783,11 +885,11 @@ export default function Discovery({
             {change.kind === 'expand' ? (
               <>
                 <strong>
-                  {change.addition.modules[0].title} · AI generated · {change.addition.plan!.timeBudget} min
+                  {change.addition.modules[0].title} · {change.authored ? 'Authored lesson' : 'AI generated'} · {change.addition.plan!.timeBudget} min
                 </strong>
                 <p>{change.addition.description}</p>
                 <p>
-                  {placement ? 'At your Wonder Beacon' : 'From ' + anchor.title} · {change.addition.objective}
+                  {placement ? 'At your Wonderseed' : 'From ' + anchor.title} · {change.addition.objective}
                 </p>
                 {!placement && projected && <Frontier world={projected} from={proposal.anchorId} />}
                 <SurveyPreview activity={change.addition} />
@@ -799,25 +901,29 @@ export default function Discovery({
                 )}
               </>
             ) : (
-              <strong>
+              <div>
+                {change.kind !== 'region' && change.kind !== 'volcano' &&
+                  <p><b>Before</b> · {original}</p>}
+                <strong>After · </strong>
                 {change.kind === 'intro'
                   ? change.body
                   : change.kind === 'region'
                     ? 'Appearance · ' + climates[change.biome].name
                     : change.kind==='volcano'?'Volcanic Rift':'Rename ' + change.kind + ' to ' + change.title}
-              </strong>
+              </div>
             )}
             {!projected || revision(w) !== proposal.baseRevision ? (
               <p>Map changed. Cancel and preview again.</p>
             ) : (
               <Button
                 onClick={() => {
-                  updateWorld(w.id, (prev) => surveyPreview(prev, proposal, anchored) ?? prev);
+                  const problem = commitWorld(w.id, prev => surveyPreview(prev, proposal, anchored) ?? prev);
+                  if (problem) return fail(problem);
                   if (change.kind === 'expand') added(proposal.requestId);
                   close();
                 }}
               >
-                {change.kind === 'expand' ? 'Keep here' : 'Apply change'}
+                {change.kind === 'expand' ? 'Plant Wonderseed' : 'Apply change'}
               </Button>
             )}
             <button
@@ -831,19 +937,17 @@ export default function Discovery({
             </button>
           </div>
         )}
-        {blockedRiftUndo(w) && <p>{blockedRiftUndo(w)}</p>}
-        {w.undo && !blockedRiftUndo(w) && !proposal && !busy && !anchored && (
+        {blocked && <p>{blocked}</p>}
+        {w.undo && !blocked && !proposal && !busy && (
           <button
             className="underline"
             onClick={() => {
-              if(w.undo?.riftId){
-                const problem=commitWorld(w.id,undoPatch);
-                if(problem){fail(problem);return;}
-              }else updateWorld(w.id, undoPatch);
+              const problem = commitWorld(w.id, undoDiscovery);
+              if (problem) return fail(problem);
               close();
             }}
           >
-            Undo last change{w.undo.added ? ' including new stop and its progress' : ''}
+            Undo last change{w.undo.added ? ' · Remove added ' + (w.undo.practice ? 'activities' : 'activity') : ''}
           </button>
         )}
       </div>

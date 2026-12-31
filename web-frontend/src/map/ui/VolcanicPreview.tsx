@@ -60,7 +60,7 @@ export function VolcanicPreview({
     <section ref={panel} tabIndex={-1} aria-labelledby={id} aria-describedby={id + '-effect'}
       className="wf-field wf-map-glass wf-volcanic nowheel nopan nodrag">
       <div className="wf-field-head">
-        <span className="wf-volcanic-source"><BeaconGlyph />Wonder Beacon · Preview</span>
+        <span className="wf-volcanic-source"><BeaconGlyph />Wonderseed · Preview</span>
         <button type="button" aria-label="Cancel" title="Cancel" onClick={onCancel}>
           <MapIcon name="close" />
         </button>
@@ -71,9 +71,9 @@ export function VolcanicPreview({
         <summary>Original request</summary>
         <p>{question}</p>
         {Number.isFinite(units) && units >= 0 && (
-          <p>{distance === 0 ? 'At the Wonder Beacon' :
-            units === 0 ? 'Less than one map unit from the Wonder Beacon' :
-            `About ${units} map ${units === 1 ? 'unit' : 'units'} from the Wonder Beacon`}</p>
+          <p>{distance === 0 ? 'At the Wonderseed' :
+            units === 0 ? 'Less than one map unit from the Wonderseed' :
+            `About ${units} map ${units === 1 ? 'unit' : 'units'} from the Wonderseed`}</p>
         )}
       </details>
       <label className="wf-volcanic-lesson">

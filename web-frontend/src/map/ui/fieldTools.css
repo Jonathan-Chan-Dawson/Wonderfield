@@ -1,3 +1,19 @@
+.wild-seed {
+  position: absolute;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  pointer-events: auto;
+  background: radial-gradient(circle at 30% 20%, #2c8566, #06352c 80%);
+  border: 2px solid #ffe39b;
+  color: #bcffac;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #c2ffd35e, 0 0 24px #b1ffaf;
+}
+.wild-seed:is(:hover,:focus-visible) { outline: 3px solid white; outline-offset: 3px; }
 .wf-field {
   --pad: 18px;
   position: absolute;
@@ -108,6 +124,10 @@
 .wf-beacon-composer textarea::placeholder { color: #425955; }
 .wf-beacon-composer [role=alert] { color: #ffe09c; }
 .wf-beacon-composer .wf-field-primary { margin-left: auto; }
+.wf-beacon-composer .seed-parent { font-size: .88rem; opacity: .86; }
+.wf-beacon-composer button.seed-example { text-align: left; line-height: 1.35; padding-block: 8px; }
+.seed-count { display: flex; align-items: center; gap: 10px; }
+.seed-count select { min-width: 0; padding: 10px; border-radius: 10px; color: #123c34; background: #fffbed; }
 .wf-field-row > .wf-field-primary { flex-grow: 1; }
 @media (min-width: 817px) and (max-width: 1050px) {
   .wf-atlas { bottom: calc(102px + env(safe-area-inset-bottom)); }

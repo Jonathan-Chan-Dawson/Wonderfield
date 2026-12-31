@@ -1,3 +1,6 @@
+import { outline } from '../dashboard/outline';
+import { useZero } from '../map/ui/Missions';
+import { setShelf } from '../dashboard/shelf';
 import { project as projectRift } from '../map/generation/chart';
 import { blockedRiftUndo, undoPatch } from '../world/patch';
 import { areaOf, readArea } from '../map/generation/atlas';
@@ -27,10 +30,12 @@ import { nextModule, prereqsOf, progressOf, statusOf } from '../utils/world';
 import ModuleListView from '../world/ModuleListView';
 import Sheet from './Sheet';
 import Study from './Study';
+import { RefineActivity } from './RefineActivity';
 import { editStop, completeStudyModule, restoreStudyMap, sourceLabel } from './studyWorld';
 import './study.css';
 
 export default function StudyPage({ world }: { world: World }) {
+  const zero = useZero(world);
   const [saveError, reportError] = useState('');
   const { updateWorld, commitWorld } = useWorlds();
   const [place, visit] = useState<string>();
@@ -60,7 +65,27 @@ export default function StudyPage({ world }: { world: World }) {
   const [more, setMore] = useState(false);
   const prefs = usePreferences();
   const [view, setView] = useState(params.has('journal') ? 'map' : prefs.view);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
+    const reading = params.get('reading');
+    return world.modules.some(m => m.id === reading) ? reading : null;
+  });
+  const [paper, setPaper] = useState(() => {
+    try { const tone = localStorage.getItem('wf-reading-paper'); return tone === 'sage' || tone === 'white' ? tone : 'paper'; }
+    catch { return 'paper'; }
+  });
+  // Keep one mounted activity when changing the reading surface. The URL holds only a stop ID.
+  const quietStudy = params.has('study');
+  function readingMode(on: boolean, key: string | null) {
+    const query = new URLSearchParams(params);
+    if (on && key) { query.set('study', '1'); query.set('reading', key); }
+    else { query.delete('study'); query.delete('reading'); }
+    query.delete('note');
+    setParams(query, {replace:true});
+  }
+  function leaveActivity() {
+    setSelectedId(null);
+    if (quietStudy) readingMode(false, null);
+  }
   useEffect(() => {
     const jump = params.get('locate') ?? params.get('beacon');
     const requested = jump ?? params.get('stop');
@@ -90,12 +115,24 @@ export default function StudyPage({ world }: { world: World }) {
       if (!jump) setSelectedId(stop.id);
     }
     const next = new URLSearchParams(params);
+    if (quietStudy && stop && !jump) next.set('reading', stop.id);
+    else { next.delete('reading'); next.delete('study'); }
     next.delete('locate');
     next.delete('beacon');
     next.delete('stop');
     next.delete('continue');
     setParams(next, { replace: true });
-  }, [params, setParams, world]);
+  }, [params, setParams, world, quietStudy]);
+  useEffect(() => {
+    if (selectedId) setShelf(world.id, { stop: selectedId, study: quietStudy });
+  }, [world.id, selectedId, quietStudy]);
+  useEffect(() => {
+    if (!selectedId || !params.has('note')) return;
+    const frame = requestAnimationFrame(() => {
+      document.querySelector<HTMLTextAreaElement>('dialog[open] textarea[name="note"]')?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [params,selectedId]);
   useStudyAudio(!!selectedId);
   const select = (id: string) => {
     cue('open');
@@ -367,7 +404,7 @@ export default function StudyPage({ world }: { world: World }) {
                   setTarget({ id: start.id, beacon: true });
                 }}
               >
-                Place a Wonder Beacon
+                Plant a Wonderseed
               </button>
             )}
             <div className="min-h-0 flex-1">
@@ -383,7 +420,7 @@ export default function StudyPage({ world }: { world: World }) {
             {controls}
             {world.chart && (
               <Link to="/beacon">
-                <Compass size={19} /> Place a Wonder Beacon
+                <Compass size={19} /> Plant a Wonderseed
               </Link>
             )}
             <Link to="/?view=library">
@@ -414,7 +451,7 @@ export default function StudyPage({ world }: { world: World }) {
             site={site}
             seed={village.seed}
             state={parseVillageState(mapped.villages?.[village.id])}
-            loreEnabled={!mapped.story?.off}
+            loreEnabled={!mapped.story?.off && zero.intensity !== 'Off'}
             onChange={(next) =>
               updateWorld(id, (prev) => saveVillage(prev, village.id, revision(mapped), next))
             }
@@ -489,12 +526,43 @@ export default function StudyPage({ world }: { world: World }) {
       )}
 
       {active && selected && (
-        <Sheet key={selectedId} title={active.title} close={() => setSelectedId(null)}>
+        <Sheet key={selectedId} title={active.title} close={leaveActivity}>
+          <div className="wf-reader" data-paper={quietStudy ? paper : 'world'}>
+            {quietStudy && <button onClick={leaveActivity}><ArrowLeft size={17}/> Back to {view === 'list' ? 'list' : 'map'}</button>}
+            <button aria-pressed={quietStudy} onClick={() => readingMode(!quietStudy, selected.id)}>
+              <BookOpen size={17}/> {quietStudy ? 'Exit Quick Study' : 'Quick Study'}
+            </button>
+            {quietStudy && <>
+              <label>Page
+                <select value={paper} onChange={event => {
+                  const value = event.currentTarget.value;
+                  setPaper(value);
+                  try { localStorage.setItem('wf-reading-paper', value); } catch { /* Session only. */ }
+                }}>
+                  <option value="paper">Paper</option>
+                  <option value="sage">Sage</option>
+                  <option value="white">White</option>
+                </select>
+              </label>
+              <details>
+                <summary>Outline</summary>
+                <ol>{outline(expedition.plan, mapped.modules, m=>m.id).map(({item:stop,heading},i) => <li key={stop.id}>
+                  {heading && <h3>{heading}</h3>}
+                  <button aria-current={selected.id === stop.id ? 'step' : undefined} onClick={() => {
+                    focus(stop.id);
+                    moveArea(areaOf(mapped,stop.area));
+                    setSelectedId(stop.id);
+                    readingMode(true, stop.id);
+                  }}>{i+1}. {stop.title}{stop.discovery ? ' · Branch' : stop.practiceOf ? ' · Practice' : ''}{stop.studyNote ? ' · Note' : ''}{stop.completed ? ' · Complete' : ''}</button>
+                </li>)}</ol>
+              </details>
+            </>}
+          </div>
           {world.expedition?.origin === 'provider' && !selected.discovery && (
             <p className="mb-3 text-sm font-semibold text-ink-700">AI generated · Check important facts</p>
           )}
-          {selected.edited && <p className="mb-3 text-sm">Locally edited introduction</p>}
-          {selected.practiceOf && <p className="mb-3 text-sm">Local recall practice from an AI lesson</p>}
+          {selected.edited && <p className="mb-3 text-sm">Locally edited activity</p>}
+          {selected.practiceOf && <p className="mb-3 text-sm">Recall practice from your saved lesson</p>}
           {selected.discovery && (
             <p className="mb-3 text-sm">
               {selected.discoveryOrigin === 'authored' ? 'Authored lesson' : 'AI generated'} ·{' '}
@@ -510,12 +578,14 @@ export default function StudyPage({ world }: { world: World }) {
             </p>
           )}
           <Study
+            key={active.key + JSON.stringify(active.config)}
+            loreEnabled={!quietStudy && (zero.intensity === 'Standard' || zero.intensity === 'Chaos')}
             {...{
               firstScore: selected.mastery?.firstScore,
               reviewAt: selected.mastery?.reviewAt,
               onAsk: mapped.chart
                 ? (question: string) => {
-                    setSelectedId(null);
+                    leaveActivity();
                     focus(selected.id);
                     setDraft(question.slice(0, 600));
                     setUnwritten(false);
@@ -524,7 +594,7 @@ export default function StudyPage({ world }: { world: World }) {
                 : undefined,
             }}
             {...(mapped.chart ? { plan: planFor(mapped), modules: expedition.modules } : {})}
-            record={(score) =>
+            record={(score, independent) =>
               !missing.length &&
               updateWorld(id, (w) => ({
                 ...w,
@@ -534,6 +604,7 @@ export default function StudyPage({ world }: { world: World }) {
                         ...m,
                         mastery: {
                           firstScore: score,
+                          ...(independent && {independent:true}),
                           reviewAt: new Date(Date.now() + 86400000).toISOString(),
                         },
                       }
@@ -545,18 +616,19 @@ export default function StudyPage({ world }: { world: World }) {
             done={selected.completed}
             onDone={() => {
               if (missing.length) {
-                setSelectedId(null);
+                leaveActivity();
                 return;
               }
               if (!selected.completed) cue('complete');
               updateWorld(id, (previous) =>
                 completeStudyModule(previous, active.key, selected.mastery?.firstScore),
               );
-              if (!selected.completed && done + 1 === total) celebrate(true);
-              setSelectedId(null);
+              if (!selected.completed && !selected.discovery && !selected.practiceOf && done + 1 === total) celebrate(true);
+              leaveActivity();
             }}
           />
-          <details className="mt-4 rounded-xl bg-forest/5 px-3 py-2 text-sm text-forest">
+          <RefineActivity key={active.key + active.title} world={mapped} item={active} />
+          <details open={params.has('note') && !!selected.studyNote} className="mt-4 rounded-xl bg-forest/5 px-3 py-2 text-sm text-forest">
             <summary className="cursor-pointer font-semibold">
               {selected.studyNote ? 'View note or edit stop' : 'Edit stop or add a note'}
             </summary>
@@ -602,7 +674,7 @@ export default function StudyPage({ world }: { world: World }) {
             <button
               className="mt-4 font-bold text-forest underline"
               onClick={() => {
-                setSelectedId(null);
+                leaveActivity();
                 setUnwritten(false);
                 setDiscover(true);
               }}

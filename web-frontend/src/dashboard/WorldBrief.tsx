@@ -11,6 +11,7 @@ type Props = {
   choose: (s: Source) => void;
   size: WorldSize;
   setSize: (s: WorldSize) => void;
+  single?: boolean;
   areaCounts?: Partial<Record<WorldSize, number>>;
   match?: Expedition;
   live?: string | false;
@@ -28,6 +29,7 @@ type Props = {
 
 export function WorldBrief({
   question,
+  single,
   source,
   choose,
   size,
@@ -56,7 +58,7 @@ export function WorldBrief({
   const reviewed = source === 'catalog' && match;
   const locked = busy || loading;
   const areas = areaCounts?.[size] ?? 1;
-  const count = size === 'small' ? 3 : 5;
+  const count = single ? 1 : size === 'small' ? 3 : 5;
   return (
     <section className="wf-panel wf-world-review p-5 sm:p-8">
       <p className="wf-label">{busy || notice || error ? 'World draft' : 'Local draft'}</p>
@@ -92,7 +94,7 @@ export function WorldBrief({
               <option value="sample">Editable outline</option>
             </select>
           </label>
-          {!outline && (
+          {!outline && !single && (
             <label className="wf-source">
               World size
               <select
@@ -120,7 +122,7 @@ export function WorldBrief({
             ) : ai ? (
               <>
                 <strong>
-                  Request {count} starting activities · {areas} {areas === 1 ? 'area' : 'connected areas'}
+                  Request {count} {single ? 'activity' : 'starting activities'} · {areas} {areas === 1 ? 'area' : 'connected areas'}
                 </strong>
                 <p>
                   {live

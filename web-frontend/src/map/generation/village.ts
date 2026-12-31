@@ -1,4 +1,5 @@
 import type { VillageSite } from '../../world/interaction';
+import type { World } from '../../types';
 import { hash, project, frontierGate, key, inVillage, type Chart, type Village } from './chart';
 
 export type Site = VillageSite & { x: number; y: number; width: number; art: number };
@@ -98,6 +99,12 @@ export function bounds(map: Chart): Box {
   const x = Math.min(...xs) - 70,
     y = Math.min(...ys) - 180;
   return { x, y, width: Math.max(...xs) - x + 70, height: Math.max(...ys) - y + 310 };
+}
+
+// A shoreline reservation is geometry, not a request to play the old
+// fishing story. Only show those controls if that story has saved work.
+export function lessonChart(world: World, chart: Chart) {
+  return chart.village && !world.villages?.[chart.village.id] ? { ...chart, village: undefined } : chart;
 }
 
 export function safeBasin(map: Chart) {

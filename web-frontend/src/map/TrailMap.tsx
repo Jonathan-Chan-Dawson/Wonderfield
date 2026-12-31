@@ -1,7 +1,11 @@
-import { signalOrigin } from './render/SecondSignal';
+import { signalOrigin, wonderverseZoom } from './render/SecondSignal';
 import { areaChart } from './generation/atlas';
 import { MapLabel } from './ui/MapOverlay';
 import { Instrument, type Draft } from './render/Beacon';
+import { WildSeed } from './ui/WildSeed';
+import { MissionArt, useZero } from './ui/Missions';
+import { lessonChart } from './generation/village';
+import { seedSite, suggestion } from '../world/seeds';
 import { landing, ventPoint } from '../world/volcanicPatch';
 import { growRift } from './generation/rift';
 import { validBeacon } from '../world/patch';
@@ -22,14 +26,16 @@ import {
   type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { activities } from '../activities/presentation';
+import { activities, familyLabel } from '../activities/presentation';
 import { Check, BookOpen } from 'lucide-react';
 import type { World, Status, Point } from '../types';
 import type { ExpeditionModule } from '../services/expedition';
 import { statusOf } from '../utils/world';
 
 import Landscape, { biomeAt } from './render/Landscape';
-import { Sprite, building, climates, type Asset, type Material } from './art/Sprite';
+import { LandmarkArt } from './art/Landmark';
+import { familyOf, landmarkFor, regionsFor, type Family, type Landmark } from './generation/regions';
+import { climates } from './art/Sprite';
 import { project } from './generation/chart';
 import './trail.css';
 
@@ -41,15 +47,16 @@ type StopData = {
   next: boolean;
   located: boolean;
   beaconLabel: boolean;
-  guardian: boolean;
+  satellite: boolean;
+  family: Family;
+  sprout: boolean;
+  landmark: Landmark;
   route?: string;
-  asset: Asset;
-  material: Material;
 };
 function Stop({ data }: NodeProps) {
-  const { activity, title, status, number, next, located, route } = data as StopData;
+  const { activity, title, status, number, next, located, route, landmark } = data as StopData;
   const zoom = useStore((s) => s.transform[2]);
-  const detail = zoom < 0.41 ? ' overview-only' : '';
+  const detail = zoom < 0.41 ? ' overview-only' : zoom >= 0.96 ? ' at-travel-scale' : '';
   return (
     <div
       className={
@@ -62,20 +69,13 @@ function Stop({ data }: NodeProps) {
       }
     >
       <div className="trail-marker">
-        <svg viewBox="-86 -160 172 168" width="162" height="158" aria-hidden="true">
-          <Sprite
-            kind={(data as StopData).asset}
-            size={route ? 151 : 122 + ((number * 17) % 29)}
-            material={(data as StopData).material}
-            lit={status === 'completed'}
-          />
-          {(data as StopData).guardian && (
-            <g transform="translate(-55 1)">
-              <Sprite kind="dragon" size={76} />
-            </g>
-          )}
+        <svg viewBox="-86 -176 172 184" width="162" height="158" aria-hidden="true">
+          <g transform={(data as StopData).satellite ? 'scale(.68)' : undefined}>
+            <LandmarkArt role={landmark} completed={status === 'completed'} family={(data as StopData).family}
+              sprout={(data as StopData).sprout} />
+          </g>
         </svg>
-        <b style={{ scale: Math.min(2, Math.max(0.55, 1.12 / zoom)) }}>
+        <b style={{ scale: Math.min(2, Math.max(0.55, 1.12 / zoom)), ...((data as StopData).satellite ? {top:59,right:17} : {}) }}>
           {status === 'completed' ? (
             <Check size={17} />
           ) : status === 'locked' ? (
@@ -92,7 +92,7 @@ function Stop({ data }: NodeProps) {
           style={{ transform: 'translateX(-50%) scale(' + 1 / zoom + ')' }}
         >
           <MapLabel kind="stop">
-            {route ?? (activity === 'flashcards' ? title.replace(/ Flashcards$/i, '') : title)}
+            {route ?? (activity === 'flashcards' ? 'Cards · ' + title.replace(/ Flashcards$/i, '') : title)}
           </MapLabel>
         </div>
       )}
@@ -110,7 +110,7 @@ export function rememberedView(id: string, narrow: boolean) {
       Number.isFinite(v.x) &&
       Number.isFinite(v.y) &&
       Number.isFinite(v.zoom) &&
-      v.zoom >= 0.045 &&
+      v.zoom >= wonderverseZoom &&
       v.zoom <= 2.2
     )
       return {
@@ -222,6 +222,9 @@ export default function TrailMap({
   };
   const flow = useRef<Pick<ReactFlowInstance, 'screenToFlowPosition'>>();
   const [draft, change] = useState<Draft>();
+  const [wildSeeds, setWildSeeds] = useState(() => {
+    try { return localStorage.getItem('wf:wild-seeds') !== 'off'; } catch { return true; }
+  });
   const placing = draft?.step === 'place';
   const placeAt = (e: { clientX: number; clientY: number }) => {
     if (!placing || !flow.current) return;
@@ -236,9 +239,9 @@ export default function TrailMap({
   useEffect(() => {
     inspect(undefined);
   }, [target, narrow]);
-  const home =
-    climates[biomeAt(world.chart!, world.expedition?.expedition.plan?.regions, world.chart!.plots[0].id)];
-  const map = useMemo(() => {
+  const regions = useMemo(() => regionsFor(world.expedition!.expedition, world.chart!.seed), [world]);
+  const home = climates[biomeAt(world.chart!, regions, world.chart!.plots[0].id)];
+  const savedMap = useMemo(() => {
     const p = draft?.rift;
     if (!area && p?.change.kind === 'volcano') {
       const site = landing(world, p.change.point);
@@ -253,6 +256,7 @@ export default function TrailMap({
     }
     return areaChart(world, area);
   }, [world, area, draft?.rift]);
+  const map = useMemo(() => lessonChart(world,savedMap), [world,savedMap]);
   const basin = safeBasin(map);
   const state = useMemo(
     () => parseVillageState(basin && world.villages?.[basin.id]),
@@ -260,7 +264,7 @@ export default function TrailMap({
   );
   const scene = villageScene(state, !world.story?.off);
   const completed = useMemo(
-    () => world.modules.filter((m) => m.completed || m.discovery).map((m) => m.id),
+    () => world.modules.filter((m) => m.completed).map((m) => m.id),
     [world.modules],
   );
   const terrainMask = useId().replace(/:/g, '') + '-terrain';
@@ -268,30 +272,15 @@ export default function TrailMap({
   const nodes = useMemo(() => {
     const modules = world.expedition!.expedition.modules;
     const current = world.modules.find((item) => statusOf(world, item) === 'current');
-    const counts = new Map<string, number>();
     const nodes = modules.flatMap((m, i) => {
       const plot = map.plots.find((p) => p.id === m.key);
       if (!plot || area || map.rift?.id === m.key) return [];
       const status = statusOf(world, world.modules.find((item) => item.id === m.key)!);
       const { x, y } = project(plot);
       const position = { x: x - 90, y: y - 132 };
-      const plan = world.expedition!.expedition.plan;
-      const role =
-        plan?.landmarks.find((l) => l.id === m.key)?.assetKey ??
-        (m.type === 'quiz'
-          ? 'tower'
-          : m.type === 'minimax'
-            ? 'gate'
-            : m.type === 'flashcards' || i
-              ? 'archive'
-              : 'hall');
-      const n = counts.get(role) ?? 0;
-      counts.set(role, n + 1);
-      const asset = building(role, n);
-      const region = plan?.regions.find((r) => r.conceptIds.includes(m.key));
-      const material =
-        (world.expedition!.origin === 'reviewed' && region?.id === 'home' ? undefined : region?.material) ??
-        (['marble', 'copper', 'sandstone'] as const)[(map.seed + i) % 3];
+      const region = regions.find((r) => r.conceptIds.includes(m.key));
+      const family = familyOf(biomeAt(map, regions, m.key), region, world.title);
+      const sprout = !!world.modules[i]?.discovery;
       return {
         id: m.key,
         type: 'stop',
@@ -306,10 +295,11 @@ export default function TrailMap({
           status === 'current' ? 'ready' : status === 'locked' ? 'practice' : status,
         ].join(' · '),
         data: {
-          route: !inspected && !target && region?.id === 'route-' + i && i < 3 ? region.title : undefined,
-          guardian: m.type === 'quiz' && !world.story?.off && status !== 'completed',
-          asset,
-          material,
+          family, sprout,
+          satellite: sprout || (!!region?.id.startsWith('topic-') && region.conceptIds[0] !== m.key),
+          route: !inspected && !target && region?.id.startsWith('topic-') && region.conceptIds[0] === m.key
+            ? region.title : !inspected && !target && region?.id === 'route-' + i && i < 3 ? region.title : undefined,
+          landmark: landmarkFor(m.type, family, i === 0),
           activity: m.type,
           title: m.title,
           status,
@@ -321,7 +311,7 @@ export default function TrailMap({
       };
     });
     return nodes;
-  }, [world, map, anchor, previewTools, inspected, target, area]);
+  }, [world, regions, map, anchor, previewTools, inspected, target, area]);
   const viewId = area ? world.id + '@' + area : world.id;
   const key = 'wf:valley:' + viewId + ':' + narrow;
   const camera = useMemo(
@@ -346,13 +336,15 @@ export default function TrailMap({
   const selected = world.modules[index];
   const signal = useMemo(() => signalOrigin(world, area, activeId), [world, area, activeId]);
   const choose = (id: string) => {
-    if (previewTools || area || !narrow) onSelect(id);
+    if (previewTools || area || !actions) onSelect(id);
     else inspect(id);
   };
-  const stage = area || world.story?.off ? 0 : chapter(world);
+  const eclipse = useZero(world);
+  const stage = area || world.story?.off || eclipse.intensity === 'Off' ? 0 : chapter(world);
   return (
     <div
       ref={surface}
+      data-eclipse-sky={eclipse.active && !area && !previewTools ? eclipse.intensity : undefined}
       className={'trail painted-trail' + (home.night ? ' night' : '')}
       data-inspect={!!selected}
       data-placing={placing}
@@ -374,7 +366,7 @@ export default function TrailMap({
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
-        minZoom={0.045}
+        minZoom={wonderverseZoom}
         maxZoom={2.2}
         translateExtent={[
           [
@@ -391,7 +383,9 @@ export default function TrailMap({
           camera ?? (area ? { x: innerWidth / 2, y: innerHeight / 2, zoom: narrow ? 0.64 : 0.82 } : undefined)
         }
         fitViewOptions={{
-          nodes: nodes.slice(0, 3),
+          nodes: nodes[0]?.id === 'relay'
+            ? nodes.filter(node => !node.data.satellite).slice(0, narrow ? 2 : 4)
+            : nodes.slice(0, 3),
           padding: narrow
             ? {
                 top: '90px',
@@ -432,12 +426,18 @@ export default function TrailMap({
             effect={area ? undefined : activeEffect(world)}
             event={area || world.story?.off ? undefined : world.event}
             expedition={world.scenario === 'expedition'}
-            regions={world.expedition?.expedition.plan?.regions}
+            topic={world.title}
+            regions={regions}
             map={map}
+            guideTo={area ? undefined : nodes.find(node => node.data.next)?.id}
+            restored={area ? undefined : completed}
             lit={completed.length > 0}
             lore={!world.story?.off}
             moved={world.story?.finds?.includes('refuge')}
           />
+          {!area && !previewTools && <MissionArt world={world} />}
+          {wildSeeds && !area && !previewTools && !draft && !selected && actions &&
+            <WildSeed world={world} change={change} />}
           {!previewTools &&
             beacons.map((m) => (
               <Instrument
@@ -490,12 +490,9 @@ export default function TrailMap({
                   stroke={world.story?.sealed ? '#ee9344' : '#a4f9fc'}
                   strokeDasharray={world.story?.choice === 'Study' ? '4 6' : undefined}
                 />
-                <g transform="translate(0 31)">
-                  <Sprite
-                    kind={world.story?.sealed ? 'arch' : 'gate'}
-                    size={91}
-                    lit={world.story?.choice === 'Stabilize'}
-                  />
+                <g transform="translate(0 31) scale(.7)">
+                  <LandmarkArt role={world.story?.sealed ? 'stones' : 'sanctuary'}
+                    completed={world.story?.choice === 'Stabilize'} />
                 </g>
               </g>
             </svg>
@@ -504,6 +501,11 @@ export default function TrailMap({
         {previewTools ??
           (actions && (
             <Travel
+              wildSeeds={wildSeeds}
+              toggleSeeds={() => {
+                setWildSeeds(!wildSeeds);
+                try { localStorage.setItem('wf:wild-seeds', wildSeeds ? 'off' : 'on'); } catch { /* session only */ }
+              }}
               terrainMask={terrainMask}
               scene={scene}
               state={state}
@@ -523,7 +525,7 @@ export default function TrailMap({
                   id: selected.id,
                   number: index + 1,
                   title: selected.title,
-                  type: activities[world.expedition!.expedition.modules[index].type].label,
+                  type: familyLabel(world.expedition!.expedition.modules[index]) + ' · ' + activities[world.expedition!.expedition.modules[index].type].label,
                   saved: !!selected.discovery,
                   onOpen: () => onSelect(selected.id),
                   onClose: () => inspect(undefined),
@@ -531,7 +533,9 @@ export default function TrailMap({
                     world.modules.length < 20
                       ? () => {
                           inspect(undefined);
-                          change({ step: 'place', question: '' });
+                          const point = !area ? seedSite(world, selected.id) : undefined;
+                          const question = suggestion(world, selected.id)?.question ?? '';
+                          change({ step: point ? 'ask' : 'place', question, anchorId: selected.id, point });
                         }
                       : undefined,
                 }

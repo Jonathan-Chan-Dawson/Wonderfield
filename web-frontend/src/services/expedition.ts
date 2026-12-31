@@ -4,6 +4,15 @@ import { connected, visitorURL, postAI } from './visitor.js';
 import { liveAIEnabled } from './aiPermission.js';
 
 export type ExpeditionPath = 'quick' | 'full';
+export const levels = ['beginner', 'intermediate', 'advanced'] as const;
+export type Level = (typeof levels)[number];
+export const goals = ['understand', 'practice', 'remember', 'investigate'] as const;
+type TeachingPlan = { level?: Level; goal?: (typeof goals)[number] };
+export const instruments = ['orbit','line','motion','loop','none'] as const;
+export type Instrument = (typeof instruments)[number];
+function level(value: unknown): Level {
+  return levels.find(l => l === value) ?? invalid();
+}
 
 type Section = { heading: string; body: string; example: string };
 type Card = { front: string; back: string; explanation?: string };
@@ -12,7 +21,7 @@ type Node = { key: string; title: string };
 
 export type ExpeditionModule = Node &
   (
-    | { type: 'overview'; config: { introduction: string; sections: Section[] } }
+    | { type: 'overview'; config: { introduction: string; sections: Section[]; lab?: Instrument } }
     | { type: 'flashcards'; config: { cards: Card[] } }
     | { type: 'quiz'; config: { questions: Question[] } }
     | { type: 'minimax'; config: { scores: [number, number, number, number] } }
@@ -63,7 +72,6 @@ function parsePlan(value: unknown, modules: ExpeditionModule[], edges: Connectio
   if (
     p.schemaVersion !== 1 ||
     p.generatorVersion !== 1 ||
-    p.level !== 'beginner' ||
     (p.scenario !== 'restoration' && p.scenario !== 'expedition')
   )
     invalid();
@@ -139,7 +147,7 @@ function parsePlan(value: unknown, modules: ExpeditionModule[], edges: Connectio
     seed: integer(p.seed, 0, 4294967295),
     revision: integer(p.revision, 0, 1000000),
     originalGoal: text(p.originalGoal),
-    level: 'beginner',
+    level: level(p.level),
     timeBudget: integer(p.timeBudget, 1, 1200),
     scenario: p.scenario as 'restoration' | 'expedition',
     regions,
@@ -153,7 +161,7 @@ export type Expedition = {
   title: string;
   description: string;
   objective: string;
-  difficulty: 'beginner';
+  difficulty: Level;
   modules: ExpeditionModule[];
   connections: Connection[];
 };
@@ -258,11 +266,12 @@ function module(value: unknown): ExpeditionModule {
   const node = { key: key(item.key), title: text(item.title, 80) };
   switch (item.type) {
     case 'overview': {
-      const config = fields(item.config, ['introduction', 'sections']);
+      const config = fields(item.config, ['introduction', 'sections', 'lab']);
+      const lab = config.lab == null ? undefined : instruments.find(id => id === config.lab) ?? invalid();
       return {
         ...node,
         type: item.type,
-        config: { introduction: text(config.introduction), sections: list(config.sections, 1, 12, section) },
+        config: { introduction: text(config.introduction), sections: list(config.sections, 1, 12, section), ...(lab && {lab}) },
       };
     }
     case 'flashcards': {
@@ -305,7 +314,7 @@ export function parseExpedition(value: unknown): Expedition {
     'connections',
     'plan',
   ]);
-  if (world.difficulty !== 'beginner') invalid();
+  const difficulty = level(world.difficulty);
   const modules = list(world.modules, 1, 20, module);
   const connections = list(world.connections, 0, 60, connection);
   const moduleKeys = new Set(modules.map((item) => item.key));
@@ -327,18 +336,20 @@ export function parseExpedition(value: unknown): Expedition {
     if (!ready.length) invalid();
     ready.forEach((k) => remaining.delete(k));
   }
+  const plan = world.plan == null ? undefined : parsePlan(world.plan, modules, connections);
+  if (plan && plan.level !== difficulty) invalid();
   return {
-    ...(world.plan == null ? {} : { plan: parsePlan(world.plan, modules, connections) }),
+    ...(plan && { plan }),
     title: text(world.title, 80),
     description: text(world.description),
     objective: text(world.objective),
-    difficulty: world.difficulty,
+    difficulty,
     modules,
     connections,
   };
 }
 
-export type ExpeditionOrigin = 'reviewed' | 'provider' | 'unknown';
+export type ExpeditionOrigin = 'reviewed' | 'provider' | 'unknown' | 'local';
 export type ExpeditionResult = { expedition: Expedition; origin: ExpeditionOrigin };
 
 export type StudyKind = 'overview' | 'flashcards' | 'quiz';
@@ -469,9 +480,9 @@ export async function requestExpeditionResult(
   signal?: AbortSignal,
   guide?: StudyGuide,
   options?:
-    | { activity: StudyKind; move?: Method; context?: string; strategy?: Strategy }
+    | (TeachingPlan & { activity: StudyKind; move?: Method; context?: string; strategy?: Strategy })
     | { activity: 'overview'; refine: Refinement }
-    | {
+    | (TeachingPlan & {
         wonderverse: true;
         move?: Method;
         focus?: {
@@ -483,7 +494,7 @@ export async function requestExpeditionResult(
           revision: number;
           requestId: string;
         };
-      },
+      }),
 ): Promise<ExpeditionResult> {
   signal?.throwIfAborted();
   const question = prompt.trim();
@@ -501,6 +512,8 @@ export async function requestExpeditionResult(
   try {
     if (!liveAIEnabled()) throw new ExpeditionError('disabled');
     const strategy = options && 'strategy' in options ? options.strategy : undefined;
+    if (options && 'level' in options && options.level !== undefined) level(options.level);
+    if (options && 'goal' in options && options.goal !== undefined && !goals.includes(options.goal)) invalid();
     if (guide !== undefined) checkGuide(guide);
     if (
       strategy != null &&

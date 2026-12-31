@@ -75,10 +75,10 @@ async function exercise(width) {
     await page.mouse.wheel(0, 1500);
     const travel = page.getByRole('button', { name: /Travel .*36 areas/ });
     await travel.waitFor();
-    await page.mouse.wheel(0, 2000);
+    await page.mouse.wheel(0, 3200);
     await page.waitForFunction(() => {
       const el = document.querySelector('.react-flow__viewport');
-      return new DOMMatrix(getComputedStyle(el).transform).a === 0.045;
+      return new DOMMatrix(getComputedStyle(el).transform).a === 0.01;
     });
     // Orbit has its own projection. The stars must fill the terrain extent
     // without being dimmed or clipped by the shared exploration mask.
@@ -103,12 +103,12 @@ async function exercise(width) {
     assert.ok(sky.independent, 'Only terrain receives the exploration mask');
     await travel.click();
     const readout = page.getByLabel('Map zoom');
-    assert.equal(await readout.textContent(), '5%', 'Opening Places should use the latest zoom');
+    assert.equal(await readout.textContent(), '1%', 'Opening Places should use the latest zoom');
     await page.mouse.move(650, 270);
     await page.mouse.wheel(0, -500);
-    await page.waitForFunction(() => document.querySelector('output[aria-label="Map zoom"]').textContent === '9%');
+    await page.waitForFunction(() => document.querySelector('output[aria-label="Map zoom"]').textContent === '2%');
     await page.getByRole('button', { name: 'Close Places' }).click();
-    await page.mouse.wheel(0, -1800);
+    await page.mouse.wheel(0, -3100);
     await page.locator('.map-scale[data-scale="near"]').waitFor({ state: 'attached' });
     assert.equal(await travel.count(), 0);
   }

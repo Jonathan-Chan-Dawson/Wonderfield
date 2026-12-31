@@ -3,6 +3,8 @@ from typing import Annotated, Literal, get_args
 from pydantic import BeforeValidator, Field
 from .base import Strict, Key, Text
 
+Level = Literal["beginner", "intermediate", "advanced"]
+
 
 def _cosmetic(keys):
     """Unknown cosmetic strings use the first local key. Other types still fail validation."""
@@ -55,7 +57,7 @@ class WorldPlan(Strict):
     seed: int = Field(ge=0, le=4294967295)
     revision: int = Field(ge=0, le=1000000)
     originalGoal: Text
-    level: Literal["beginner"]
+    level: Level
     timeBudget: int = Field(ge=1, le=1200)
     scenario: Literal["restoration", "expedition"]
     regions: list[Region] = Field(min_length=1, max_length=20)

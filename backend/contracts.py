@@ -2,7 +2,7 @@
 from typing import Annotated, Literal
 from pydantic import Field, model_validator
 from .wonderverse.base import Text, Key, Strict
-from .wonderverse.plan import Asset, Biome, Focus, Material, Region, WorldPlan
+from .wonderverse.plan import Asset, Biome, Focus, Level, Material, Region, WorldPlan
 from .wonderverse.prompts import Move
 
 
@@ -46,6 +46,8 @@ class Replacement(Strict):
 
 class Request(Strict):
     prompt: Text
+    level: Level | None = None
+    goal: Literal["understand", "practice", "remember", "investigate"] | None = None
     path: Literal['quick', 'full'] = 'full'
     guide: Guide | None = None
     wonderverse: Literal[True] | None = None
@@ -73,6 +75,9 @@ class Request(Strict):
 class Lesson(Strict):
     introduction: Text
     sections: list[Section] = Field(min_length=1, max_length=12)
+    lab: Literal["orbit", "line", "motion", "loop", "none"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class Card(Strict):
@@ -142,7 +147,7 @@ class Route(Strict):
     title: Text = Field(max_length=80)
     description: Text
     objective: Text
-    difficulty: Literal["beginner"]
+    difficulty: Level
     modules: list[Annotated[Overview | Flashcards | Quiz | Minimax, Field(discriminator="type")]] = Field(min_length=1, max_length=20)
     connections: list[Edge] = Field(max_length=60)
 
@@ -169,6 +174,8 @@ class World(Route):
     @model_validator(mode="after")
     def validate_plan(self):
         if self.plan:
+            if self.plan.level != self.difficulty:
+                raise ValueError("Course and plan levels differ")
             self.plan.check({m.key for m in self.modules}, self.connections)
         return self
 

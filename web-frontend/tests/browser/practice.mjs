@@ -189,7 +189,7 @@ try {
       const click = name => page.getByRole('button', { name, exact: true }).click();
       await click('Choose a spot');
       await click('Cancel');
-      await click('Wonder Beacon');
+      await click('Wonderseed');
       await click('Ask a question');
       const field = page.getByLabel('Follow-up question');
       await field.fill('Does sound cross space?');

@@ -1,13 +1,15 @@
+import { families, familyOf } from '../generation/regions';
 import { ventOffset } from '../art/ventOffset';
 import { VolcanicVent } from '../art/VolcanicVent';
 import { SecondSignal } from './SecondSignal';
 import { riverBanks } from '../generation/shore';
-import { Stonebanks, ReedCities } from '../art/civilizations/Valley';
+import { LandmarkArt } from '../art/Landmark';
 import { surveyPoint } from '../generation/village';
 import { FrontierLight } from '../ui/MapShadowSetting';
 import { usePreferences } from '../../hooks/usePreferences';
 import Watercourse from './Watercourse';
-import Relief, { Sky, Highlands, RiverLip } from './Relief';
+import { Sky } from './Expanse';
+import Relief, { Highlands, RiverLip } from './Relief';
 import Village from './Village';
 import type { VillageState } from '../../world/interaction';
 import type { Scene } from '../../world/living/story';
@@ -69,34 +71,27 @@ function plant(map: Chart, regions?: Plan['regions']) {
     if (banks && [banks.reed, banks.stone].some((p) => Math.abs(x - p.x) < 70 && Math.abs(y - p.y) < 78))
       continue;
     const away = plots.every((p) => Math.abs(p.x - x) > 145 || p.y - y > 150 || y - p.y > 174);
-    const { grove, feature } = climates[biome];
+    const { grove } = climates[biome];
     const roll = (h >>> 12) % 100;
+    // Low-frequency fields leave open meadows between groups. Never scatter
+    // structures where a learner could mistake them for a destination.
+    const shelter = Math.sin(t.q * .68 + map.seed) + Math.cos(t.r * .87 - map.seed) + t.wet * .65;
+    const luminous = biome === 'fungal' || biome === 'arcane' || biome === 'cosmic';
+    const foliage = grove.filter((a) => ['oak', 'pine', 'fir', 'willow', 'bloom', 'coral'].includes(a));
     let kind: Asset;
-    if (roll < 5 && away) kind = 'arch';
-    else if (roll < 10) kind = 'crystal';
-    else if (away && !bank && (roll < 19 || (t.height > 1.05 && roll < 40))) kind = feature;
-    else if (roll < 28 || (coast && roll < 49)) kind = 'rock';
-    else if (roll > 72 + t.wet * 15) continue;
-    else kind = grove[(h >>> 5) % grove.length];
-    // Give large silhouettes breathing room even along a long mountain chain.
+    if (biome === 'volcano' && !bank && !coast && roll < 18) kind = 'lava';
+    else if (biome === 'desert' && !bank && roll < 23) kind = 'dune';
+    else if (biome === 'cosmic' && roll < 18) kind = 'crystal';
+    else if (coast && roll < 39) kind = 'rock';
+    else if (luminous && roll < 14 && away) kind = 'crystal';
+    else if (roll < 8) kind = biome === 'desert' ? 'dune' : 'rock';
+    else if (!foliage.length || shelter < -.21 || roll > 54 + shelter * 18) continue;
+    else kind = foliage[(h >>> 5) % foliage.length];
+    const size = (kind === 'rock' ? 39 : kind === 'crystal' ? 48 : 73) *
+      (.72 + ((h >>> 22) % 56) / 100) * (bank || coast ? .69 : 1);
     if (
-      ['cliff', 'summit', 'island', 'lava', 'arch', 'wheel', 'ghost'].includes(kind) &&
-      objects.some((o) => o.kind === kind && Math.hypot(o.x - x, o.y - y) < 165)
-    )
-      kind = roll % 2 ? 'rock' : grove[0];
-    const size =
-      (['summit', 'cliff', 'lava', 'island'].includes(kind)
-        ? 115
-        : kind === 'rock'
-          ? 37
-          : kind === 'crystal'
-            ? 42
-            : 76) *
-      (0.7 + ((h >>> 22) % 50) / 100) *
-      (bank ? 0.72 : 1);
-    // Includes the sign below each entrance and the roof above it.
-    if (plots.some((p) => Math.abs(x - p.x) < 94 + size * 0.48 && y > p.y - 145 && y - size < p.y + 80))
-      continue;
+      !away && plots.some((p) => Math.abs(p.x - x) < 95 && y > p.y - 118 && y < p.y + 72)
+    ) continue;
     if (
       clearingsForBeacons.some(
         (p) => Math.abs(p.x - x) < size * 0.35 + 24 && y > p.y - 42 && y - size < p.y + 8,
@@ -104,16 +99,20 @@ function plant(map: Chart, regions?: Plan['regions']) {
     )
       continue;
     objects.push({ id, kind, x, y, size, biome });
+    if (away && !coast && !bank && shelter > .85 && foliage.includes(kind)) {
+      const companion = foliage[(h >>> 7) % foliage.length];
+      objects.push({ id: id + '/sapling', kind: companion, x: x + (h % 2 ? 24 : -24), y: y + 9, size: size * .61, biome });
+    }
   }
   objects.sort((a, b) => a.y - b.y);
-  const spans = new Map<string, { x: number; y: number; angle: number }>();
+  const spans = new Map<string, { x: number; y: number; angle: number; cell: string }>();
   for (const road of map.roads)
     road.forEach((p, i) => {
       if (!wet.has(key(p)) || !road[i - 1] || !road[i + 1]) return;
       const a = project(road[i - 1]),
         b = project(road[i + 1]);
       const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-      spans.set(key(p), { ...project(p), angle: ((angle + 270) % 180) - 90 });
+      spans.set(key(p), { cell: key(p), ...project(p), angle: ((angle + 270) % 180) - 90 });
     });
   return { objects, banks, water, spans: [...spans.values()], groups, impact };
 }
@@ -138,11 +137,14 @@ function path(cells: Cell[], bend = false) {
 }
 
 type Props = {
+  topic?: string;
   terrainMask?: string;
   signal?: import('../../types').Point;
   map: Chart;
   regions?: Plan['regions'];
   event?: EventState;
+  guideTo?: string;
+  restored?: string[];
   lit: boolean;
   expedition: boolean;
   effect?: string;
@@ -153,11 +155,14 @@ type Props = {
 };
 export default memo(function Landscape({
   terrainMask,
+  topic,
   signal,
   map,
   regions,
   event,
   lit,
+  guideTo,
+  restored = [],
   expedition,
   effect,
   state,
@@ -187,8 +192,16 @@ export default memo(function Landscape({
   const stream = first
     ? path([{ q: first.q, r: first.r - 1 }, ...water, { q: last.q, r: last.r + 1 }], true)
     : '';
+  // The route remembers work, independently of visibility, score and story.
+  const learned = new Set(map.plots.filter(p => restored.includes(p.id)).map(key));
+  const bright = roads.filter(r => r.length && (learned.has(key(r[0])) || learned.has(key(r[r.length - 1]))));
+  const destination = map.plots.find(p => p.id === guideTo);
+  const guided = shadow === 'mist' && destination ?
+    roads.find(r => r.length && key(r[r.length-1]) === key(destination)) : undefined;
+  const lamps = new Set(bright.flat().map(key));
   const road = roads.map((r) => path(r)).join('');
   const home = climates[biomeAt(map, regions, map.plots[0].id)];
+  const culture = familyOf(biomeAt(map, regions, map.plots[0].id), regions?.find(r=>r.conceptIds.includes(map.plots[0].id)), topic);
   return (
     <svg
       className="landscape"
@@ -225,7 +238,7 @@ export default memo(function Landscape({
           <path d={coast} fill="#151515" />
           {map.plots.map((plot, i) => {
             const { x, y } = project(plot);
-            const radius = (i === 0 ? 420 : 318) + (hash(key(plot) + map.seed) % 25);
+            const radius = (i === 0 ? 420 : shadow === 'deep' ? 262 : 318) + (hash(key(plot) + map.seed) % 25);
             return (
               <ellipse
                 key={plot.id}
@@ -278,12 +291,14 @@ export default memo(function Landscape({
       <g data-shadow={shadow} mask={shadow === 'off' ? undefined : 'url(#' + mask + ')'}>
         <Relief map={map} />
         <g>
-          <path d={coast} stroke="#333c3b" strokeWidth={3} fill={home.color} />
+          <path d={coast} stroke="#216276" strokeWidth={12} opacity=".46" fill="none" />
+          <path d={coast} stroke="#8eccc1" strokeWidth={6} fill={home.color} />
+          <path d={coast} stroke="#fff6d3" strokeWidth={3} strokeDasharray="37 8 11 15 83 4" fill="none" />
           <g clipPath="url(#inland)">
             {[...groups].map(([biome, cells]) => {
               const { texture, color, night } = climates[biome];
               const alpine = biome === 'frost';
-              const base = alpine ? '#577055' : color;
+              const base = alpine ? '#93c7dc' : color;
               const d = groups.size === 1 ? coast : contour(cells);
               return (
                 <g key={biome}>
@@ -300,7 +315,7 @@ export default memo(function Landscape({
                   <path d={d} fill={base} stroke={base} strokeWidth={2} />
                   <path
                     d={d}
-                    fill={'url(#paint' + (alpine ? 0 : texture) + ')'}
+                    fill={'url(#paint' + texture + ')'}
                     opacity={alpine ? 0.33 : biome === 'meadow' ? 0.64 : night ? 0.38 : 0.29}
                   />
                   <path
@@ -311,7 +326,7 @@ export default memo(function Landscape({
                   {alpine && (
                     <g clipPath="url(#inland)">
                       {cells
-                        .filter((c) => (c.height > 0.9 || c.r <= -4) && hash(key(c)) % 2 === 1)
+                        .filter((c) => c.height > 1.22 && c.r < 0 && hash(key(c)) % 3 === 1)
                         .map((c) => (
                           <ellipse
                             key={key(c)}
@@ -324,6 +339,34 @@ export default memo(function Landscape({
                         ))}
                     </g>
                   )}
+                </g>
+              );
+            })}
+          </g>
+          {/* Regional light follows the stored owner and stays behind the highlands. */}
+          <g clipPath="url(#inland)">
+            {map.plots.map((plot) => {
+              const biome = biomeAt(map, regions, plot.id);
+              const region = regions?.find((r) => r.conceptIds.includes(plot.id));
+              const family = familyOf(biome, region, topic);
+              const { x, y } = project(plot);
+              const tint = families[family];
+              return (
+                <g key={plot.id} data-family={family} transform={`translate(${x} ${y}) rotate(-21)`}>
+                  <radialGradient id={mask + '-glade-' + plot.id}>
+                    <stop stopColor={biome === 'volcano' ? '#ff8738' : tint.light} stopOpacity={biome === 'volcano' ? .56 : climates[biome].night ? .26 : .59} />
+                    <stop offset="1" stopColor={tint.light} stopOpacity="0" />
+                  </radialGradient>
+                  <ellipse cx="-25" cy="-19" rx="275" ry="146" fill={'url(#' + mask + '-glade-' + plot.id + ')'} />
+                  <ellipse cy="-6" rx="76" ry="29" fill={tint.shade} opacity=".12" />
+                  {biome === 'volcano' && <g fill="none" strokeLinecap="round">
+                    <path d="M-193 9L-158-22L-121-18L-93-39L-59-30M78 48L111 31L125 4L171-6L192-31" stroke="#73362d" strokeWidth="9"/>
+                    <path d="M-193 9L-158-22L-121-18L-93-39L-59-30M78 48L111 31L125 4L171-6L192-31" stroke="#ffaa55" strokeWidth="3"/>
+                  </g>}
+                  {biome === 'cosmic' && <g fill="none" stroke="#e5eaff" opacity=".54">
+                    <ellipse rx="148" ry="57" strokeDasharray="1 13" strokeWidth="3" strokeLinecap="round"/>
+                    <ellipse rx="121" ry="46"/>
+                  </g>}
                 </g>
               );
             })}
@@ -344,10 +387,13 @@ export default memo(function Landscape({
           })}
           <Highlands map={map} regions={regions} />
           <g fill="none">
-            <path d={road} stroke="#352417" opacity=".31" strokeWidth="11" transform="translate(1 2)" />
-            <path d={road} stroke="#c08f50" strokeWidth="8" />
-            <path d={road} stroke={expedition ? '#ffc466' : '#f2cd83'} strokeWidth="5" />
-            <path d={road} stroke="#fff4b3" strokeWidth="2" opacity=".55" strokeDasharray="45 5 26 2 3 6" />
+            <path d={road} stroke="#4f492a" opacity=".21" strokeWidth="20" transform="translate(1 3)" />
+            <path d={road} stroke="#a27a44" strokeWidth="14" />
+            <path d={road} stroke={expedition ? '#fac678' : '#edd299'} strokeWidth="11" />
+            <path d={road} stroke="#fff0bd" strokeWidth="6" opacity=".64" />
+            <path d={road} stroke="#e1ae75" strokeWidth="2" opacity=".65" strokeDasharray="1 13 2 47 5 39" />
+            {guided && <path d={path(guided)} stroke="#f8ff8e" strokeWidth="16" opacity=".76" />}
+            {bright.length > 0 && <path d={bright.map(r => path(r)).join('')} stroke="#fff599" strokeWidth="5" />}
           </g>
           <Watercourse tiles={water} seed={map.seed} />
           <RiverLip map={map} />
@@ -357,10 +403,15 @@ export default memo(function Landscape({
             state={state}
             scene={scene}
           />
-          {spans.map(({ x, y, angle }) => (
+          {spans.map(({ x, y, angle, cell }) => (
             <g key={x + ',' + y} transform={'translate(' + x + ' ' + y + ') rotate(' + angle + ')'}>
               <g transform="translate(0 30) scale(1 .82)">
                 <Sprite kind="bridge" size={87} />
+                {lamps.has(cell) &&
+                  [-1,1].map(side => <g key={side} transform={'translate('+side*25+' -34)'}>
+                    <circle r="11" fill="#ffbf44" opacity=".36" />
+                    <circle r="4" fill="#fff9b7" stroke="#936421" />
+                  </g>)}
               </g>
             </g>
           ))}
@@ -391,11 +442,11 @@ export default memo(function Landscape({
           ))}
           {lore && banks && (
             <>
-              <g transform={'translate(' + banks.stone.x + ' ' + banks.stone.y + ') scale(.79)'}>
-                <Stonebanks changed={moved} />
+              <g transform={'translate(' + banks.stone.x + ' ' + banks.stone.y + ') scale(.39)'}>
+                <LandmarkArt role={families[culture].landmark} family={culture} completed={moved} />
               </g>
-              <g transform={'translate(' + banks.reed.x + ' ' + banks.reed.y + ') scale(.7)'}>
-                <ReedCities changed={moved} />
+              <g transform={'translate(' + banks.reed.x + ' ' + banks.reed.y + ') scale(.32)'}>
+                <LandmarkArt role={families[culture].landmark} family={culture} completed={moved} />
               </g>
             </>
           )}

@@ -72,9 +72,9 @@ export function FieldKit({ onPlace, onClose, children }: Panel & { onPlace: Acti
       </div>
       <h3>
         <BeaconGlyph size={32} />
-        Wonder Beacon
+        Wonderseed
       </h3>
-      <p>Choose a spot, then preview a discovery before saving it.</p>
+      <p>Plant a Wonderseed anywhere, or select a building to start with a question about its lesson.</p>
       <button type="button" className="wf-field-primary" onClick={onPlace}>
         <MapIcon name="place" />
         Place on map
@@ -89,7 +89,7 @@ type Placement = { onConfirm: Action; onCancel: Action };
 export function PlacementBar({ onConfirm, onCancel }: Placement) {
   const panel = usePanel(onCancel);
   return (
-    <section className={surface + 'wf-placing'} aria-label="Position Wonder Beacon" tabIndex={-1} ref={panel}>
+    <section className={surface + 'wf-placing'} aria-label="Position Wonderseed" tabIndex={-1} ref={panel}>
       <p>Tap anywhere or use the arrow keys.</p>
       <div className="wf-field-row">
         <button type="button" onClick={onCancel}>
@@ -104,6 +104,8 @@ export function PlacementBar({ onConfirm, onCancel }: Placement) {
 }
 
 type Composer = Placement & {
+  prepared?: boolean;
+  research?: boolean;
   local?: string;
   ideas?: ReactNode;
   example?: () => void;
@@ -121,6 +123,8 @@ type Composer = Placement & {
 };
 
 export function DiscoverHere({
+  research,
+  prepared,
   local,
   example,
   ideas,
@@ -175,7 +179,7 @@ export function DiscoverHere({
       <div className="bm-body">
       <label htmlFor={id}>
         <BeaconGlyph />
-        {!placed ? 'Wonder Beacon' : 'Discover here'}
+        {!placed ? 'Wonderseed' : 'Discover here'}
       </label>
       <textarea
         id={id}
@@ -193,7 +197,8 @@ export function DiscoverHere({
       )}
       {ideas}
       <div className="wf-field-source" role="status">
-        {local ??
+        {research ? 'AI is off or unavailable. Use your own sources for this offline exercise. It won’t generate an answer.' :
+          prepared ? 'Prepared lesson · No AI request' : local ??
           (busy
             ? 'Preparing preview…'
             : provider === false
@@ -203,7 +208,7 @@ export function DiscoverHere({
               : provider
                 ? 'Live AI · ' + provider
                 : 'Live AI preview')}
-        {!local && onCheck && !busy && (provider === false || error) && (
+        {!prepared && !local && onCheck && !busy && (provider === false || error) && (
           <button onClick={onCheck} type="button">
             Check again
           </button>
@@ -229,10 +234,10 @@ export function DiscoverHere({
         <button
           type="button"
           className="wf-field-primary"
-          disabled={busy || (placed && (!question.trim() || (!local && provider === false)))}
+          disabled={busy || (placed && (!question.trim() || (!research && !local && !prepared && !provider)))}
           onClick={placed ? onConfirm : onMove}
         >
-          {placed ? (local ? 'Preview terrain' : 'Preview lesson') : !question ? 'Place on map' : 'Choose location'}
+          {placed ? (local ? 'Preview terrain' : research ? 'Preview exercise' : 'Preview lesson') : !question ? 'Place on map' : 'Choose location'}
         </button>
       </div>
     </section>

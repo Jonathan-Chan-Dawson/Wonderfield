@@ -134,7 +134,7 @@
     right: max(12px, env(safe-area-inset-right));
     gap: 7px;
   }
-  .sd-wide, .sd-book, .sd-study > svg { display: none; }
+  .sd-book, .sd-study > svg { display: none; }
   .wf-map-ui .study-dock > button.sd-places,
   .wf-map-ui .study-dock > button.sd-beacon {
     padding: 5px;
@@ -144,6 +144,7 @@
     min-height: 78px;
     gap: 3px;
   }
+  .wf-map-ui .study-dock > button.sd-beacon { flex-basis: 6rem; }
   .wf-map-ui .study-dock .sd-study { max-width: 55%; padding: 8px; flex: 1; }
   .sd-caption { font-size: .8rem; }
   .sd-caption strong { font-size: 1rem; }

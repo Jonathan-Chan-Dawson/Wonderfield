@@ -10,7 +10,7 @@ type Suggestion =
 // instruction is not enough to suggest an edit. The host checks the frontier.
 const create = /^(?:add|build|create|grow|make|place|raise) (?:(?:a|one) )?(?:small )?(?:volcanic (?:extension|shelf|ridge|outcrop|terrain|land)|volcano)\b/;
 const extend = /^extend (?:the|this|my) (?:coast|shore|coastline|land) with (?:a )?(?:lava|volcanic (?:rock|land|terrain|shelf))\b/;
-const location = /^ (?:here|nearby|at (?:the|this) (?:wonder beacon|beacon|frontier)|on (?:the|this) (?:coast|shore|edge))\b/;
+const location = /^ (?:here|nearby|at (?:the|this) (?:wonderseed|wonder beacon|beacon|frontier)|on (?:the|this) (?:coast|shore|edge))\b/;
 const terrainOnly = /^(?:only|terrain only|(?:with )?no (?:lesson|branch)|without (?:a )?(?:lesson|branch))$/;
 const lesson = /^(?:(?:add|include|create|make) )?(?:a )?(?:short )?(?:volcano |learning |study )?(?:branch|lesson|activity)$/;
 const subject = /^(?:volcanoes|volcanos|volcanic land|how lava (?:builds|forms|creates) (?:new )?land)$/;

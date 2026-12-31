@@ -1,6 +1,6 @@
 import { nextModule } from '../../utils/world';
 import { volcanoExample } from '../../world/volcano';
-import { InspectSignal, signalOrigin, orbitZoom } from './SecondSignal';
+import { InspectSignal, signalOrigin, orbitZoom, wonderverseZoom } from './SecondSignal';
 import { Waymark } from '../ui/Waymark';
 import { address, areaCount } from '../generation/atlas';
 import FrontMap from './FrontMap';
@@ -11,13 +11,15 @@ import { useMemo, useState } from 'react';
 import { useReactFlow, useStore, ViewportPortal } from '@xyflow/react';
 import MapOverlay, { type MapSelection } from '../ui/MapOverlay';
 import { FieldKit, MiniAtlas } from '../ui/FieldTools';
+import { FieldMission } from '../ui/Eclipse';
 import Beacon, { type Draft } from './Beacon';
 import MapPanel, { FieldNotes, type Panel } from './MapPanel';
 
-import { House, Map, Orbit, Compass } from 'lucide-react';
+import { House, Map, Orbit, Compass, Telescope } from 'lucide-react';
 import type { World, Point } from '../../types';
-import { usePreferences } from '../../hooks/usePreferences';
+import { setPreferences, usePreferences } from '../../hooks/usePreferences';
 import { project } from '../generation/chart';
+import { seedSite, suggestion } from '../../world/seeds';
 import { bounds, lake, safeBasin } from '../generation/village';
 import { cue } from '../../audio';
 import { useWorlds } from '../../hooks/useWorlds';
@@ -32,7 +34,17 @@ export type MapActions = {
   explore: () => void;
 };
 
+function WorldGate({ destination }: { destination: World }) {
+  return <details>
+    <summary>{destination.title}</summary>
+    <p>{destination.prompt || destination.expedition?.expedition.objective}</p>
+    <p>Use your browser’s Back button to return to this map.</p>
+    <Link to={'/world/' + destination.id}>Visit {destination.title}</Link>
+  </details>;
+}
+
 export function Travel({
+  wildSeeds, toggleSeeds,
   terrainMask,
   world,
   area,
@@ -48,6 +60,8 @@ export function Travel({
   scene,
 }: {
   terrainMask: string;
+  wildSeeds: boolean;
+  toggleSeeds: () => void;
   world: World;
   area: number;
   map: NonNullable<World['chart']>;
@@ -78,6 +92,9 @@ export function Travel({
     h = useStore((s) => s.height);
   const { mapTheme, shadow, quiet: prefersQuiet } = usePreferences();
   const quiet = prefersQuiet || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [previous, setBack] = useState<{area: number; world: string; viewport: ReturnType<typeof camera.getViewport>}>();
+  const back = previous?.area === area && previous.world === world.id ? previous.viewport : undefined;
+  const [temporaryView, warnView] = useState(false);
   const [labels, setLabels] = useState(false);
   const [panel, setPanel] = useState<Panel | 'satchel' | 'places'>();
   const navigate = useNavigate();
@@ -113,7 +130,22 @@ export function Travel({
   function focus(x: number, y: number, zoom: number) {
     closePanel();
     cue('turn');
-    void camera.setCenter(x, y, { zoom: Math.max(0.045, Math.min(2.2, zoom)), duration });
+    void camera.setCenter(x, y, { zoom: Math.max(wonderverseZoom, Math.min(2.2, zoom)), duration });
+  }
+  function visitRegion(ids: string[]) {
+    const points = map.plots.filter(p => ids.includes(p.id)).map(project);
+    if (!points.length) return;
+    const xs = points.map(p => p.x), ys = points.map(p => p.y);
+    const left = Math.min(...xs), top = Math.min(...ys);
+    const dx = Math.max(...xs)-left, dy = Math.max(...ys)-top;
+    setBack({area, world: world.id, viewport: camera.getViewport()});
+    focus(left+dx/2, top+dy/2-40, Math.min(1.05, (w-42)/(dx+220), Math.max(100,h-230)/(dy+245)));
+  }
+  function returnView() {
+    if (!back) return;
+    closePanel();
+    void camera.setViewport(back, {duration});
+    setBack(undefined);
   }
   function home() {
     const p =
@@ -186,6 +218,11 @@ export function Travel({
       />
       {opened === 'satchel' ? (
         <FieldKit onClose={closePanel} onPlace={() => start('place')}>
+          <FieldMission world={world} />
+          <label className="flex items-center gap-2 py-3">
+            <input type="checkbox" checked={wildSeeds} onChange={toggleSeeds} />
+            Show suggested Wonderseeds
+          </label>
           <button className="sd-guide" onClick={() => setPanel('guide')}>Infinity · Field guide</button>
           <FieldNotes world={world} open={open} />
         </FieldKit>
@@ -206,6 +243,20 @@ export function Travel({
           onRecenter={home}
         >
           <div className="map-places">
+            <label style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+              Visibility · all maps
+              <select className="min-h-11 w-full rounded-lg bg-white px-2 text-forest" value={shadow}
+                onChange={e => {
+                  const value = e.target.value;
+                  if (value === 'mist' || value === 'deep' || value === 'off')
+                    warnView(!setPreferences({ shadow: value }));
+                }}>
+                <option value="off">Open · no shadow</option>
+                <option value="mist">Guided · soft mist</option>
+                <option value="deep">Expedition · deep shadow</option>
+              </select>
+            </label>
+            {temporaryView && <small role="status">Visibility changed for this session only.</small>}
             {count > 1 && (
               <button className="atlas-choose" aria-expanded={charting} onClick={() => showAreas(!charting)}>
                 {current.name} · {count} areas {charting ? '⌃' : '⌄'}
@@ -243,6 +294,8 @@ export function Travel({
               </button>
             )}
             <div className="map-locations">
+              <button onClick={() => setPanel('details')}><Compass />Overview</button>
+              {back && <button onClick={returnView}><Map />Return to previous view</button>}
               {basin && (
                 <button
                   onClick={() => {
@@ -268,6 +321,10 @@ export function Travel({
                 <Orbit />
                 Wider view
               </button>
+              <button onClick={() => focus(cx, cy, wonderverseZoom)}>
+                <Telescope />
+                Wonderverse
+              </button>
             </div>
             {basin && (
               <label>
@@ -279,9 +336,7 @@ export function Travel({
               <details>
                 <summary>Other worlds · {other.length}</summary>
                 {other.map((o) => (
-                  <Link key={o.id} to={'/world/' + o.id}>
-                    {o.title}
-                  </Link>
+                  <WorldGate key={o.id} destination={o} />
                 ))}
               </details>
             )}
@@ -289,7 +344,13 @@ export function Travel({
         </MiniAtlas>
       ) : opened ? (
         <div className="nowheel nopan nodrag">
-          <MapPanel panel={opened} world={world} close={closePanel} open={open} />
+          <MapPanel visitRegion={area ? undefined : visitRegion} returnView={back ? returnView : undefined}
+            plant={area || world.modules.length >= 20 ? undefined : id => {
+              closePanel();
+              const point = seedSite(world,id);
+              change({ anchorId:id, point, step: point ? 'ask' : 'place', question:suggestion(world,id)?.question ?? '' });
+            }}
+            panel={opened} world={world} close={closePanel} open={open} />
         </div>
       ) : null}
       {draft && (
@@ -327,9 +388,7 @@ export function Travel({
             <details>
               <summary>Saved worlds · {other.length}</summary>
               {other.map((o) => (
-                <Link key={o.id} to={'/world/' + o.id}>
-                  {o.title}
-                </Link>
+                <WorldGate key={o.id} destination={o} />
               ))}
             </details>
           )}

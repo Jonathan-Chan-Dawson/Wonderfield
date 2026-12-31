@@ -1,16 +1,19 @@
 import { memo, useId } from 'react';
 import type { World } from '../../types';
 import { contour, project } from '../generation/chart';
-import { bounds, lake, safeBasin } from '../generation/village';
-import { Sprite, climates } from '../art/Sprite';
+import { bounds, lake, safeBasin, lessonChart } from '../generation/village';
+import { climates } from '../art/Sprite';
+import { LandmarkArt } from '../art/Landmark';
+import { familyOf, landmarkFor, regionsFor } from '../generation/regions';
 import { Highlands } from './Relief';
 
 // Render a light, spoiler-safe projection of the actual chart. No camera,
 // story overlay, provider request or second layout runs inside a library card.
 export default memo(function WorldPreview({ world, floating = false }: { world: World; floating?: boolean }) {
   const uid = useId(),
-    map = world.chart;
-  const region = world.expedition?.expedition.plan?.regions;
+    map = world.chart && lessonChart(world,world.chart);
+  const course = world.expedition?.expedition;
+  const region = course && map ? regionsFor(course, map.seed) : undefined;
   const line = (pts: { x: number; y: number }[]) => pts.map((p) => p.x + ',' + p.y).join(' ');
   const points = world.modules.map((m) => m.position).filter(Boolean);
   if (!map?.tiles?.length && !points.length) return null;
@@ -54,7 +57,7 @@ export default memo(function WorldPreview({ world, floating = false }: { world: 
           <path transform="translate(0 28)" d={contour(map.tiles)} fill="#172834" />
           <path d={contour(map.tiles)} fill="#4e7953" stroke="#b2b791" strokeWidth={6} />
           {map.plots.map((p) => {
-            const biome =
+            const biome = map.rift?.id === p.id ? 'volcano' :
               region?.find((r) => r.conceptIds.includes(p.id))?.biome ??
               (['meadow', 'frost', 'basalt'] as const)[map.seed % 3];
             return (
@@ -87,17 +90,26 @@ export default memo(function WorldPreview({ world, floating = false }: { world: 
                 .filter((s) => s.kind === 'wheel' || s.kind === 'observatory')
                 .map((s) => (
                   <g key={s.id} transform={'translate(' + s.x + ' ' + s.y + ')'}>
-                    <Sprite kind={s.kind === 'wheel' ? 'mill' : 'hall'} size={93} />
+                    <g transform="scale(.67)">
+                      <LandmarkArt role={s.kind === 'wheel' ? 'workshop' : 'lab'} completed={false} />
+                    </g>
                   </g>
                 ))}
             </>
           )}
-          {map.plots.map((p, i) => (
-            <g transform={'translate(' + project(p).x + ' ' + project(p).y + ')'} key={p.id}>
-              <Sprite kind={i === 0 ? 'hall' : 'tower'} size={113} />
-              <circle r={12} fill={world.modules[i]?.completed ? '#afff84' : '#ffd27e'} />
-            </g>
-          ))}
+          {map.plots.map((p, i) => {
+            const district = region?.find(r => r.conceptIds.includes(p.id));
+            const activity = course?.modules.find(m => m.key === p.id);
+            const family = familyOf(district?.biome ?? 'meadow', district, world.title);
+            const role = landmarkFor(activity?.type ?? 'overview', family, i === 0);
+            const done = world.modules.find(m => m.id === p.id)?.completed;
+            return <g transform={'translate(' + project(p).x + ' ' + project(p).y + ')'} key={p.id}>
+              {map.rift?.id !== p.id && <g transform={district?.conceptIds[0] !== p.id && district?.id.startsWith('topic-') ? 'scale(.68)' : undefined}>
+                <LandmarkArt role={role} family={family} completed={false} />
+              </g>}
+              <circle r={12} fill={done ? '#afff84' : '#ffd27e'} />
+            </g>;
+          })}
         </>
       ) : (
         <>

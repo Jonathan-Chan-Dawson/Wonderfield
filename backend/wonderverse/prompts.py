@@ -142,6 +142,11 @@ SCENERY = (
 PLANNING = (
     " Include regions, grouping closely related module keys in conceptIds. Give each a guiding question, "
     "biome and material. Assign each module an assetKey and short title (under 28 characters). "
+    "Group by the idea being learned. Name a region after its topic, never a format like Flashcards. "
+    "Begin each topic with a concrete worked example, connect its recall and application activities "
+    "to that same idea, and check it in a fresh case. For a vocabulary topic, connect a term, "
+    "an example in context, and a near miss. Use one coherent landscape for related ideas. "
+    "Honor the requested number of activities and do not pad a route with filler. "
     "Give each connection a specific educational reason in reasons, in order. Keep content plain text without markup. Use practice or related unless the dependency is essential."
     + ACCURACY + SCENERY
 )

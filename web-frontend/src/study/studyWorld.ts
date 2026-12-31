@@ -10,7 +10,7 @@ export const sourceLabel = (origin: string) =>
     ? 'Reviewed catalog'
     : origin === 'provider'
       ? 'AI generated'
-      : 'API · source unspecified';
+      : origin === 'local' ? 'Local practice' : 'API · source unspecified';
 
 function mapPosition(index: number, count: number): Point {
   if (index === 0) return { x: 0, y: 0 };
@@ -76,6 +76,7 @@ export function completeStudyModule(world: World, id: string, score?: number): W
   if (!world.chart) return { ...completed, lastOpenedAt: event.at };
   // Save first-attempt evidence independently of completion. Review is a suggestion, never a gate.
   const mastery = {
+    ...module.mastery,
     ...(score === undefined ? {} : { firstScore: score }),
     reviewAt: new Date(Date.parse(event.at) + 86400000).toISOString(),
   };

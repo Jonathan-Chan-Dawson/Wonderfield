@@ -117,7 +117,7 @@ function Preferences() {
           </select>
         </label>
         <div data-map-theme={p.mapTheme} className="wf-theme-sample" aria-hidden="true">
-          <Map size={17} /> Navigation <span>Wonder Beacon</span>
+          <Map size={17} /> Navigation <span>Wonderseed</span>
         </div>
       </div>
       <MapShadowSetting value={p.shadow} change={(shadow) => report(setPreferences({ shadow }))} />

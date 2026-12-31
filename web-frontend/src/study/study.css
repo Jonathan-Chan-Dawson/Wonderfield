@@ -585,3 +585,44 @@
     column-gap: 7px;
   }
 }
+
+/* Preserve the same dialog, focus trap and activity instance across reading modes. */
+.wf-reader { display:flex; flex-wrap:wrap; gap:.25rem .75rem; align-items:center; margin-bottom:.75rem; font-size:1rem; }
+.wf-reader :is(button,select,summary) { min-height:44px; padding:.5rem; cursor:pointer; border-radius:.65rem; color:#153e32; }
+.wf-reader button { display:inline-flex; align-items:center; gap:.4rem; text-align:left; font-weight:600; }
+.wf-reader :is(button:hover,[aria-current],summary:hover) { background:#d7e6db; }
+.wf-reader label select { margin-left:.45rem; background:#ffffffb0; }
+.wf-reader details[open] { width:100%; }
+.wf-reader details ol { max-height:35dvh; overflow:auto; }
+dialog.lg-sheet:has(.wf-reader:not([data-paper=world])) {
+  width:100%; max-width:none; height:100dvh; max-height:none; border:0; border-radius:0;
+  background:#fcf9f0; color:#163c32; font-size:1.125rem; line-height:1.55;
+  --folio-deep:#153f32; --folio-mid:#32674f; --folio-metal:#33594b;
+}
+dialog.lg-sheet:has(.wf-reader[data-paper=sage]) { background:#e6efe4; }
+dialog.lg-sheet:has(.wf-reader:not([data-paper=world])) > div {
+  max-width:calc(710px + 2 * var(--edge, 18px)); padding:var(--edge,18px); margin:auto;
+}
+dialog.lg-sheet:has(.wf-reader:not([data-paper=world])) > div > header {
+  margin:0; padding:0 0 .6rem; min-height:0; background:none; color:inherit; border-bottom:1px solid #b4c9b9;
+}
+dialog.lg-sheet:has(.wf-reader:not([data-paper=world])) > div > header h2 { padding:0; }
+dialog.lg-sheet:has(.wf-reader:not([data-paper=world])) > div > header button { background:transparent; color:inherit; border-radius:50%; }
+dialog.lg-sheet:has(.wf-reader:not([data-paper=world])) .folio-engraving { display:none; }
+
+dialog.lg-sheet:has(.wf-reader[data-paper=white]) { background:white; }
+.wf-reader li h3 { padding:.75rem .5rem .25rem; font:600 1.125rem/1.4 Georgia,serif; }
+.wf-reader details ol { overscroll-behavior:contain; padding:4px; }
+.wf-reader li button { width:100%; overflow-wrap:anywhere; }
+.wf-reader li button[aria-current] { border-inline-start:4px solid #24503c; }
+.wf-reader summary { font-weight:600; }
+@media(min-width:1240px) {
+  dialog.lg-sheet:has(.wf-reader:not([data-paper=world]) details[open]) > div {
+    margin-inline: max(1rem, calc(50% - 540px)) auto;
+  }
+  .wf-reader details[open] {
+    position:fixed; inset:2rem max(1rem, calc(50% - 540px)) auto auto; width:270px;
+    padding:.75rem; border-radius:16px; background:#ffffffc9; border:1px solid #c8d5c8;
+  }
+  .wf-reader details[open] ol { max-height:calc(100dvh - 9rem); }
+}

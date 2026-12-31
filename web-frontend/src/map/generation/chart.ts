@@ -197,6 +197,59 @@ export function frontierGate(map: Chart, anchor: string) {
   );
 }
 
+// Only a new, explicitly shaped plan gets a spatial layout. Saved plots always
+// win, including when a later discovery adds another region to the plan.
+function topicSites(e: Network, seed: number) {
+  const plan = e.plan;
+  const shape = plan?.id?.match(/^w-(journey|hub|tree|archipelago)-/)?.[1];
+  if (!shape || !plan || e.modules[0]?.key !== 'relay') return;
+  const groups = plan.regions.filter(r => /^topic-[0-4]$/.test(r.id));
+  if (!groups.length) return;
+  const reserved: Plot[] = [{ id: 'relay', q: 0, r: 0 }];
+  const sites = new Map<string, Cell>([['relay', { q: 0, r: 0 }]]);
+  const phase = (hash('orientation/' + seed) % 360) * Math.PI / 180;
+  const lobes = [[0,-9],[-8,-16],[8,-16],[-15,-23],[-2,-25]];
+  function reserve(id: string, cell: Cell) {
+    reserved.push({ id, ...cell });
+    sites.set(id, cell);
+  }
+  // Express the silhouette in a flat plane, then round once to the axial grid.
+  groups.forEach(({conceptIds}, i) => {
+    let angle = 2 * Math.PI * i / groups.length;
+    let radius = 8;
+    if (shape === 'archipelago') {
+      angle += (hash(seed + '/bay/' + i) % 41 - 20) / 100;
+      radius = 11 + hash(seed + '/cape/' + i) % 4;
+    }
+    const [x,y] = shape === 'tree' ? lobes[i] :
+      shape === 'journey' ? [(i+1)*9, i%2 ? -3 : 3] :
+        [Math.cos(angle)*radius, Math.sin(angle)*radius];
+    const r = Math.round((x*Math.sin(phase) + y*Math.cos(phase)) / .866);
+    const q = Math.round(x*Math.cos(phase) - y*Math.sin(phase) - r/2);
+    reserve(conceptIds[0], { q: q || 0, r: r || 0 });
+  });
+  for (const {conceptIds: ids} of groups) {
+    const hub = sites.get(ids[0])!;
+    for (const id of ids.slice(1)) {
+      const parent = e.connections.find(c => c.target === id && ids.includes(c.source))?.source;
+      const origin = parent && sites.get(parent) || hub;
+      const score = (p: Cell) => Math.min(6,...reserved.filter(t=>t.id!==parent).map(t=>dist(p,t))) * 2
+        - dist(p,hub) + dist(p,reserved[0]) * .16;
+      const spot = candidates(origin, hash(seed + '/' + id))
+        .filter(p => free(p,reserved) && p.q !== -2)
+        .sort((a,b)=>score(b)-score(a))[0];
+      // A broad topic can exhaust the first ring. Grow a second ring from
+      // an existing sibling rather than taking a later topic's clearing.
+      const overflow = spot ?? reserved.filter(p => ids.includes(p.id))
+        .flatMap(p => candidates(p, seed))
+        .filter(p => free(p, reserved) && p.q !== -2)
+        .sort((a,b) => dist(a,hub)-dist(b,hub))[0];
+      if (overflow) reserve(id,overflow);
+    }
+  }
+  return sites;
+}
+
 export function chart(e: Network, seed: number, prior?: Chart, anchor?: string): Chart {
   const plots = [...(prior?.plots ?? [])],
     roads = [...(prior?.roads ?? [])];
@@ -225,6 +278,7 @@ export function chart(e: Network, seed: number, prior?: Chart, anchor?: string):
         land.set(key(c), tile(c));
       }
   };
+  const sites = prior ? undefined : topicSites(e, seed);
   const links: [Plot, Plot][] = [];
   for (const m of e.modules) {
     if (plots.some((p) => p.id === m.key)) continue;
@@ -238,7 +292,8 @@ export function chart(e: Network, seed: number, prior?: Chart, anchor?: string):
       related.find((p) => group?.conceptIds.includes(p.id)) ??
       related[0] ??
       plots[0];
-    const choices = root
+    const assigned = sites?.get(m.key);
+    const choices = assigned ? [assigned] : root
       ? [root, ...plots.filter((p) => p !== root)].flatMap((p) =>
           candidates(p, hash(m.key + seed)).filter(
             (c) => free(c, plots) && !inVillage(c, prior?.village) && !land.get(key(c))?.river,
@@ -289,9 +344,24 @@ export function chart(e: Network, seed: number, prior?: Chart, anchor?: string):
           : choices
               .filter((c) => dist(c, root) === 5 && c.q !== -2)
               .sort((a, b) => heading(b) - heading(a))[0];
+    // Keep later activities near their own topic, on gentler slopes and
+    // away from other clusters. An expansion always uses its saved frontier.
+    const cluster = !prior && !e.wild && group && plots.length >= 3 && lane < 0
+      ? plots.filter((p) => group.conceptIds.includes(p.id))
+      : [];
+    const fit = (c: Cell) => {
+      const relatedDistance = Math.min(...cluster.map((p) => dist(p, c)));
+      const gap = Math.min(...plots.map((p) => dist(p, c)));
+      return Math.abs(tile(c).height) + relatedDistance * 2 - Math.min(5, gap) + noise(c) * .5;
+    };
+    const nearby = cluster.length
+      ? choices.filter((c) => dist(c, root) === 5).sort((a, b) => fit(a) - fit(b))[0]
+      : undefined;
     const pos =
+      assigned ??
       local ??
       branch ??
+      nearby ??
       (prior && anchor && plots.length === prior.plots.length ? frontierGate(prior, anchor) : undefined) ??
       compact[0] ??
       frontier.find((c) => oldBridges.every((t) => bridgeFits(t, [{ ...c, id: m.key }]))) ??
@@ -314,6 +384,22 @@ export function chart(e: Network, seed: number, prior?: Chart, anchor?: string):
       for (const fraction of [0.17, 0.29, 0.38]) {
         grow({ q: Math.round((a.q + b.q) * fraction), r: Math.round((a.r + b.r) * fraction) });
       }
+    }
+  }
+  // An imported prerequisite may point back to an earlier row in the list.
+  if (sites) for (const {source,target} of e.connections) {
+    const a = plots.find(p=>p.id===source), b = plots.find(p=>p.id===target);
+    if (a && b && a !== b && !links.some(([u,v])=>(u===a && v===b)||(u===b && v===a))) links.push([a,b]);
+  }
+  // Give long crossings a narrow, continuous saddle before drainage and
+  // routing. No terrain or road from a previous save is rebuilt here.
+  if (sites) for (const [a,b] of links) {
+    let p: Cell = a;
+    while (dist(p,b) > 0) {
+      p = neighbors(p).filter(n=>dist(n,b)<dist(p,b))
+        .sort((u,v)=>Math.abs((u.q-a.q)*(b.r-a.r)-(u.r-a.r)*(b.q-a.q))
+          - Math.abs((v.q-a.q)*(b.r-a.r)-(v.r-a.r)*(b.q-a.q)))[0];
+      for (const c of [p,...neighbors(p)]) if (!land.has(key(c))) land.set(key(c),tile(c));
     }
   }
   // Remove disconnected coast specks. Overlapping solid cores guarantee all plots survive.
@@ -488,12 +574,21 @@ export function contour(tiles: Cell[]) {
       edges.delete(a);
       a = b;
     }
-    points.forEach((p, i) => {
-      const [x, y] = p.split(',').map(Number),
-        [u, v] = points[(i + 1) % points.length].split(',').map(Number);
-      const mid = (x + u) / 2 + ',' + (y + v) / 2;
-      d += i ? 'Q' + p + ' ' + mid : 'M' + mid;
+    // Round every vertex, including the closing edge. Shared region edges
+    // use the same symmetric smoothing regardless of traversal direction.
+    const vertices = points.map((p) => p.split(',').map(Number));
+    const smoothed = vertices.map(([x,y], i) => {
+      const [a,b] = vertices[(i + vertices.length - 1) % vertices.length];
+      const [u,v] = vertices[(i + 1) % vertices.length];
+      return [(a + x * 2 + u) / 4, (b + y * 2 + v) / 4];
     });
+    const mid = (i: number) => {
+      const [x,y] = smoothed[i];
+      const [u,v] = smoothed[(i + 1) % smoothed.length];
+      return [(x + u) / 2, (y + v) / 2].join(',');
+    };
+    d += 'M' + mid(smoothed.length - 1);
+    smoothed.forEach((point,i) => { d += 'Q' + point.join(',') + ' ' + mid(i); });
     d += 'Z';
   }
   return d;

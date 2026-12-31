@@ -1,6 +1,9 @@
+import { preparedSeed, seedLesson } from '../services/wonderseed';
+import { inquiry } from './localStudy';
 import type { Point, World } from '../types';
 import { parseExpedition, type Expedition, type Plan } from '../services/expedition';
 import { areaOf } from '../map/generation/atlas';
+import { regionsFor } from '../map/generation/regions';
 import { chart, type Chart } from '../map/generation/chart';
 
 import { growRift } from '../map/generation/rift';
@@ -11,6 +14,7 @@ export type Change =
   | {
       kind: 'expand';
       addition: Expedition;
+      authored?: boolean;
       question: string;
       beacon?: Point;
       area?: number;
@@ -59,19 +63,10 @@ export function planFor(w: World): Plan {
       seed: w.chart!.seed,
       revision: 0,
       originalGoal: w.prompt,
-      level: 'beginner',
+      level: e.difficulty,
       timeBudget: keys.length * 3,
       scenario: 'restoration',
-      regions: [
-        {
-          id: 'home',
-          title: w.title,
-          guidingQuestion: e.objective,
-          conceptIds: keys,
-          biome: (['meadow', 'frost', 'basalt'] as const)[w.chart!.seed % 3],
-          material: 'marble',
-        },
-      ],
+      regions: regionsFor(e, w.chart!.seed),
       landmarks: e.modules.map((m, index) => ({
         id: m.key,
         activityId: m.key,
@@ -162,6 +157,16 @@ export function applyPatch(w: World, p: Patch): World {
       modules.some((m) => m.id === id || m.title.toLowerCase() === stop.title.toLowerCase())
     )
       return w;
+    // Provenance belongs to the local catalog. Never trust a provider-supplied label.
+    if (change.authored) {
+      const item = preparedSeed(change.question) ?? inquiry(change.question);
+      if (!item || stop.type !== 'overview') return w;
+      const expected = seedLesson(item);
+      if (stop.key !== expected.key || stop.title !== expected.title || stop.config.lab !== expected.config.lab ||
+          stop.config.introduction !== item.answer || stop.config.sections.length !== 1) return w;
+      const section = stop.config.sections[0];
+      if (section.heading !== item.question || section.body !== item.hint || section.example !== item.example) return w;
+    }
     const link = { source: anchor.id, target: id, relationship: 'related' as const };
     connections = [...connections, link];
     edges = [...edges, { ...link, id: 'edge-' + id }];
@@ -183,7 +188,7 @@ export function applyPatch(w: World, p: Patch): World {
         completed: false,
         position: { x: 0, y: 0 },
         discovery: change.question,
-        discoveryOrigin: undo.riftId ? 'authored' : 'provider',
+        discoveryOrigin: undo.riftId || change.authored ? 'authored' : 'provider',
         practiceOf: undefined,
         area: area || undefined,
         beacon: point && { x: point.x, y: point.y },
@@ -209,7 +214,7 @@ export function applyPatch(w: World, p: Patch): World {
       if (modules.some((m) => m.id === deck)) return w;
       const cards = stop.config.sections.map((s) => ({
         front: s.heading,
-        back: s.body,
+        back: change.authored ? stop.config.introduction : s.body,
         explanation: s.example,
       }));
       const entry = { key: deck, title: deckTitle, type: 'flashcards' as const, config: { cards } };
@@ -310,6 +315,25 @@ export function blockedRiftUndo(w: World) {
       w.history.some((entry) => entry.moduleId === u.added))
   )
     return 'This extension contains saved work. It is protected from undo.';
+}
+
+export function blockedUndo(w: World) {
+  const u = w.undo;
+  if (!u || u.riftId) return blockedRiftUndo(w);
+  for (const id of [u.added, u.practice]) {
+    if (!id) continue;
+    const stop = w.modules.find(m => m.id === id);
+    if (!stop || stop.completed || stop.mastery || stop.studyNote || stop.edited ||
+        w.history.some(event => event.moduleId === id)) {
+      return 'This branch has saved work. Undo would remove it.';
+    }
+  }
+}
+
+// Recheck the latest snapshot at commit time. Legacy story rollback uses
+// undoPatch directly to unwind the encounter and its temporary branch.
+export function undoDiscovery(w: World): World {
+  return blockedUndo(w) ? w : undoPatch(w);
 }
 
 // Only roll back the last structural change. Never rewind another stop's score or notes.

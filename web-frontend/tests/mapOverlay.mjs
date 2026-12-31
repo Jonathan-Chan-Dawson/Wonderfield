@@ -27,7 +27,7 @@ test('one study action exposes the saved title and keeps the map controls compac
   assert.match(html, /Lake &amp; sky · World details/);
   assert.match(html, /Zoom in/);
   assert.match(html, /Continue.*Waves &amp; tides/);
-  assert.match(html, /Places.*aria-label="Wonder Beacon" aria-expanded="false"/);
+  assert.match(html, /Places.*aria-label="Wonderseed" aria-expanded="false"/);
   assert.doesNotMatch(html, /aria-pressed|role="dialog"|XP|>Explore<|>Discover</);
 });
 
@@ -44,11 +44,11 @@ test('a selected discovery replaces the dock and exposes only actions available 
   assert.match(html, /Lesson · Stop 4/);
   assert.match(html, /Saved in your Discovery Journal/);
   assert.match(html, /Open lesson/);
-  assert.match(html, /Place here/);
+  assert.match(html, /Plant a Wonderseed/);
   assert.doesNotMatch(html, /Map actions|>Infinity</);
   const cards = render({ selected: { ...stop, type: 'Flashcards' } });
   assert.match(cards, /Open flashcards/);
-  assert.doesNotMatch(cards, /Saved in|Place here|Open lesson/);
+  assert.doesNotMatch(cards, /Saved in|Plant a Wonderseed|Open lesson/);
 });
 
 test('map labels leave activation to the marker and escape learner content', () => {
@@ -60,7 +60,7 @@ test('map labels leave activation to the marker and escape learner content', () 
 const { DiscoverHere, FieldKit, atlasFrame } = await vite.ssrLoadModule('/src/map/ui/FieldTools.tsx');
 test('the kit and question composer support either entry order without automatic generation', () => {
   const kit = renderToStaticMarkup(createElement(FieldKit, { onClose: idle, onPlace: idle }, 'My notes'));
-  assert.match(kit, /Wonder Beacon.*Place on map.*My notes/);
+  assert.match(kit, /Wonderseed.*Place on map.*My notes/);
   const compose = props => renderToStaticMarkup(createElement(DiscoverHere, {
     question: 'Why is the sky blue?', onQuestion: idle, onCancel: idle, onMove: idle,
     onConfirm: assert.fail, ...props,

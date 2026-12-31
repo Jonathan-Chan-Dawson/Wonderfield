@@ -100,9 +100,9 @@ function StopSheet({ stop }: { stop: MapSelection }) {
       {stop.saved && <p>Saved in your Discovery Journal</p>}
       <div className="wf-map-choices">
         <button type="button" className="wf-map-primary" onClick={stop.onOpen}>
-          <MapIcon name="journal" />Open {stop.type.toLowerCase()}
+          <MapIcon name="journal" />Open {stop.type.split(' · ').slice(-1)[0].toLowerCase()}
         </button>
-        {stop.onPlace && <button type="button" onClick={stop.onPlace}><MapIcon name="place" />Place here</button>}
+        {stop.onPlace && <button type="button" onClick={stop.onPlace}><MapIcon name="place" />Plant a Wonderseed</button>}
       </div>
     </section>
   );
@@ -131,7 +131,7 @@ export default function MapOverlay(props: MapOverlayProps) {
   }, [dockVisible]);
   return (
     <div ref={group} data-map-theme={props.theme ?? 'forest'} className="wf-map-ui nopan nodrag nowheel" role="group" aria-label="World controls" data-places={props.placesOpen}>
-      <span id={beaconHint} className="sr-only">Place the Wonder Beacon anywhere on the map.</span>
+      <span id={beaconHint} className="sr-only">Place the Wonderseed anywhere on the map.</span>
       <div className="wf-map-top">
         <div className="wf-map-world wf-map-glass">
           <button type="button" aria-label="Back" onClick={props.onBack}><MapIcon name="back" /></button>
@@ -142,7 +142,7 @@ export default function MapOverlay(props: MapOverlayProps) {
         <div className="wf-map-tools wf-map-glass">
           <button type="button" onClick={props.onJournal}><MapIcon name="journal" />Journal</button>
           <button type="button" onClick={props.onSatchel}
-            aria-describedby={beaconHint} title="Wonder Beacon and notes">
+            aria-describedby={beaconHint} title="Wonderseed and notes">
             <MapIcon name="satchel" />Field Kit
           </button>
           <button type="button" onClick={props.onSettings}><MapIcon name="settings" />Settings</button>

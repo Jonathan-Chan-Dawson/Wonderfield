@@ -162,7 +162,7 @@ function SuggestionRequest({ world, kind, choose, localOnly }: Props) {
       ) : (
         <>
           <p>
-            The AI provider will receive the {kind} Beacon type, <b>{topic}</b> and <b>{title}</b>{' '}
+            The AI provider will receive the {kind} Wonderseed type, <b>{topic}</b> and <b>{title}</b>{' '}
             ({completed ? 'completed' : 'incomplete'}).
           </p>
           <p>Notes, answers and scores stay private.</p>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import './arrival.css';
+import { homeBiome } from '../generation/regions';
 
 // Older valleys predate region plans. They share the meadow entrance.
 type Destination = {
@@ -35,7 +36,7 @@ export function arrivalBiome(world: Destination) {
   const first = chart.plots[0]?.id;
   const planned = world.expedition?.expedition.plan?.regions.find((r) => r.conceptIds.includes(first))?.biome;
   if (planned && Object.prototype.hasOwnProperty.call(skies, planned)) return planned;
-  return ['meadow', 'frost', 'basalt'][chart.seed % 3] ?? 'meadow';
+  return homeBiome(world.expedition?.expedition.title ?? '', chart.seed);
 }
 
 // Use the same rolling silhouette at two altitudes. Only the banks translate,

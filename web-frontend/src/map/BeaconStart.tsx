@@ -5,8 +5,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useWorlds } from '../hooks/useWorlds';
 import { makeWorld, sourceLabel } from '../study/studyWorld';
 import { reviewed } from '../services/reviewed';
-import { bounds } from './generation/village';
+import { bounds, lessonChart } from './generation/village';
 import Landscape from './render/Landscape';
+import { regionsFor } from './generation/regions';
 import { recentWorlds } from '../dashboard/library';
 import DiscoveryJournal from '../dashboard/DiscoveryJournal';
 
@@ -28,7 +29,7 @@ export default function BeaconStart() {
     return maps;
   }, [recent, sample]);
   const world = available.find((w) => w.id === selected) ?? available[0];
-  const chart = world.chart!;
+  const chart = lessonChart(world,world.chart!);
   const box = bounds(chart);
   const expedition = world.expedition!;
   const source = sourceLabel(expedition.origin);
@@ -41,7 +42,7 @@ export default function BeaconStart() {
     <>
       <section className="mx-auto grid max-w-5xl items-center gap-6 lg:grid-cols-2 lg:gap-12">
         <div>
-          <h1 className="wf-title">Wonder Beacon</h1>
+          <h1 className="wf-title">Wonderseed</h1>
           <p className="mt-3 max-w-md leading-relaxed">
             Pick any spot on the map. Ask a question, try a lesson and decide whether to keep it.
           </p>
@@ -83,7 +84,8 @@ export default function BeaconStart() {
           >
             <Landscape
               map={chart}
-              regions={expedition.expedition.plan?.regions}
+              regions={regionsFor(expedition.expedition, chart.seed)}
+              topic={world.title}
               lit={false}
               expedition={false}
             />

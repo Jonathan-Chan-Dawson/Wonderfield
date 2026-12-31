@@ -27,6 +27,14 @@ import {
 } from '../activities/studySessions';
 import { Engraving, instrument } from './Instrument';
 import { Investigation, Lookup } from './StudyTools';
+import { OrbitLab } from './OrbitLab';
+import { FreshTree, TreeTrace } from './TreePractice';
+import { ReviewBookmark, Revision } from './ReviewTools';
+import { SubjectPractice } from './SubjectPractice';
+import './learningTools.css';
+import { LineLab } from './LineLab';
+import { CountLab, MotionLab } from './SmallLabs';
+import { reviewed } from '../services/reviewed';
 import type { ExpeditionModule, Plan } from '../services/expedition';
 import './study.css';
 import './folio.css';
@@ -35,7 +43,7 @@ type Config<T extends ExpeditionModule['type']> = Extract<ExpeditionModule, { ty
 type ActivityProps<T extends ExpeditionModule['type']> = {
   config: Config<T>;
   complete: () => void;
-  record?: (score: number) => void;
+  record?: (score: number, independent?: boolean) => void;
   done: boolean;
 };
 
@@ -64,7 +72,16 @@ function StudyProgress({
   );
 }
 
-function Lesson({ config, complete, done, title }: ActivityProps<'overview'> & { title: string }) {
+// Overview keys repeat across subjects. Match the reviewed content as well as its key.
+const labs = [
+  { source: reviewed('space', 'quick')?.expedition.modules[0], player: OrbitLab },
+  { source: reviewed('machine learning', 'full')?.expedition.modules[2], player: LineLab },
+];
+
+function Lesson({ config, complete, done, title, story, moduleKey }: ActivityProps<'overview'> & { title: string; story?: boolean; moduleKey: string }) {
+  const Lab = config.lab ? { orbit: OrbitLab, line: LineLab, loop: CountLab, motion: MotionLab, none: undefined }[config.lab] :
+    labs.find(({ source }) => source?.key === moduleKey &&
+    JSON.stringify(source.config) === JSON.stringify(config))?.player;
   const [index, setIndex] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const { introduction, sections } = config;
@@ -73,6 +90,7 @@ function Lesson({ config, complete, done, title }: ActivityProps<'overview'> & {
   const [recall, setRecall] = useState(false);
   // These are private scratch answers, independent of saved notes and grading.
   const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [edits, revise] = useState<Record<number, string | undefined>>({});
   const scratch = useRef<HTMLTextAreaElement>(null);
   function go(next: number) {
     setRecall(false);
@@ -109,7 +127,8 @@ function Lesson({ config, complete, done, title }: ActivityProps<'overview'> & {
           </label>
         ) : (
           <>
-            <p>{section.body}</p>
+            {edits[index] && <small>Personal version · Original available below</small>}
+            <p>{edits[index] ?? section.body}</p>
             <div className="lg-study-example">
               <h4>
                 <Lightbulb size={17} aria-hidden="true" />
@@ -117,7 +136,10 @@ function Lesson({ config, complete, done, title }: ActivityProps<'overview'> & {
               </h4>
               {section.example.includes('\n') ? <pre>{section.example}</pre> : <p>{section.example}</p>}
             </div>
+            {Lab && (Lab === OrbitLab || index === 0) && <Lab story={story} />}
             <Investigation key={index} title={title} section={section} />
+            <Revision key={'revision-' + index} original={section.body} value={edits[index]}
+              apply={text => revise(current => ({ ...current, [index]: text }))} />
             {drafts[index]?.trim() && (
               <div className="lg-study-reflection">
                 <h4>Your explanation</h4>
@@ -171,6 +193,8 @@ function Lesson({ config, complete, done, title }: ActivityProps<'overview'> & {
 }
 function Cards({ config, complete, done }: ActivityProps<'flashcards'>) {
   const { cards } = config;
+  const [subset, review] = useState(0);
+  const total = subset || cards.length;
   const [session, setSession] = useState(() => startRecall(cards.length));
   const prompt = useRef<HTMLHeadingElement>(null);
   const answer = useRef<HTMLDivElement>(null);
@@ -195,13 +219,13 @@ function Cards({ config, complete, done }: ActivityProps<'flashcards'>) {
           </h3>
           <p>
             <strong>
-              {cards.length} of {cards.length}
+              {total} of {total}
             </strong>{' '}
             remembered. Try again tomorrow to see what sticks.
           </p>
         </div>
         <div className="lg-study-actions">
-          {done ? (
+          {subset ? <p>Bookmark practice complete. Your world score is unchanged.</p> : done ? (
             <p className="lg-study-saved">
               <Check size={18} aria-hidden="true" /> Stop complete
             </p>
@@ -214,6 +238,7 @@ function Cards({ config, complete, done }: ActivityProps<'flashcards'>) {
             type="button"
             onClick={() => {
               setSession(startRecall(cards.length));
+              review(0);
               requestAnimationFrame(() => prompt.current?.focus());
             }}
           >
@@ -224,22 +249,26 @@ function Cards({ config, complete, done }: ActivityProps<'flashcards'>) {
     );
 
   const card = cards[next.index];
-  const remembered = cards.length - session.pending.length;
+  const remembered = total - session.pending.length;
 
   return (
     <>
       <StudyProgress
         icon={Copy}
         label="Flashcards"
-        text={remembered + ' of ' + cards.length + ' remembered'}
+        text={remembered + ' of ' + total + ' remembered'}
         value={remembered}
-        total={cards.length}
+        total={total}
       />
       <section className="lg-study-card">
         <p className="lg-study-card-side">{next.returning ? 'Try this one again' : 'Recall the answer'}</p>
         <h3 tabIndex={-1} ref={prompt} key={next.index}>
           {card.front}
         </h3>
+        {!session.revealed && <details key={next.index + '-hint'} className="learn-tool">
+          <summary>Recall hint</summary>
+          <p>Think of an example of “{card.front}”. What makes it different from a similar idea?</p>
+        </details>}
         {!session.revealed ? (
           <textarea
             className="lg-card-draft"
@@ -288,6 +317,10 @@ function Cards({ config, complete, done }: ActivityProps<'flashcards'>) {
           </button>
         )}
       </div>
+      <ReviewBookmark cards={cards} session={session} practice={saved => {
+        setGuess(''); review(saved.pending.length); setSession(saved);
+        requestAnimationFrame(() => prompt.current?.focus());
+      }} />
     </>
   );
 }
@@ -304,6 +337,8 @@ function useExplanation(checked: boolean) {
 
 function Quiz({ config, complete, done, record }: ActivityProps<'quiz'>) {
   const { questions } = config;
+  const [assessment, assess] = useState(false);
+  const [usedHint, markHint] = useState(false);
   const [session, setSession] = useState(() => startQuiz(questions.length));
   const name = useId();
   const title = useRef<HTMLLegendElement>(null);
@@ -333,11 +368,14 @@ function Quiz({ config, complete, done, record }: ActivityProps<'quiz'>) {
             correct on this round’s first pass.
           </p>
           <p>
-            {reviewed > 0
+            {assessment ? 'Review the explanations below.' : reviewed > 0
               ? 'You resolved all missed questions during review.'
               : 'You got every answer right on the first try.'}
           </p>
         </div>
+        {assessment && questions.map((q,i) => <div key={i} className="my-3">
+          <strong>{q.prompt}</strong><p>{q.options[q.answer]} · {q.explanation}</p>
+        </div>)}
         <div className="lg-study-actions">
           {done ? (
             <p className="lg-study-saved">
@@ -351,6 +389,7 @@ function Quiz({ config, complete, done, record }: ActivityProps<'quiz'>) {
           <button
             type="button"
             onClick={() => {
+              assess(false);
               setSession(startQuiz(questions.length));
               requestAnimationFrame(() => title.current?.focus());
             }}
@@ -377,10 +416,18 @@ function Quiz({ config, complete, done, record }: ActivityProps<'quiz'>) {
         value={position + Number(checked)}
         total={total}
       />
+      {!checked && !round && !position && !usedHint && <label className="my-3 flex items-center gap-2">
+        <input type="checkbox" checked={assessment} onChange={e=>assess(e.target.checked)}/>
+        Independent attempt · Show feedback at the end
+      </label>}
       <fieldset className="lg-study-quiz" disabled={checked}>
         <legend tabIndex={-1} ref={title}>
           {question.prompt}
         </legend>
+        {!checked && !assessment && <details key={round + '-' + position} className="learn-tool" onToggle={e=>{if(e.currentTarget.open)markHint(true);}}>
+          <summary>Hint</summary>
+          <p>Pick out the condition in the question. Can you rule out one choice by giving a counterexample?</p>
+        </details>}
         {optionIndexes.map((number, letter) => {
           const answer = checked && number === question.answer;
           const missed = checked && number === choice && !answer;
@@ -437,11 +484,11 @@ function Quiz({ config, complete, done, record }: ActivityProps<'quiz'>) {
               const result = checkQuizAnswer(session, question.answer);
               // Persist the last answer at check time, even if the sheet is closed before advancing.
               if (round === 0 && last && !done)
-                record?.(Math.round((result.firstPassCorrect * 100) / questions.length));
-              setSession(result);
+                record?.(Math.round((result.firstPassCorrect * 100) / questions.length), assessment);
+              setSession(assessment ? nextQuizQuestion({...result, missed:[]}) : result);
             }}
           >
-            Check answer <Check size={18} aria-hidden="true" />
+            {assessment ? (last ? 'See results' : 'Next question') : 'Check answer'} <Check size={18} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -450,6 +497,7 @@ function Quiz({ config, complete, done, record }: ActivityProps<'quiz'>) {
 }
 
 function Minimax({ config, complete, done }: ActivityProps<'minimax'>) {
+  const [step, move] = useState(-1);
   const [mode, setMode] = useState<'Predict' | 'Work backward' | 'Change one rule'>('Predict');
   const helper = mode === 'Change one rule';
   const reverse = mode === 'Work backward';
@@ -466,6 +514,7 @@ function Minimax({ config, complete, done }: ActivityProps<'minimax'>) {
   const optimal = checked && (winner === 'either' || pick === winner);
 
   function changeScore(value: number) {
+    move(-1);
     setScores([scores[0], value, scores[2], scores[3]]);
     setPick(null);
     setChecked(false);
@@ -477,6 +526,7 @@ function Minimax({ config, complete, done }: ActivityProps<'minimax'>) {
     } else if (optimal && !done) {
       complete();
     } else {
+      move(-1);
       setPick(null);
       setChecked(false);
       requestAnimationFrame(() => leftChoice.current?.focus());
@@ -492,6 +542,7 @@ function Minimax({ config, complete, done }: ActivityProps<'minimax'>) {
             key={name}
             onClick={() => {
               setMode(name);
+              move(-1);
               setPick(null);
               setChecked(false);
             }}
@@ -516,7 +567,8 @@ function Minimax({ config, complete, done }: ActivityProps<'minimax'>) {
             const values = branch === 'left' ? scores.slice(0, 2) : scores.slice(2);
             const guarantee = branch === 'left' ? left : right;
             return (
-              <label key={branch} className={reverse ? 'lg-branch-static' : undefined}>
+              <label key={branch} data-trace={checked && (step === 2 || step === (branch === 'left' ? 0 : 1))}
+                className={reverse ? 'lg-branch-static' : undefined}>
                 {!reverse && (
                   <input
                     type="radio"
@@ -525,6 +577,7 @@ function Minimax({ config, complete, done }: ActivityProps<'minimax'>) {
                     checked={pick === branch}
                     ref={branch === 'left' ? leftChoice : undefined}
                     onChange={() => {
+                      move(-1);
                       setPick(branch);
                       setChecked(false);
                     }}
@@ -605,6 +658,7 @@ function Minimax({ config, complete, done }: ActivityProps<'minimax'>) {
               <strong>{pick === 'left' ? left : right}</strong> on the {pick}. The best score under this rule
               is <strong>{best}</strong>.
             </p>
+            {!helper && !optimal && <p>Who gets to choose between {pick === 'left' ? scores[0] : scores[2]} and {pick === 'left' ? scores[1] : scores[3]}? You choose the branch, then your opponent chooses the reply.</p>}
             <p className="lg-study-expression">
               max({helper ? 'max' : 'min'}({scores[0]}, {scores[1]}), {helper ? 'max' : 'min'}({scores[2]},{' '}
               {scores[3]})) = {best}
@@ -656,6 +710,8 @@ function Minimax({ config, complete, done }: ActivityProps<'minimax'>) {
           </p>
         )}
       </div>
+      {checked && mode === 'Predict' && <TreeTrace scores={scores} step={step} move={move} />}
+      <FreshTree original={config.scores} />
     </>
   );
 }
@@ -664,11 +720,12 @@ function moduleActivity(
   module: ExpeditionModule,
   done: boolean,
   complete: () => void,
-  record?: (score: number) => void,
+  record?: (score: number, independent?: boolean) => void,
+  story = false,
 ) {
   switch (module.type) {
     case 'overview':
-      return <Lesson title={module.title} config={module.config} done={done} complete={complete} />;
+      return <Lesson moduleKey={module.key} title={module.title} config={module.config} done={done} complete={complete} story={story} />;
     case 'flashcards':
       return <Cards config={module.config} done={done} complete={complete} />;
     case 'quiz':
@@ -685,20 +742,37 @@ export default function Study({
   done,
   onDone,
   record,
+  loreEnabled = false,
+  onAsk,
+  reviewAt,
 }: {
   module: ExpeditionModule;
+  loreEnabled?: boolean;
+  onAsk?: (question: string) => void;
+  reviewAt?: string;
+  firstScore?: number;
   plan?: Plan;
   modules?: readonly ExpeditionModule[];
   done: boolean;
   onDone: () => void;
-  record?: (score: number) => void;
+  record?: (score: number, independent?: boolean) => void;
 }) {
   const { biome, plate, place } = instrument(module, plan);
   return (
     <div className="lg-study folio" key={module.key} data-biome={biome} data-landmark={place} data-medium={module.type}>
       <Engraving plate={plate} />
-      {moduleActivity(module, done, onDone, record)}
+      {module.type === 'quiz' && reviewAt && Date.parse(reviewAt) <= Date.now() &&
+        <p>Review suggestion · Try recalling the rule before looking at your notes. Your first score stays on record.</p>}
+      {moduleActivity(module, done, onDone, record, loreEnabled)}
+      {module.type === 'overview' && <SubjectPractice plan={plan} moduleKey={module.key} />}
       {module.type === 'overview' && <Lookup modules={modules ?? [module]} />}
+      {module.type === 'overview' && onAsk && <details className="learn-tool">
+        <summary>Ask about this lesson</summary>
+        <p>Open an editable draft in Discover. Leaving this lesson clears temporary practice.</p>
+        <button type="button" onClick={() => onAsk(('Can you give another example of ' + module.title + '?').slice(0,600))}>
+          Open question draft
+        </button>
+      </details>}
     </div>
   );
 }

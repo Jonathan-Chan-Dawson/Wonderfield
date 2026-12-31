@@ -19,7 +19,8 @@ export function statusOf(w: World, m: LearningModule): Status {
 }
 
 export function progressOf(w: World) {
-  const mods = w.modules.filter((m) => m.kind !== 'root');
+  // Optional questions and their recall decks never reopen a finished course.
+  const mods = w.modules.filter((m) => m.kind !== 'root' && !m.discovery && !m.practiceOf);
   const done = mods.filter((m) => m.completed).length;
   return { done, total: mods.length, pct: mods.length ? Math.round((done / mods.length) * 100) : 0 };
 }

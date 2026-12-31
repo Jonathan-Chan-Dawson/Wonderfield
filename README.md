@@ -1,4 +1,10 @@
-# Wonderfield V4
+# Wonderfield V5 · Local preview
+
+Start with the [playable walkthrough and implementation status](docs/V5-plan/STATUS.md). From `web-frontend`, run `npm run dev -- --host 127.0.0.1 --port 5185 --strictPort` if the preview is stopped. Keep the same browser and port for local saves. Choose **The brain → Save and explore** to play without a key. The discovery tool is now **Wonderseed**. Existing `/#/beacon` links still work.
+
+## V4 reference and environment setup
+
+The following notes describe the earlier interface. Use the V5 walkthrough for current controls.
 
 Start at [the V4 plan](docs/Wonderverse-V4.md) and [current handoff](docs/PROJECT_MEMORY.md). Open Definitions or Flashcards on Home for reviewed study without creating a map. Direct links include `/#/study?term=orbit` and `/#/study?deck=`. Open [Wonder Beacon](http://127.0.0.1:5173/#/beacon) on the local Vite server or choose it from My worlds. Select a saved world or the reviewed starter and choose **Choose a spot**. Tap the map or use the arrow keys and **Place here**. Enter a question. **Preview lesson** explicitly requests one activity from the configured backend. Try it before **Keep here**. My worlds → Discovery Journal can reopen or locate a kept activity without generation. Use the same browser and origin to access its local saves.
 

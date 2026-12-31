@@ -206,8 +206,9 @@ def structured_provider(complete: Completion) -> Provider:
     """
     async def propose(request: Request) -> World:
         count = 3 if request.path == "quick" else 5
+        level = request.level or "beginner"
         instructions = (
-            f"Design a beginner world with {count} connected modules that directly answers the learner's question. "
+            f"Design a {level} world with {count} connected modules that directly answers the learner's question. "
             "For a broad topic, teach one useful idea in depth. Give a concrete, observable learning objective. "
             "Start with a worked overview and end with an explained quiz. Teach prerequisite ideas before using them. "
             "Use one to three short sections per overview, two to five distinct cards per deck, "
@@ -275,6 +276,25 @@ def structured_provider(complete: Completion) -> Provider:
             model = {"overview": Overview, "flashcards": Flashcards, "quiz": Quiz}[request.activity]
         elif request.wonderverse:
             instructions += PLANNING + " Supply roles for every module key and reasons in connections order."
+        if not request.refine:
+            instructions += (
+                " An overview may select one built-in lab only where it directly helps: orbit for gravity and "
+                "satellites, line for slope and intercept, motion for constant speed, loop for repeated addition. "
+                "Otherwise omit lab or choose none. Supply no executable content."
+            )
+        if request.level:
+            instructions += f" Teach at {level} level. " + {
+                "beginner": "Introduce each essential term before using it.",
+                "intermediate": "Assume basic vocabulary. Link two ideas in a multi-step example.",
+                "advanced": "Examine assumptions and edge cases. Give a transfer problem with a justified conclusion.",
+            }[level]
+        if request.goal and not constrained:
+            instructions += " " + {
+                "understand": "Explain a mechanism through one worked example.",
+                "practice": "Use a worked case then a fresh problem that changes one condition.",
+                "remember": "Prioritize retrieval and distinguish easily confused terms with examples.",
+                "investigate": "Compare competing explanations and identify the evidence needed to decide.",
+            }[request.goal]
         body = request.model_dump(exclude_none=True)
         if HINT.search(request.prompt):
             # Even a learner-selected method must not reveal a result before a hint.
@@ -311,7 +331,7 @@ def structured_provider(complete: Completion) -> Provider:
         if request.activity:
             # Reuse the v1 transport and lesson checks without asking for a map or saving one.
             world = World(title=parsed.title, description=parsed.title, objective=request.prompt,
-                          difficulty="beginner", modules=[parsed], connections=[])
+                          difficulty=level, modules=[parsed], connections=[])
             _verify_lesson(world, 1, request.activity)
             return world
         if isinstance(parsed, FocusResult):
@@ -332,11 +352,12 @@ def planned(data: Proposal, request: Request) -> World:
             or set(owners) != set(roles) or len(data.reasons) != len(data.connections)):
         raise InvalidProposal("Incomplete planning references")
     plan = dict(id="w-" + uuid4().hex, schemaVersion=1, generatorVersion=1, revision=0,
-                seed=crc32(request.prompt.encode()), originalGoal=request.prompt, level="beginner",
+                seed=crc32(request.prompt.encode()), originalGoal=request.prompt, level=request.level or "beginner",
                 timeBudget=3 * len(roles), scenario="restoration", regions=data.regions,
                 landmarks=[dict(id=m.key, regionId=owners[m.key], conceptId=m.key, activityId=m.key,
                                 assetKey=roles[m.key], title=m.title, minutes=3) for m in data.modules],
                 links=[dict(fromId=e.source, toId=e.target, relation=e.relationship, reason=reason,
                             required=e.relationship == "prerequisite")
                        for e, reason in zip(data.connections, data.reasons)])
-    return World(**data.model_dump(exclude={"roles", "regions", "reasons"}), plan=plan)
+    return World(**data.model_dump(exclude={"roles", "regions", "reasons", "difficulty"}),
+                 difficulty=plan["level"], plan=plan)

@@ -14,6 +14,8 @@ import { useWorlds } from '../hooks/useWorlds';
 import { useStudyAudio } from '../audio';
 import Sheet from './Sheet';
 import Study from './Study';
+import { TermPractice } from './TermPractice';
+import { PracticeShelf } from './PracticeShelf';
 import './library.css';
 
 function FollowUp({ initial, cards, play }: { initial: string; cards: boolean; play: (d: Deck) => void }) {
@@ -220,7 +222,7 @@ export default function StudyLibrary() {
   const list = decks.filter(
     (d) => normalize(d.topic + ' ' + d.module.title).includes(q) || matches.some((m) => m.deck === d),
   );
-  const count = cards ? list.length : matches.length;
+  const count = cards ? list.length : matches.length + Number(q === 'bank');
   useStudyAudio(!!deck);
   useEffect(() => {
     const old = document.title;
@@ -292,8 +294,10 @@ export default function StudyLibrary() {
             {cards ? 'Create with AI' : 'Ask a question'}
           </button>
         </div>
+        {!cards && <PracticeShelf key={q === 'bank' ? 'bank' : params.get('lab') ?? 'default'}
+          requested={q === 'bank' ? 'bank' : params.get('lab') ?? ''} />}
         <PracticeLauncher />
-        {count === 0 && (
+        {count === 0 && (cards || q !== 'bank') && (
           <section className="study-result">
             <h2>No local match</h2>
             <p>Try a shorter search or open a draft for live AI.</p>
@@ -333,6 +337,7 @@ export default function StudyLibrary() {
                   {example}
                 </blockquote>
               )}
+              {d.source === 'Reviewed catalog' && q === normalize(term) && <TermPractice term={q} />}
               <div>
                 <button onClick={() => play(startAt(d, index))}>
                   <Layers size={17} />

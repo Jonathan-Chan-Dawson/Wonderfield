@@ -20,7 +20,7 @@ export interface Point {
 }
 
 export interface LearningModule {
-  mastery?: { firstScore?: number; reviewAt: string };
+  mastery?: { firstScore?: number; independent?: boolean; reviewAt: string };
   edited?: boolean;
   discovery?: string;
   discoveryOrigin?: 'authored' | 'provider';

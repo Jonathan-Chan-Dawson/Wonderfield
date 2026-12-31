@@ -4,7 +4,7 @@ import { MapLabel } from '../ui/MapOverlay';
 import { PlacementBar, DiscoverHere } from '../ui/FieldTools';
 import { useWorlds } from '../../hooks/useWorlds';
 import { providerAvailable, requestExpeditionResult } from '../../services/expedition';
-import { applyPatch, revision, validBeacon, type Patch } from '../../world/patch';
+import { applyPatch, planFor, revision, validBeacon, type Patch } from '../../world/patch';
 import SurveyPreview from '../../world/SurveyPreview';
 import Button from '../../common/Button';
 import Sheet from '../../study/Sheet';
@@ -18,8 +18,13 @@ import { landing, lessonLimit, ventPoint } from '../../world/volcanicPatch';
 import { VolcanicPreview } from '../ui/VolcanicPreview';
 import { BeaconIdeas, focusForIdeas } from '../ui/BeaconIdeas';
 import { WonderBeacon, type BeaconVariant } from '../art/WonderBeacon';
+import { preparedSeed, seedAddition } from '../../services/wonderseed';
+import { suggestion } from '../../world/seeds';
+import { inquiry } from '../../world/localStudy';
+import { familyLabel } from '../../activities/presentation';
 
 export type Draft = {
+  anchorId?: string;
   step: 'place' | 'ask';
   question: string;
   point?: Point;
@@ -74,7 +79,7 @@ export function Instrument({
       type="button"
       className="survey-instrument nopan nodrag"
       style={style}
-      aria-label={'Open saved Beacon · ' + name}
+      aria-label={'Open saved Wonderseed · ' + name}
       onClick={open}
     >
       {art}
@@ -86,7 +91,7 @@ export function Instrument({
 export default function Beacon({ area, world, draft, change, added, more }: Props) {
   const { liveAI } = usePreferences();
   const visitor = useVisitor();
-  const { updateWorld, commitWorld } = useWorlds();
+  const { commitWorld } = useWorlds();
   const [tx, ty, z] = useStore((s) => s.transform);
   const w = useStore((s) => s.width),
     h = useStore((s) => s.height);
@@ -238,7 +243,10 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
       },
     });
   }
-  const anchorId = area ? world.modules[0].id : closest(world, point ?? centre);
+  const anchorId = draft.anchorId ?? (area ? world.modules[0].id : closest(world, point ?? centre));
+  const preset = preparedSeed(question);
+  const offline = !local && !preset && (!liveAI || provider === false) ? inquiry(question) : undefined;
+  const example = suggestion(world, anchorId);
   const nearby = world.modules.find((m) => m.id === anchorId)!;
   const neighbors = world.edges.flatMap((c) =>
     c.source === anchorId ? [c.target] : c.target === anchorId ? [c.source] : [],
@@ -246,7 +254,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
   const other =
     world.modules.find((m) => neighbors.includes(m.id) && m.completed) ??
     world.modules.find((m) => neighbors.includes(m.id));
-  const context = focusForIdeas(world);
+  const context = draft.anchorId ? { topic: world.title, title: nearby.title } : focusForIdeas(world);
   const current = projected && projected !== world && proposal && proposal.change.kind === 'expand';
   async function request() {
     if (!validBeacon(point) || !question.trim() || flight.current) return;
@@ -260,6 +268,15 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
       if (world.modules.length + (practice ? 2 : 1) > 20)
         throw Error('This map has no room for that addition.');
       const prompt = question.trim();
+      if (preset || offline) {
+        const biome = planFor(world).regions.find(r => r.conceptIds.includes(anchorId))?.biome;
+        const addition = seedAddition((preset ?? offline)!, world.chart!.seed, biome ?? 'meadow');
+        const patch: Patch = { worldId: world.id, requestId, anchorId, baseRevision,
+          change: { kind: 'expand', authored: true, addition, question: prompt, beacon: point, area, practice } };
+        if (applyPatch(world, patch) === world) throw Error('This lesson already exists or the map is full.');
+        preview(patch);
+        return;
+      }
       const { expedition: addition, origin } = await requestExpeditionResult(
         prompt,
         'quick',
@@ -267,6 +284,8 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
         readGuide(),
         {
           wonderverse: true,
+          ...(world.expedition?.expedition.difficulty && world.expedition.expedition.difficulty !== 'beginner'
+            ? { level: world.expedition.expedition.difficulty } : {}),
           focus: {
             intent: 'expand',
             anchorId: 'beacon',
@@ -311,8 +330,14 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
     return (
       <Sheet title="Activity preview" close={() => preview(undefined)}>
         <div className="composer space-y-4">
-          <p className="font-bold">{answer.modules[0].title} · AI generated</p>
+          <p className="font-bold">{answer.modules[0].title} · {proposal.change.authored ?
+            (preparedSeed(proposal.change.question) ? 'Prepared lesson' : 'Offline research exercise') : 'AI generated'}</p>
+          <p>From {nearby.title} · {familyLabel(answer.modules[0])} · {deck ? '2 activities' : '1 activity'}</p>
           <p>{answer.objective}</p>
+          {proposal.change.authored && answer.modules[0].type === 'overview' && (
+            <p>{answer.modules[0].config.introduction}</p>
+          )}
+          {error && <p role="alert">{error}</p>}
           <SurveyPreview activity={answer} />
           {deck && (
             <>
@@ -323,7 +348,14 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
           {current ? (
             <Button
               onClick={() => {
-                updateWorld(world.id, (w) => applyPatch(w, proposal));
+                if (saving.current) return;
+                saving.current = true;
+                const problem = commitWorld(world.id, (w) => applyPatch(w, proposal));
+                if (problem) {
+                  saving.current = false;
+                  fail(problem);
+                  return;
+                }
                 change();
                 added(proposal.requestId);
               }}
@@ -342,11 +374,20 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
   }
   return (
     <DiscoverHere
+      prepared={!!preset}
+      research={!!offline}
       ideas={
         !local &&
         !busy && (
           <>
-            <BeaconIdeas
+            {point && <p className="seed-parent">From {nearby.title}</p>}
+            {example && !preset && (
+              <button className="seed-example" type="button" onClick={() => {
+                fail('');
+                change({ ...draft, question: example.question, useTopic: false });
+              }}>Try a prepared question · {example.question}</button>
+            )}
+            {!preset && <BeaconIdeas
               world={world}
               kind="regular"
               localOnly={provider === false}
@@ -357,8 +398,8 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
                   document.querySelector<HTMLTextAreaElement>('.wf-beacon-composer textarea')?.focus(),
                 );
               }}
-            />
-            {context && liveAI && provider !== false && question && (
+            />}
+            {!preset && context && liveAI && provider !== false && question && (
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -399,7 +440,7 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
       }}
       placed={!!point}
       busy={busy}
-      error={local || liveAI ? error : undefined}
+      error={error}
       provider={liveAI ? provider : false}
       onCheck={liveAI ? () => recheck(check + 1) : undefined}
       onMove={() => {
@@ -410,14 +451,12 @@ export default function Beacon({ area, world, draft, change, added, more }: Prop
       onConfirm={local ? showTerrain : request}
     >
       <div className="grid gap-2 py-2">
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            disabled={busy || world.modules.length >= 19}
-            checked={practice}
-            onChange={(e) => togglePractice(e.target.checked)}
-          />{' '}
-          Add a linked recall deck from this lesson
+        <label className="seed-count">
+          Grow
+          <select disabled={busy} value={practice ? '2' : '1'} onChange={e => togglePractice(e.target.value === '2')}>
+            <option value="1">1 activity · Lesson</option>
+            <option value="2" disabled={world.modules.length >= 19}>2 activities · Lesson and cards</option>
+          </select>
         </label>
         {!area && other && (
           <button

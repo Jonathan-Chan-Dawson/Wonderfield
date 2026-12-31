@@ -1,9 +1,12 @@
 import { usePreferences, useVisitor } from '../hooks/usePreferences';
 import { WorldBrief } from '../dashboard/WorldBrief';
 import { sizes, type WorldSize } from '../map/generation/atlas';
-import { branching } from '../world/routes';
+import { branching, defaults } from '../world/routes';
+import { Customize, RouteMap } from '../dashboard/WorldOptions';
+import { fromWords, inquiryRoute, wordSample } from '../world/localStudy';
 import Settings from '../common/Settings';
-import { activities } from '../activities/presentation';
+import RouteEditor from '../dashboard/RouteEditor';
+import { questionDraft as draft } from '../dashboard/questionDraft';
 import Thinking, { phrase, detectMove, type Move } from '../common/Thinking';
 import InfinityBot from '../common/InfinityBot';
 import { readGuide } from '../services/guide';
@@ -20,6 +23,8 @@ import { useWorlds } from '../hooks/useWorlds';
 import { reviewed } from '../services/reviewed';
 import {
   providerAvailable,
+  levels, goals, type Level,
+  parseExpedition,
   requestExpeditionResult,
   type ExpeditionPath,
   type ExpeditionResult,
@@ -28,52 +33,92 @@ import { makeWorld, sourceLabel } from '../study/studyWorld';
 
 export default function CreateWorldPage() {
   const { create, loading, creationError } = useCreateWorld();
-  const [comparison, setComparison] = useState('');
-  const [move, setMove] = useState<Move>();
-  const [prompt, setPrompt] = useState('');
+  const [comparison, setComparison] = useState(draft.comparison);
+  const [move, setMove] = useState<Move | undefined>(draft.move);
+  const [prompt, setPrompt] = useState(draft.text);
+  const [study, setStudy] = useState(draft.study);
+  const [single, setSingle] = useState(draft.single);
+  const saved = useRef(false);
   const [error, setError] = useState('');
   const location = useLocation();
 
   const [cat, setCat] = useState(0);
   const navigate = useNavigate();
-  const { addWorld } = useWorlds();
+  const { saveNewWorld } = useWorlds();
   const [live, setLive] = useState<string | false>();
-  const [mode, setMode] = useState<'ai' | 'catalog' | 'sample'>();
-  const [size, setSize] = useState<WorldSize>('standard');
-  const path: ExpeditionPath = size === 'small' ? 'quick' : 'full';
+  const [mode, setMode] = useState<'ai' | 'catalog' | 'sample' | undefined>(draft.source);
+  const [size, setSize] = useState<WorldSize>(draft.size);
+  const [settings, customize] = useState(defaults);
+  const [level, selectLevel] = useState<Level>('beginner');
+  const [goal, selectGoal] = useState<(typeof goals)[number]>('understand');
+  const teaching = <div className="grid gap-3 text-sm">
+    <label>Learning goal
+      <select className="wf-input mt-1 capitalize" value={goal}
+        onChange={e => selectGoal(e.target.value as typeof goal)}>
+        {goals.map(g => <option key={g} value={g}>{g}</option>)}
+      </select>
+    </label>
+    <label>Learning level
+      <select className="wf-input mt-1 capitalize" value={level}
+        onChange={e => selectLevel(e.target.value as Level)}>
+        {levels.map(l => <option value={l} key={l}>{l}</option>)}
+      </select>
+    </label>
+    <Settings teaching />
+  </div>;
+  const [words, setWords] = useState<string>();
+  const fileVersion = useRef(0);
+  const usingWords = words !== undefined;
+  const [offerPractice, offer] = useState(false);
+  const path: ExpeditionPath = single || size === 'small' ? 'quick' : 'full';
   const [brief, review] = useState(false);
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
   const [preview, setPreview] = useState<ExpeditionResult>();
   // Route state can suggest a source, but never triggers a network generation.
   const incoming = location.state?.bytePrompt;
-  const custom =
-    typeof incoming === 'string' &&
-    incoming.trim().length > 0 &&
-    !FEATURED.some((t) => t.prompt === incoming);
-  const source = mode ?? (custom && live ? 'ai' : 'catalog');
+  const source = mode ?? 'catalog';
   useEffect(() => {
     const starter = location.state?.starter;
-    if (typeof starter !== 'string' && typeof incoming !== 'string') return;
     const local = typeof starter === 'string';
-    setMode(local ? 'catalog' : undefined);
+    if (!local && typeof incoming !== 'string') return;
+    const one = !!location.state?.single;
+    setSingle(one);
+    setStudy(one || draft.study);
+    setMode('catalog');
+    setWords(undefined);
     setPrompt(local ? starter : incoming);
-    setSize('standard');
+    setSize(local || one ? 'small' : draft.size);
     review(false);
-    const sample = local && reviewed(starter, 'full');
-    setPreview(sample ? branching(sample, starter) : undefined);
-    setComparison('');
-    setMove(undefined);
+    const sample = local && reviewed(starter, 'quick');
+    setPreview(sample || undefined);
+    if (!location.state?.fromHome) {
+      setComparison('');
+      setMove(undefined);
+    }
     setError('');
     document.querySelector('main')?.scrollTo({ top: 0 });
+    if (!local) {
+      const cursor = draft.cursor;
+      const frame = requestAnimationFrame(() => {
+        const input = document.querySelector<HTMLTextAreaElement>('#wf-question');
+        input?.focus({preventScroll:true});
+        input?.setSelectionRange(cursor,cursor);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
   }, [location, incoming]);
+  useEffect(() => {
+    Object.assign(draft, {text: prompt, size, single, study, move, comparison, source: mode});
+  }, [prompt, size, single, study, move, comparison, mode]);
   const { liveAI } = usePreferences();
   const visitor = useVisitor();
   const [retry, refresh] = useState(0);
   useEffect(() => {
     if (!liveAI) {
       setLive(false);
-      if (mode === 'ai') setMode('catalog');
+      setMode(current => current === 'ai' ? 'catalog' : current);
+      review(false);
       return;
     }
     setLive(undefined);
@@ -94,23 +139,55 @@ export default function CreateWorldPage() {
       request.current?.abort();
     };
   }, [retry, liveAI, visitor]);
+  const practice = () => {
+    try {
+      const example = inquiryRoute(prompt.trim(), path);
+      if (single) {
+        const expedition = example.expedition;
+        setPreview({...example, expedition: parseExpedition({...expedition, modules: expedition.modules.slice(0,1), connections: []})});
+      } else setPreview(branching(example, prompt.trim(), settings, path === 'quick'));
+      setError('');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Check the question.'); }
+  };
   const submit = async () => {
     const question = prompt.trim();
     if (busy || loading || request.current || preview || (source === 'ai' && !live)) return;
+    if (usingWords) {
+      try {
+        const result = fromWords(words);
+        setPreview(branching(result, result.expedition.title, settings));
+        setError('');
+        document.querySelector('main')?.scrollTo({ top: 0 });
+      } catch (err) { setError(err instanceof Error ? err.message : 'Check the word list.'); }
+      return;
+    }
     if (question.length < 2) return setError('Enter a topic or a question.');
     setError('');
     document.querySelector('main')?.scrollTo({ top: 0 });
+    const effective = source === 'ai' ? phrase(question, move, comparison) : question;
+    if ([...effective].length > 600) return setError('Shorten the question and comparison to 600 characters before continuing.');
     if (source === 'sample') return create(question);
     if (source === 'catalog') {
+      if (/<\s*\/?[a-z][^>]*>|javascript\s*:|\x00/i.test(question)) return setError('Use plain text in your question.');
       const match = reviewed(question, path);
+      if (!match && live) {
+        setMode('ai');
+        review(true);
+        return;
+      }
+      offer(!match);
       if (match) {
         setMode('catalog');
-        setPreview(path === 'full' ? branching(match, question) : match);
+        if (single) {
+          const first = match.expedition.modules[0];
+          setPreview({...match, expedition: parseExpedition({...match.expedition, plan: undefined,
+            modules: [first], connections: [], objective: first.title})});
+        } else setPreview(branching(match, question, settings, path === 'quick'));
       } else
         setError(
           live
             ? 'Choose Live AI in Map source to generate a custom path.'
-            : 'No starter path matches yet. Try one of the topics below or choose an editable outline.',
+            : 'No reviewed lesson matches yet. You can investigate with your own sources offline. This exercise won’t generate an answer.',
         );
       return;
     }
@@ -128,11 +205,15 @@ export default function CreateWorldPage() {
         path,
         controller.signal,
         readGuide(),
-        { wonderverse: true, move: move ?? detectMove(question) },
+        { ...(single ? { activity: 'overview' as const } : { wonderverse: true as const }),
+          ...(level !== 'beginner' ? {level} : {}), ...(goal !== 'understand' ? {goal} : {}),
+          move: move ?? detectMove(question) },
       );
+      if (single && (result.expedition.modules.length !== 1 || result.expedition.modules[0].type !== 'overview'))
+        throw Error('Expected one lesson. Review the question and try again.');
       if (result.origin !== 'provider')
         throw Error('Live AI did not respond. Choose starter lessons for reviewed content.');
-      if (!controller.signal.aborted) setPreview(path === 'full' ? branching(result, question) : result);
+      if (!controller.signal.aborted) setPreview(single ? result : branching(result, question, settings, path === 'quick'));
     } catch (err) {
       if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Try again.');
     } finally {
@@ -141,27 +222,32 @@ export default function CreateWorldPage() {
     }
   };
   const open = () => {
-    if (!preview) return;
-    const world = makeWorld(preview, preview.expedition.plan?.originalGoal ?? prompt.trim());
+    if (!preview || saved.current) return;
+    saved.current = true;
+    const world = makeWorld(preview, usingWords ? preview.expedition.title : prompt.trim());
     world.atlas = { version: 1, size };
-    addWorld(world);
-    navigate('/world/' + world.id);
+    if (!settings.story && !single) world.story = { off: true };
+    const problem = saveNewWorld(world);
+    if (problem) { saved.current = false; setError(problem); return; }
+    navigate('/world/' + world.id + (study ? '?stop=' + encodeURIComponent(world.modules[0].id) + '&study=1' : ''));
   };
   const pick = (t: TopicCard) => {
     if (busy || loading) return;
     setPreview(undefined);
+    setWords(undefined);
+    offer(false);
     setPrompt(t.prompt);
-    if (source !== 'ai') setMode(reviewed(t.prompt, path) ? 'catalog' : live ? 'ai' : 'sample');
+    if (source !== 'ai') setMode('catalog');
     setError('');
     document.querySelector('main')?.scrollTo({ top: 0 });
   };
 
-  const routes = preview?.expedition.plan?.regions.filter((r) => /^route-[012]$/.test(r.id));
+
   const locked = busy || loading;
   if (brief && !preview) {
     const sample = source === 'catalog' && reviewed(prompt.trim(), path);
     const match = sample
-      ? (path === 'full' ? branching(sample, prompt.trim()) : sample).expedition
+      ? branching(sample, prompt.trim(), settings, path === 'quick').expedition
       : undefined;
     return (
       <WorldBrief
@@ -173,6 +259,7 @@ export default function CreateWorldPage() {
         }}
         size={size}
         setSize={setSize}
+        single={single}
         areaCounts={sizes}
         live={live}
         off={!liveAI}
@@ -190,14 +277,15 @@ export default function CreateWorldPage() {
         cancel={() => request.current?.abort()}
         recheck={() => refresh((v) => v + 1)}
       >
-        <Settings teaching />
+        {teaching}
+        {!single && <Customize value={settings} change={customize} compact={path === 'quick'} disabled={locked} />}
       </WorldBrief>
     );
   }
   return (
     <>
       <div className="mb-5">
-        <h1 className="text-3xl font-bold sm:text-5xl">{preview ? 'Preview your map' : 'Create a world'}</h1>
+        <h1 className="text-3xl font-bold sm:text-5xl">{preview ? 'Your plan' : 'Create a world'}</h1>
         <p className="wf-muted mt-2">
           {preview
             ? 'Check the learning goal and stops before saving in this browser.'
@@ -208,87 +296,27 @@ export default function CreateWorldPage() {
         <section className="wf-panel wf-preview p-5 sm:p-8" aria-live="polite">
           <p className="wf-label">
             <CheckCircle2 size={17} />
-            {sourceLabel(preview.origin)} · {preview.expedition.modules.length} stops · About{' '}
+            {sourceLabel(preview.origin)} · {preview.expedition.modules.length} {preview.expedition.modules.length === 1 ? 'stop' : 'stops'} · About{' '}
             {preview.expedition.plan?.timeBudget ?? preview.expedition.modules.length * 3} min
           </p>
           <p className="mt-2 text-sm capitalize">
-            {size} · {sizes[size]} {sizes[size] === 1 ? 'area' : 'connected areas'}
+            {single ? 'Single' : size} · {preview.expedition.difficulty} · {sizes[size]} {sizes[size] === 1 ? 'area' : 'connected areas'}
           </p>
+          {!study && preview.expedition.modules.length > 1 && <RouteMap result={preview} prompt={usingWords ? preview.expedition.title : prompt.trim()} />}
+          {preview.origin === 'reviewed' && <button type="button" className="wf-link min-h-11" onClick={practice}>Investigate my exact question with my own sources</button>}
           {sizes[size] > 1 && (
             <p className="text-sm">
               Lessons start at Home. Travel to the other regions through Places. Add activities there with a
-              Beacon.
+              Wonderseed.
             </p>
           )}
-          <h2 className="wf-heading mb-2 mt-3">{preview.expedition.title}</h2>
-          <p className="max-w-3xl text-ink-700">{preview.expedition.objective}</p>
-          {routes?.length === 3 ? (
-            <section className="my-5">
-              <h3 className="mb-3 font-semibold">Three routes open now</h3>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {routes.map((route, i) => {
-                  const Icon = activities[preview.expedition.modules[i].type].icon;
-                  return (
-                    <details key={route.id} className="rounded-2xl border border-forest/20 bg-sage-soft p-4">
-                      <summary className="cursor-pointer">
-                        <Icon className="mb-1 mr-2 inline" size={18} />
-                        <b>{route.title}</b> · {route.conceptIds.length}
-                      </summary>
-                      <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
-                        {route.conceptIds.map((key) => (
-                          <li key={key}>{preview.expedition.modules.find((m) => m.key === key)?.title}</li>
-                        ))}
-                      </ol>
-                    </details>
-                  );
-                })}
-              </div>
-              <p className="mt-3 text-sm">
-                All {preview.expedition.modules.length} activities are ready. Explore any route first. Use a
-                Beacon later to add new material.
-              </p>
-            </section>
-          ) : (
-            <ol className="my-5 divide-y divide-forest/10 border-y border-forest/10">
-              {preview.expedition.modules.map((m, i) => {
-                const { label, icon: Icon } = activities[m.type];
-                return (
-                  <li key={m.key} className="flex items-center gap-3 py-3">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sage-soft font-semibold">
-                      {i + 1}
-                    </span>
-                    <div className="flex flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                      <strong>{m.title}</strong>
-                      <span className="flex items-center gap-1.5 text-sm text-ink-700">
-                        <Icon size={16} />
-                        {label}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-          <p className="mb-5 text-ink-700">
-            {preview.origin === 'provider'
-              ? 'AI can make mistakes. Check important claims as you learn.'
-              : 'Reviewed material. No AI request.'}
-          </p>
-          <div className="flex flex-wrap items-center gap-5">
-            <Button onClick={open}>
-              <Map size={17} />
-              Open map
-            </Button>
-            <button
-              className="wf-link"
-              onClick={() => {
-                setPreview(undefined);
-                review(false);
-              }}
-            >
-              Edit question
-            </button>
-          </div>
+          {error && <p role="alert">{error}</p>}
+          <RouteEditor result={preview} change={setPreview} question={usingWords ? preview.expedition.title : prompt}
+            study={study} setStudy={setStudy} open={open} edit={() => {
+              setPreview(undefined);
+              review(false);
+              requestAnimationFrame(() => document.getElementById('wf-question')?.focus());
+            }} />
         </section>
       ) : (
         <>
@@ -300,40 +328,56 @@ export default function CreateWorldPage() {
                   <select
                     className="wf-input mt-1"
                     aria-label="Map source"
-                    value={source}
+                    value={usingWords ? 'words' : source}
                     disabled={locked}
                     onChange={(e) => {
-                      setMode(e.target.value as typeof source);
+                      fileVersion.current++;
+                      const vocab = e.target.value === 'words';
+                      if (vocab) {
+                        setSize('standard');
+                        setSingle(false);
+                        setStudy(false);
+                      }
+                      setWords(vocab ? '' : undefined);
+                      setMode(vocab ? 'catalog' : e.target.value as typeof source);
+                      offer(false);
                       setError('');
                     }}
                   >
                     <option value="catalog">Reviewed starters</option>
+                    <option value="words">My vocabulary list</option>
                     <option value="ai" disabled={!live}>
                       Live AI · {live || (live === false ? 'Offline' : 'Checking…')}
                     </option>
                     <option value="sample">Editable outline</option>
                   </select>
                 </label>
-                {source !== 'sample' && (
+                {source !== 'sample' && !usingWords && (
                   <label className="text-sm font-semibold">
-                    World size
+                    Starting route
                     <select
                       aria-label="World size"
                       className="wf-input mt-1"
-                      value={size}
+                      value={single ? "single" : size}
                       disabled={locked}
-                      onChange={(e) => setSize(e.target.value as WorldSize)}
+                      onChange={(e) => {
+                        const one = e.target.value === 'single';
+                        setSingle(one);
+                        setStudy(one);
+                        setSize(one ? 'small' : e.target.value as WorldSize);
+                      }}
                     >
+                      <option value="single">Single · one lesson</option>
                       <option value="small">Small · quick path</option>
-                      <option value="standard">Standard · branching</option>
-                      <option value="large">Large · 4 areas</option>
-                      <option value="massive">Massive · 36 areas</option>
+                      <option value="standard">Standard · topic branches</option>
+                      <option value="large">Large · 4 areas to explore</option>
+                      <option value="massive">Massive · 36 areas to explore</option>
                     </select>
                   </label>
                 )}
               </div>
               <p className="wf-muted mt-3">
-                {source === 'ai'
+                {usingWords ? 'One topic per group. Your list stays in this browser.' : source === 'ai'
                   ? 'Your question and teaching preferences go to ' +
                     live +
                     '. Check facts before relying on them. Usage limits apply.'
@@ -341,12 +385,15 @@ export default function CreateWorldPage() {
                     ? 'Open a local template or a classic outline you can edit. No AI request.'
                     : 'Choose a starter topic for a reviewed path. No AI request.'}
               </p>
+              {source !== 'sample' && !single && (
+                <Customize value={settings} change={customize} compact={path === 'quick'} disabled={locked} />
+              )}
               {source === 'ai' && !locked && (
                 <div className="mt-3 text-sm">
-                  <Settings teaching />
+                  {teaching}
                 </div>
               )}
-              {live === false && !locked && (
+              {live === false && !locked && !usingWords && (
                 <button className="wf-link text-sm" onClick={() => refresh((n) => n + 1)}>
                   Check AI availability again
                 </button>
@@ -354,34 +401,54 @@ export default function CreateWorldPage() {
             </div>
             <div className="min-w-0">
               <label htmlFor="wf-question" className="block text-lg font-bold">
-                What would you like to learn?
+                {usingWords ? 'Which words are you learning?' : 'What would you like to learn?'}
               </label>
-              {custom && !live && !mode && (
-                <p className="mb-2 mt-1 text-sm text-ink-700" role="status">
-                  {live === false
-                    ? 'Custom AI is offline. Try an editable outline or choose a starter.'
-                    : 'Checking Live AI for your question…'}
-                </p>
-              )}
               <textarea
                 id="wf-question"
+                onSelect={e => { draft.cursor = e.currentTarget.selectionStart; }}
+                aria-describedby="wf-limit"
                 className="wf-input mt-3 !p-4 sm:!text-lg"
-                aria-label="Learning prompt"
+                aria-label={usingWords ? 'Vocabulary list' : 'Learning prompt'}
                 disabled={locked}
-                value={prompt}
+                value={words ?? prompt}
                 onChange={(e) => {
-                  setPrompt(e.target.value);
+                  if (usingWords) { fileVersion.current++; setWords(e.target.value); }
+                  else setPrompt(e.target.value);
+                  offer(false);
+                  const input = e.currentTarget;
+                  input.style.height = 'auto';
+                  input.style.height = Math.min(300, Math.max(114, input.scrollHeight + 2)) + 'px';
                   setError('');
                 }}
-                onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && submit()}
-                rows={3}
-                maxLength={600}
+                onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) void submit(); } }}
+                rows={usingWords ? 8 : 3}
+                maxLength={usingWords ? 12000 : 600}
                 placeholder={
-                  source === 'catalog'
+                  usingWords ? wordSample : source === 'catalog'
                     ? 'Try “How does the brain learn?”'
                     : 'What would you like to understand?'
                 }
               />
+              <p className="wf-muted text-sm mt-2" id="wf-limit">{usingWords ? 'Use # for a topic, then 2–12 lines of word = meaning | optional example.' : prompt.length + ' / 600'} · Ctrl or ⌘ + Enter to {source === 'sample' ? 'open outline' : 'preview'}</p>
+              {usingWords && <div className="mt-2 flex flex-wrap items-center gap-4">
+                {!words && <button type="button" className="wf-link" onClick={() => setWords(wordSample)}>Try example words</button>}
+                <label className="wf-link cursor-pointer">Open text file
+                  <input className="sr-only" type="file" accept=".txt,text/plain" onChange={async e => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    e.target.value = '';
+                    if (file.size > 48000 || !/\.txt$/i.test(file.name)) return setError('Choose a small .txt file.');
+                    try {
+                      const token = ++fileVersion.current;
+                      const content = await file.text();
+                      if (token !== fileVersion.current) return;
+                      if (content.length > 12000 || content.includes('\u0000')) return setError('Use plain text up to 12,000 characters.');
+                      setWords(content);
+                      setError('');
+                    } catch { setError('Unable to read this file. Paste the words instead.'); }
+                  }} />
+                </label>
+              </div>}
               {source === 'ai' && !locked && (
                 <Thinking
                   comparison={comparison}
@@ -395,6 +462,8 @@ export default function CreateWorldPage() {
                   {error || creationError}
                 </p>
               )}
+              {offerPractice && source === 'catalog' && !usingWords &&
+                <button className="wf-link min-h-11" onClick={practice}>Preview an offline research exercise</button>}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 {busy ? (
                   <>
@@ -422,7 +491,7 @@ export default function CreateWorldPage() {
                           ? loading
                             ? 'Opening…'
                             : 'Open outline'
-                          : 'Preview map'}
+                          : 'Preview plan'}
                     </Button>
                     {source === 'ai' && !locked && (
                       <button
@@ -435,7 +504,7 @@ export default function CreateWorldPage() {
                         Browse reviewed starters
                       </button>
                     )}
-                    {source !== 'ai' &&
+                    {source !== 'ai' && !usingWords &&
                       (live ? (
                         <button
                           className="wf-link"
@@ -458,7 +527,7 @@ export default function CreateWorldPage() {
               </div>
             </div>
           </section>
-          {!locked && (
+          {!locked && !usingWords && (
             <>
               <h2 className="wf-heading wf-section mb-4 flex items-center gap-2">
                 <Library size={23} />

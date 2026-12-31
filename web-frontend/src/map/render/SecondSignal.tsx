@@ -6,8 +6,11 @@ import { key, project, type Chart } from '../generation/chart';
 import type { World, Point } from '../../types';
 import { validBeacon } from '../../world/patch';
 
-// One rotation list for the existing broken ring and its answering socket.
-export const segments = [0, 27, 64, 91, 113, 174, 204, 230, 278, 318];
+// The artwork covers the chart. The viewport clips overhang on the short axis.
+// Keep the original dock position in chart space even on older saved cameras.
+export const wonderverseZoom = 0.01;
+const skyAspect = 1.46;
+export const receiver = { x: 565, y: 625 / skyAspect } as const;
 
 export function signalOrigin(world: World, area: number, activeId?: string) {
   if (area || world.story?.off || !world.chart) return;
@@ -21,37 +24,23 @@ export function signalOrigin(world: World, area: number, activeId?: string) {
   }
 }
 
-// Project a circular assembly in its own plane. The camera and the beam
-// both use this transform, independent of the terrain mask or screen DPR.
+// Keep V4's camera footprint so bookmarked views and zoom presets line up.
 export function orbitFrame(map: Chart) {
   const b = bounds(map);
-  const radius = Math.max(b.width / 1.46, b.height) * 1.04;
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2, sx: (1.46 * radius) / 1096, sy: radius / 1096 };
+  const scale = (Math.max(b.width, b.height * skyAspect) * 1.04) / 1096;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2, scale };
 }
 export function orbitZoom(map: Chart, width: number, height: number) {
-  const f = orbitFrame(map);
-  return Math.min((width - 28) / (2370 * f.sx), Math.max(80, height - 210) / (2380 * f.sy));
+  const { scale } = orbitFrame(map);
+  return Math.min((width - 28) / (2370 * scale), (Math.max(80, height - 210) * skyAspect) / (2380 * scale));
 }
-export function socketFor(map: Chart, source: Point) {
+export function socketFor(map: Chart) {
   const frame = orbitFrame(map);
-  return segments
-    .map((angle) => {
-      const turn = angle + (map.seed % 60),
-        a = (turn * Math.PI) / 180;
-      const x = frame.x + (120 * Math.cos(a) + 1089 * Math.sin(a)) * frame.sx;
-      const y = frame.y + (120 * Math.sin(a) - 1089 * Math.cos(a)) * frame.sy;
-      // Prefer the source-facing side, clear of the top disclosure.
-      const rank =
-        Math.hypot(x - source.x, y - source.y) +
-        (y < frame.y && Math.abs(x - frame.x) < frame.sx * 505 ? frame.sy * 950 : 0);
-      return { x, y, turn, rank };
-    })
-    .sort((a, b) => a.rank - b.rank)[0];
+  return { x: frame.x + receiver.x * frame.scale, y: frame.y + receiver.y * frame.scale };
 }
 export function SecondSignal({ map, source, id }: { map: Chart; source: Point; id: string }) {
-  const socket = socketFor(map, source),
-    f = orbitFrame(map);
-  const ray = 'M' + source.x + ' ' + source.y + 'L' + socket.x + ' ' + socket.y;
+  const socket = socketFor(map),
+    glowScale = orbitFrame(map).scale / skyAspect;
   return (
     <g aria-hidden="true" pointerEvents="none" data-signal="warm">
       <defs>
@@ -65,33 +54,15 @@ export function SecondSignal({ map, source, id }: { map: Chart; source: Point; i
           <stop offset=".22" stopColor="#75edff" stopOpacity=".8" />
           <stop offset="1" stopColor="#1084ec" stopOpacity="0" />
         </radialGradient>
-        <linearGradient
-          id={id + '-path'}
-          gradientUnits="userSpaceOnUse"
-          x1={source.x}
-          y1={source.y}
-          x2={socket.x}
-          y2={socket.y}
-        >
-          <stop stopColor="#fff19e" />
-          <stop offset=".78" stopColor="#ffbd4c" />
-          <stop offset="1" stopColor="#dafaff" />
-        </linearGradient>
       </defs>
       <circle cx={source.x} cy={source.y} r="44" fill={'url(#' + id + '-gold)'} opacity=".66" />
       <g className="outer-sky" data-signal="answer">
-        <g stroke={'url(#' + id + '-path)'} fill="none">
-          <path d={ray} strokeWidth={f.sy * 48} opacity=".13" />
-          <path d={ray} strokeWidth={f.sy * 21} opacity=".39" />
-          <path d={ray} strokeWidth={f.sy * 10} />
-          <path d={ray} stroke="#fff6cf" strokeWidth={f.sy * 4.5} />
+        <g transform={'translate(' + source.x + ' ' + source.y + ') scale(' + glowScale + ')'}>
+          <circle r="60" fill={'url(#' + id + '-gold)'} />
+          <circle r="11" fill="#fff6cd" />
         </g>
-        <g transform={'translate(' + source.x + ' ' + source.y + ') scale(' + f.sy + ')'}>
-          <circle r="92" fill={'url(#' + id + '-gold)'} />
-          <circle r="16" fill="#fff6cd" />
-        </g>
-        <g transform={'translate(' + socket.x + ' ' + socket.y + ') scale(' + f.sy + ')'}>
-          <circle r="159" fill={'url(#' + id + '-ice)'} />
+        <g transform={'translate(' + socket.x + ' ' + socket.y + ') scale(' + glowScale + ')'}>
+          <circle r="121" fill={'url(#' + id + '-ice)'} />
           <circle r="27" stroke="#8be9ff" strokeWidth="5" fill="#216b97" />
           <circle r="16" fill="#d4faff" />
         </g>
@@ -163,7 +134,7 @@ export function InspectSignal({ world, ask }: { world: World; ask: (question: st
       {!traced && (
         <>
           <strong>The Second Signal</strong>
-          <p>Your Wonder Beacon glows gold. One socket in the broken ring answers in blue.</p>
+          <p>Your Wonderseed glows gold. A receiver on the ruined station answers in blue.</p>
           <p>The signal came back twice.</p>
         </>
       )}
@@ -171,9 +142,9 @@ export function InspectSignal({ world, ask }: { world: World; ask: (question: st
         {traced ? 'Back to signal' : 'Trace reply'}
       </button>
       {traced && (
-        <section aria-label="Abandoned Wonder Beacon">
+        <section aria-label="Abandoned Wonderseed">
           <Receiver />
-          <strong>Abandoned Wonder Beacon</strong>
+          <strong>Abandoned Wonderseed</strong>
           <p className="reply-source">Story · Recovered note</p>
           <blockquote>
             <del aria-label="Crossed out I">I</del> We shut down the transmitter. The receiver kept answering.

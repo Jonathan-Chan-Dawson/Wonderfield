@@ -10,7 +10,8 @@ const server = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
 });
 const load = (path) => server.ssrLoadModule('/src/' + path + '.ts');
-const { branching } = await load('world/routes');
+const { branching, defaults, shapes } = await load('world/routes');
+const { BIOME_KEYS } = await load('services/expedition');
 const { reviewed } = await load('services/reviewed');
 const { makeWorld, completeStudyModule } = await load('study/studyWorld');
 const { chart, key, neighbors } = await load('map/generation/chart');
@@ -23,6 +24,7 @@ await server.close();
 
 function material(e) {
   return e.modules
+    .filter(m => m.key !== 'relay')
     .flatMap((m) => m.config.sections ?? m.config.cards ?? m.config.questions ?? [m.config.scores])
     .map((item) => JSON.stringify(item))
     .sort();
@@ -33,7 +35,7 @@ for (const prompt of [
   'How does the brain work?',
   'Minimax',
 ]) {
-  test('Three usable routes preserve teaching content and terrain on ' + prompt, () => {
+  test('Overview and topic branches preserve teaching content and terrain on ' + prompt, () => {
     const result = reviewed(prompt, 'full'),
       original = JSON.stringify(result);
     const wide = branching(result, prompt);
@@ -42,12 +44,10 @@ for (const prompt of [
     assert.deepEqual(material(result.expedition), material(parseExpedition(wide.expedition)));
     assert.equal(wide.origin, 'reviewed');
     assert.equal(wide.expedition.plan.regions.length, 3);
-    assert.deepEqual(
-      w.modules.slice(0, 3).map((m) => statusOf(w, m)),
-      ['current', 'current', 'current'],
-    );
-    assert.ok(w.modules.length <= 15);
-    if (prompt.startsWith('Discover')) assert.equal(w.modules.length, 15);
+    assert.equal(w.modules[0].id, 'relay');
+    assert.deepEqual(w.modules.slice(0, 2).map(m => statusOf(w, m)), ['current', 'current']);
+    assert.ok(w.modules.length <= 20);
+    if (prompt.startsWith('Discover')) assert.equal(w.modules.length, 7);
     const m = w.chart;
     assert.deepEqual(chart(wide.expedition, m.seed), m);
     const done = completeStudyModule(completeStudyModule(w, w.modules[1].id), w.modules[0].id);
@@ -69,7 +69,47 @@ for (const prompt of [
 test('Explicit prerequisites keep their original meaning', () => {
   const r = structuredClone(reviewed('Python', 'full'));
   r.expedition.connections[1].relationship = 'prerequisite';
-  assert.equal(branching(r, 'Python'), r);
+  const w = makeWorld(branching(r, 'Python'), 'Python');
+  const words = w.modules.find(m => m.id === 'words');
+  assert.equal(statusOf(w, words), 'locked');
+  assert.equal(statusOf(completeStudyModule(w, 'intro'), words), 'current');
+});
+
+test('each shape keeps all lesson material with its own recall and quiz, at every supported branch count', () => {
+  const source = reviewed('space', 'full');
+  for (const shape of Object.keys(shapes)) for (let branches = 1; branches <= 5; branches++) {
+    const result = branching(source, 'space', { ...defaults, branches, shape });
+    const e = result.expedition;
+    assert.equal(e.plan.regions.length, branches + 1);
+    assert.deepEqual(material(e), material(source.expedition));
+    for (const r of e.plan.regions.slice(1)) {
+      const [overview, cards, quiz] = r.conceptIds.map(key => e.modules.find(m => m.key === key));
+      assert.equal(overview.type, 'overview');
+      assert.ok(quiz.config.questions.every(q => q.options.every(term => cards.config.cards.some(c => c.front === term))));
+    }
+    const w = makeWorld(result, 'space');
+    assert.equal(new Set(w.chart.plots.map(key)).size, e.modules.length);
+    const reached = new Set([key(w.chart.plots[0])]);
+    const roads = new Set(w.chart.roads.flat().map(key));
+    const queue = [w.chart.plots[0]];
+    for (const cell of queue) for (const n of neighbors(cell)) if (roads.has(key(n)) && !reached.has(key(n))) {
+      reached.add(key(n)); queue.push(n);
+    }
+    assert.ok(w.chart.plots.every(p => reached.has(key(p))));
+  }
+});
+
+test('all terrain overrides and sequential unlocks survive a saved non-STEM route', () => {
+  assert.equal(BIOME_KEYS.length, 14);
+  for (const biome of BIOME_KEYS) {
+    const result = branching(reviewed('poetry', 'full'), 'poetry', { ...defaults, biome, sequential: true });
+    let w = JSON.parse(JSON.stringify(makeWorld(result, 'poetry')));
+    assert.ok(w.expedition.expedition.plan.regions.every(r => r.biome === biome));
+    for (const m of w.modules) {
+      assert.deepEqual(w.modules.filter(x => statusOf(w,x) === 'current').map(x => x.id), [m.id]);
+      w = completeStudyModule(w, m.id);
+    }
+  }
 });
 
 test('Free lantern coordinates survive reload, while regional undo restores the same explored chart', () => {
@@ -80,16 +120,16 @@ test('Free lantern coordinates survive reload, while regional undo restores the 
   const patch = {
     worldId: w.id,
     baseRevision: 0,
-    anchorId: w.modules[10].id,
+    anchorId: w.modules[w.modules.length-1].id,
     requestId: 'b-regional',
     change: { kind: 'expand', addition: fixture, question: 'Why do tides change?', beacon, practice: true },
   };
   const updated = applyPatch(w, patch);
-  assert.equal(updated.modules.length, 17);
+  assert.equal(updated.modules.length, w.modules.length + 2);
   assert.equal(updated.modules.filter((m) => m.discovery).length, 1);
   assert.deepEqual(updated.modules.at(-2).beacon, beacon);
   assert.equal(updated.modules.at(-1).practiceOf, 'b-regional');
-  assert.deepEqual(updated.chart.plots.slice(0, 15), w.chart.plots);
+  assert.deepEqual(updated.chart.plots.slice(0, w.chart.plots.length), w.chart.plots);
   assert.deepEqual(updated.chart.roads.slice(0, w.chart.roads.length), w.chart.roads);
   const cells = new Map(updated.chart.tiles.map((t) => [key(t), t]));
   for (const t of w.chart.tiles) assert.deepEqual(cells.get(key(t)), t);
@@ -166,7 +206,7 @@ test('Atlas addresses load independently and keep remote discoveries out of the 
       addition: { ...fixture, modules: [{ ...fixture.modules[0], title: 'Second check' }] },
     },
   });
-  assert.equal(next.chart.plots.length, 16);
+  assert.equal(next.chart.plots.length, base.chart.plots.length + 1);
   assert.ok(!next.chart.plots.some((p) => p.id === 'b-distant'));
 });
 test('Both waterline footprints stay clear of roads and survive a round trip', () => {
@@ -182,8 +222,9 @@ test('Both waterline footprints stay clear of roads and survive a round trip', (
 });
 test('No region can overflow a full v1 save', () => {
   const prompt = 'Discover the secrets of space.';
-  let w = makeWorld(branching(reviewed(prompt, 'full'), prompt), prompt);
-  for (let i = 0; i < 6; i++) {
+  let w = makeWorld(branching(reviewed(prompt, 'full'), prompt, { ...defaults, branches: 5 }), prompt);
+  const start = w.modules.length;
+  for (let i = 0; i <= 20 - start; i++) {
     const patch = {
       worldId: w.id,
       baseRevision: i,
@@ -195,8 +236,8 @@ test('No region can overflow a full v1 save', () => {
         question: 'How does it work?',
       },
     };
-    if (i === 4) assert.equal(applyPatch(w, { ...patch, change: { ...patch.change, practice: true } }), w);
+    if (i === 19 - start) assert.equal(applyPatch(w, { ...patch, change: { ...patch.change, practice: true } }), w);
     w = applyPatch(w, patch);
-    assert.equal(w.modules.length, Math.min(20, 16 + i));
+    assert.equal(w.modules.length, Math.min(20, start + i + 1));
   }
 });

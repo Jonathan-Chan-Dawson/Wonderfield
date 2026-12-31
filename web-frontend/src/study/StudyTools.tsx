@@ -34,7 +34,7 @@ function Orbit() {
   </details>;
 }
 
-function Trace() {
+export function Trace() {
   const [start, set] = useState(5);
   const [line, advance] = useState(0);
   return <details className="folio-tool">
@@ -75,7 +75,8 @@ function Evidence({ section, literature }: { section: Section; literature: boole
 // These optional, authored miniatures never interpret provider prose as a program.
 export function Investigation({ title, section }: { title: string; section: Section }) {
   const context = title + ' ' + section.heading;
-  if (/\b(solar system|planets?|planetary|orbits?|orbital|astronomy)\b/i.test(context)) return <Orbit />;
+  if (/\b(solar system|planets?|planetary|orbits?|orbital|astronomy)\b/i.test(context))
+    return <Orbit />;
   if (/\b(python|assignment|variables?|bind a name|update the score)\b/i.test(context)) return <Trace />;
   if (/\b(literature|poetry|poems?|stories|fiction|narrator|novels?)\b/i.test(context))
     return <Evidence section={section} literature />;

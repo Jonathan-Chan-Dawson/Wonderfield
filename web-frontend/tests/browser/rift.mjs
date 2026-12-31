@@ -117,7 +117,7 @@ try {
         await page.keyboard.press('Escape');
         await btn('Field Kit').waitFor();
         assert.deepEqual((await read()).chart, original.chart);
-        const trigger = btn('Wonder Beacon');
+        const trigger = btn('Wonderseed');
         await trigger.press('Enter');
         await page.keyboard.press('ArrowUp');
         assert.ok(await btn('Grow volcanic land').evaluate(el => el === document.activeElement));
@@ -125,7 +125,7 @@ try {
         await page.locator('.wf-beacon-composer textarea').press('Escape');
         await trigger.waitFor();
         assert.ok(await trigger.evaluate(el => el === document.activeElement));
-        await click('Wonder Beacon');
+        await click('Wonderseed');
         await click('Place on map');
         await click('Place here');
         await click('Grow volcanic land');
@@ -220,8 +220,15 @@ try {
             box.x + box.width < width &&
             box.y + box.height < (phone ? 844 : 860),
         );
-        const arc = await page.locator('.great-ring').first().boundingBox();
-        assert.ok(arc && arc.width > width * 0.58 && arc.height > (phone ? 145 : 400), JSON.stringify(arc));
+        const station = await page.locator('.expanse-station').first().boundingBox();
+        assert.ok(station && station.x > width / 2 && station.x + station.width > width);
+        const socketFoot = await page.locator('.expanse-station').evaluate((node) => {
+          const { x, y } = new DOMPoint(0, 0).matrixTransform(node.getScreenCTM());
+          return { x, y };
+        });
+        assert.ok(
+          Math.hypot(box.x + box.width / 2 - socketFoot.x, box.y + box.height / 2 - socketFoot.y) < 1,
+        );
         assert.equal(await active.isVisible(), false);
         await snap('signal');
         const inspect = page.locator('.second-signal > summary');
@@ -229,7 +236,7 @@ try {
         await page.getByText('The signal came back twice.').waitFor();
         await snap('inspect');
         await btn('Trace reply').press('Enter');
-        const receiver = page.getByRole('region', { name: 'Abandoned Wonder Beacon' });
+        const receiver = page.getByRole('region', { name: 'Abandoned Wonderseed' });
         await receiver.waitFor();
         const correction = receiver.locator('.ink > summary');
         await correction.press('Enter');

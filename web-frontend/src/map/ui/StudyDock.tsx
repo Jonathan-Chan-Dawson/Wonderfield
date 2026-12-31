@@ -48,7 +48,7 @@ export function StudyDock({ worldTitle, study, places, ask, place, grow }: Props
 
   const actions = [
     { name: 'Ask a question', detail: 'Get help or start a lesson', Icon: MessageCircle, run: ask },
-    { name: 'Place on map', detail: 'Choose a spot for your question', Icon: MapPin, run: place },
+    { name: 'Place on map', detail: 'Plant a Wonderseed anywhere', Icon: MapPin, run: place },
     ...(grow ? [{ name: 'Grow volcanic land', detail: 'Local preview · Optional lesson', Icon: Mountain, run: grow }] : []),
   ];
 
@@ -78,17 +78,17 @@ export function StudyDock({ worldTitle, study, places, ask, place, grow }: Props
         <span className="sd-caption">{study.label}<strong>{study.title}</strong></span>
         <ArrowRight size={19} aria-hidden />
       </button>
-      <button className="sd-beacon" ref={trigger} aria-label="Wonder Beacon" aria-expanded={opened}
+      <button className="sd-beacon" ref={trigger} aria-label="Wonderseed" aria-expanded={opened}
         aria-controls={opened ? id : undefined}
         onClick={event => {
           focusChoice.current = event.detail === 0;
           show(!opened);
         }}>
         <BeaconGlyph size={26} />
-        <span><span className="sd-wide">Wonder </span>Beacon</span>
+        <span>Wonderseed</span>
       </button>
       {opened && (
-        <section className="bm-panel" ref={panel} id={id} aria-label="Wonder Beacon actions">
+        <section className="bm-panel" ref={panel} id={id} aria-label="Wonderseed actions">
           <header className="bm-head">
             <svg className="bm-orbits" viewBox="0 0 340 92" aria-hidden="true" fill="none">
               <g stroke="currentColor" strokeWidth=".7">
@@ -102,8 +102,8 @@ export function StudyDock({ worldTitle, study, places, ask, place, grow }: Props
               </g>
             </svg>
             <WonderBeacon size={57} />
-            <div className="bm-heading"><h2>Wonder Beacon</h2><p>{worldTitle}</p></div>
-            <button aria-label="Close Wonder Beacon" onClick={close}><X size={20} aria-hidden /></button>
+            <div className="bm-heading"><h2>Wonderseed</h2><p>{worldTitle}</p></div>
+            <button aria-label="Close Wonderseed" onClick={close}><X size={20} aria-hidden /></button>
           </header>
           <div className="bm-choices">
             {actions.map(({ name, detail, Icon, run }, index) => (

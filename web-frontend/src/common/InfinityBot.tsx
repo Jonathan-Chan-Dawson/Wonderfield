@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import './infinity.css';
 
 const faces = {
@@ -20,7 +21,11 @@ export default function InfinityBot({
   size?: number;
   zero?: boolean;
 }) {
+  const id = useId().replace(/:/g, '');
   const [eyes, mouth] = faces[mood];
+  const small = size < 35;
+  const screen = zero ? '#101a34' : '#0c3433';
+  const light = zero ? '#aff1ff' : '#d3ff8a';
   return (
     <svg
       aria-hidden="true"
@@ -34,26 +39,46 @@ export default function InfinityBot({
       strokeLinejoin="round"
       strokeLinecap="round"
     >
-      <path d="M36 72v13q14 10 28 0V72" fill="#ff9973" />
-      <path d="M41 82q4-8 9 0t9 0q-4-8-9 0t-9 0" strokeWidth="2" />
+      <defs>
+        <linearGradient id={id + 'shell'} x2=".35" y2="1">
+          <stop stopColor="#fffff5" />
+          <stop offset=".64" stopColor="#fff0c9" />
+          <stop offset="1" stopColor="#c1aa79" />
+        </linearGradient>
+        <linearGradient id={id + 'glass'} x2=".32" y2="1">
+          <stop stopColor={zero ? '#365779' : '#26605a'} />
+          <stop offset=".64" stopColor={screen} />
+          <stop offset="1" stopColor={zero ? '#21274c' : '#114643'} />
+        </linearGradient>
+      </defs>
+      <path d="M32 70l5 15q13 11 26 0l5-15" fill="#ba643c" />
+      <path d="M37 79q13 5 26 0l-2 6q-11 7-22 0Z" fill="#f5b168" stroke="none" />
       <g className="bot-head">
-        <path d="M49 28Q48 15 56 10" stroke="#ffedbb" strokeWidth="5" />
-        <path d="M51 16Q49 0 73 3Q69 20 51 16" fill="#ccf65f" />
-        <path d="M50 18Q33 20 32 7Q47 4 50 18" fill="#75cc86" />
-        <rect x="3" y="41" width="94" height="25" rx="9" fill="#ff8d65" />
-        <rect x="12" y="21" width="76" height="58" rx="24" fill="#d3d5af" />
-        <rect x="14" y="23" width="72" height="49" rx="21" fill="#fff9e7" stroke="none" />
-        <rect x="19" y="33" width="62" height="37" rx="16" fill="#153c35" />
-        <path d="M25 48q1-10 14-10" stroke="#355c4c" />
+        <path d="M50 24q1-10 7-14" strokeWidth="5" />
+        <path d="M51 16Q51 1 73 3Q69 20 51 16" fill="#c2ec66" />
+        <path d="M49 18Q33 22 29 7Q46 5 49 18" fill="#6ccd82" />
+        {!small && <path d="M39 13l9 5m6-4 10-6" stroke="#367344" strokeWidth="1.8" />}
+        <rect x="3" y="40" width="94" height="24" rx="10" fill="#df804a" />
+        <path d="M7 49v5m86-5v5" stroke="#ffe4a7" strokeWidth="2" />
+        <rect x="12" y="21" width="76" height="57" rx="24" fill={'url(#' + id + 'shell)'} />
+        <path d="M23 35q6-10 20-10" stroke="#fff" strokeWidth="3" />
+        <rect x="18" y="31" width="64" height="40" rx="16" fill={'url(#' + id + 'glass)'} />
+        {!small && <path d="M23 45q2-10 14-10h9" stroke="#a2d6cf" opacity=".38" strokeWidth="2" />}
         {zero ? (
-          <circle cx="50" cy="51" r="13" stroke="#9ae9ff" strokeWidth="5" />
+          <g stroke={light}>
+            <path d="M54 38a13 13 0 1 1-9 0" strokeWidth="5" />
+            <path d="M50 43v8" />
+          </g>
         ) : (
-          <g stroke="#c8fc79">
-            <path className="bot-eyes" d={eyes} strokeWidth="5.5" />
-            <path d={mouth} strokeWidth="2.8" />
+          <g stroke={light}>
+            <path className="bot-eyes" d={eyes} strokeWidth={small ? 7 : 5.5} />
+            <path d={mouth} strokeWidth={small ? 4 : 2.8} />
+            {mood === 'curious' && <path d="M31 41q5-4 10-1" strokeWidth="2.5" />}
+            {mood === 'surprised' && <path d="M30 41l9-2m22 0 9 2" strokeWidth="2.5" />}
+            {mood === 'thinking' && <path d="M30 47h10m20-3 8-3" strokeWidth="2.5" />}
+            {['happy', 'proud', 'playful'].includes(mood) && <path d="M27 60h5m36 0h5" stroke="#ffab8a" />}
           </g>
         )}
-        <path d="M28 60h5m34 0h5" stroke="#ff9982" />
       </g>
     </svg>
   );

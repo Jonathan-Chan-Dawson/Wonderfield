@@ -3,6 +3,7 @@ import type { World } from '../types';
 import { loadWorlds, saveWorlds } from '../utils/storage';
 
 interface WorldsApi {
+  saveNewWorld: (w:World)=>string|undefined;
   commitWorld: (id:string, fn:(w:World)=>World)=>string|undefined;
   worlds: World[];
   getWorld: (id: string | undefined) => World | undefined;
@@ -23,6 +24,16 @@ export function WorldsProvider({ children }: { children: ReactNode }) {
 
   const getWorld = useCallback((id?: string) => worlds.find((w) => w.id === id), [worlds]);
   const addWorld = useCallback((w: World) => setWorlds((p) => [w, ...p]), []);
+  // Keep Create on the preview until the browser confirms its write.
+  const saveNewWorld = useCallback((world: World) => {
+    if (worlds !== snapshot.worlds || snapshot.raw === undefined || worlds.some(w=>w.id===world.id))
+      return 'Your library changed. Reload before saving.';
+    const next = saveWorlds([world, ...worlds], snapshot);
+    if (next.error) return next.error === 'save' ? 'Not saved. Free some browser storage and try again.' :
+      'Your library changed in another tab. Reload before saving.';
+    setSnapshot(next);
+    setWorlds(next.worlds);
+  }, [worlds,snapshot]);
   const deleteWorld = useCallback((id: string) => setWorlds((p) => p.filter((w) => w.id !== id)), []);
   const updateWorld = useCallback((id: string, fn: (w: World) => World) => setWorlds((p) => p.map((w) => (w.id === id ? fn(w) : w))), []);
 
@@ -40,7 +51,7 @@ export function WorldsProvider({ children }: { children: ReactNode }) {
     setWorlds(saved.worlds);
   },[worlds,snapshot]);
 
-  const value = useMemo(() => ({ worlds, getWorld, addWorld, deleteWorld, updateWorld, commitWorld }), [worlds, getWorld, addWorld, deleteWorld, updateWorld, commitWorld]);
+  const value = useMemo(() => ({ worlds, getWorld, addWorld, saveNewWorld, deleteWorld, updateWorld, commitWorld }), [worlds, getWorld, addWorld, saveNewWorld, deleteWorld, updateWorld, commitWorld]);
   return (
     <Ctx.Provider value={value}>
       {error && (

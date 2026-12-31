@@ -2,6 +2,7 @@ import minimax from '../data/reviewed/minimax.json';
 import python from '../data/reviewed/python.json';
 import bundledTopics from '../data/reviewed/topics.json';
 import { TOPICS } from '../data/topics';
+import { investigations } from '../data/investigations';
 import { parseExpedition, type ExpeditionModule, type ExpeditionPath, type ExpeditionResult } from './expedition';
 
 type StarterTopic = { title: string; match: RegExp; objective: string; examples: Record<string, string> };
@@ -121,6 +122,37 @@ export function reviewed(prompt: string, path: ExpeditionPath): ExpeditionResult
   if (!isMinimax) {
     const starter = starterTopics.find(topic => topic.match.test(prompt));
     if (starter) return starterExpedition(starter, path);
+    const i = investigations.find(item => item.match.test(prompt));
+    if (i && !/\bpython\b/i.test(prompt)) {
+      const modules: ExpeditionModule[] = [
+        { key: 'idea', type: 'overview', title: i.concept, config: { introduction: i.idea,
+          ...(i.concept === 'Slope' ? { lab: 'line' as const } : {}),
+          sections: [{ heading: 'Try an example', body: i.idea, example: i.example }] } },
+        { key: 'recall', type: 'flashcards', title: 'Recall the idea', config: {
+          cards: [{ front: i.concept, back: i.idea, explanation: i.example }] } },
+        { key: 'test', type: 'quiz', title: 'Try a new case', config: {
+          questions: [{ prompt: i.check, options: [...i.choices], answer: i.answer, explanation: i.why }] } },
+      ];
+      if (path === 'full') modules.push(
+        { key: 'compare', type: 'overview', title: i.question, config: { introduction: i.question,
+          sections: [{ heading: i.cue, body: i.follow, example: i.case }] } },
+        { key: 'transfer', type: 'flashcards', title: 'Explain it back', config: {
+          cards: [{ front: i.question, back: i.follow, explanation: i.case }] } },
+      );
+      const connections = connectionsFor(modules.map(m => m.key));
+      const expedition = parseExpedition({
+        title: i.title, objective: i.check, description: i.idea, difficulty: 'beginner', modules, connections,
+        plan: { id: 'w-investigation', schemaVersion: 1, generatorVersion: 1, seed: 100 + investigations.indexOf(i),
+          revision: 0, originalGoal: prompt.trim(), level: 'beginner', timeBudget: modules.length * 3,
+          scenario: 'expedition', regions: [{ id: 'home', title: i.title, guidingQuestion: i.check,
+            biome: i.biome, material: 'marble', conceptIds: modules.map(m => m.key) }],
+          landmarks: modules.map(m => ({ id: m.key, activityId: m.key, conceptId: m.key, regionId: 'home',
+            title: m.title, assetKey: m.type === 'quiz' ? 'tower' : 'archive', minutes: 3 })),
+          links: connections.map(c => ({ fromId: c.source, toId: c.target, relation: c.relationship,
+            required: false, reason: 'Use the idea in a different way.' })) },
+      });
+      return { expedition, origin: 'reviewed' };
+    }
     if (!/\bpython\b/i.test(prompt)) return;
   }
   const topic = bundledTopics.find(candidate => candidate.id === (isMinimax ? 'minimax' : 'python'))!;

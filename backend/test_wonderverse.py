@@ -13,9 +13,38 @@ from backend.wonderverse.prompts import MOVES, PLANNING, discovery
 fixture = Path(__file__).parents[1] / "web-frontend/tests/tides.json"
 
 
+@pytest.mark.parametrize("settings", json.loads(fixture.with_name("levels.json").read_text()))
+def test_teaching_scope(settings):
+    async def complete(instructions, body, schema):
+        assert settings["level"] in instructions and settings["goal"] == body["goal"]
+        raw = generate(Request(prompt="Python", path="quick")).model_dump(exclude_none=True)
+        raw["regions"] = [dict(id="r", title="Names", guidingQuestion="How?", biome="machine",
+                               material="copper", conceptIds=[m["key"] for m in raw["modules"]])]
+        raw["roles"] = [dict(key=m["key"], assetKey="archive") for m in raw["modules"]]
+        raw["reasons"] = ["Practice" for _ in raw["connections"]]
+        return json.dumps(raw)
+    req = Request(prompt="Python", path="quick", wonderverse=True, **settings)
+    world = asyncio.run(structured_provider(complete)(req))
+    assert world.plan.level == world.difficulty == settings["level"]
+    with pytest.raises(ValidationError):
+        Request(prompt="Python", level="anything")
+
+
 def test_roundtrip():
     data = json.loads(fixture.read_text(encoding="utf-8-sig"))
     assert World.model_validate(data).model_dump(exclude_none=True) == data
+
+
+def test_builtin_lab_registry():
+    data = json.loads(fixture.read_text(encoding="utf-8-sig"))
+    labs = json.loads(fixture.with_name("instruments.json").read_text())
+    for lab in labs["valid"]:
+        data["modules"][0]["config"]["lab"] = lab
+        assert World.model_validate(data).modules[0].config.lab == lab
+    for lab in labs["invalid"]:
+        data["modules"][0]["config"]["lab"] = lab
+        with pytest.raises(ValidationError):
+            World.model_validate(data)
 
 
 def test_biomes_survive_both_generation_paths_and_v1_saves():

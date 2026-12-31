@@ -1,5 +1,7 @@
 # Wonderfield project memory
 
+**V5.local** · [Current implementation, verification and limitations](V5-plan/STATUS.md). Follow that handoff for learner-facing names, saved-world behavior and current local preview steps. Earlier records below preserve prior decisions.
+
 Read this before a new pass. Update it with evidence at each handoff. The latest approved interface and study priorities take precedence over earlier planning prompts.
 
 ## V4 review after V3.1

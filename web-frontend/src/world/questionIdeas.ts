@@ -1,8 +1,15 @@
 import type { ExpeditionModule } from '../services/expedition';
+import { investigations } from '../data/investigations';
 
 // Only use visible subjects to select authored questions. Never quote card
 // backs, quiz answers, learner writing or hidden world information.
 const ideas: [RegExp, string, string][] = [
+  [/\b(?:machine learning|artificial intelligence|training data|overfitting)\b/i,
+    'Why test a model on examples it has never seen?',
+    'Can a model be accurate but miss every rare case?'],
+  [/\b(?:minimax|game tree|rival|opponent)\b/i,
+    'Why can the highest score lose?',
+    'What if the rival makes a mistake?'],
   [/\b(?:glass|light|filters?|colour|color|wavelengths?)\b/i,
     'What would change if I shone a red lamp through blue glass?',
     'How could I tell whether a filter absorbed light or reflected it?'],
@@ -21,8 +28,8 @@ const ideas: [RegExp, string, string][] = [
   [/\b(?:moon|lunar)\b/i,
     'How would the phases look from the other hemisphere?',
     'When could I see the Moon during the day?'],
-  [/\b(?:orbits?|sun|planets?|solar system|gravity)\b/i,
-    'What would happen if Earth stopped moving sideways for a moment?',
+  [/\b(?:orbits?|orbital|space|sun|satellites?|planets?|solar system|gravity)\b/i,
+    'What if gravity were weaker?',
     'How would a year change if Earth orbited farther from the Sun?'],
   [/\b(?:python|variable|variables|strings?|loops?|functions?)\b/i,
     'Why do 3 + 3 and "3" + "3" behave differently in Python?',
@@ -42,7 +49,12 @@ export function questionIdeas(draft: string, activity?: ExpeditionModule, topic 
   const current = draft.trim();
   const hints = activity?.type === 'overview' ? activity.config.sections.map(s => s.heading)
     : activity?.type === 'flashcards' ? activity.config.cards.map(c => c.front) : [];
-  for (const subject of [current, ...hints, activity?.title, topic]) {
+  for (const subject of [current, activity?.title, ...hints, topic]) {
+    const investigation = subject && investigations.find(i => i.concept === subject || i.title === subject);
+    if (investigation && !current) {
+      const related = ideas.find(([pattern]) => pattern.test(subject));
+      return related ? [related[1], investigation.question] : [investigation.question];
+    }
     const match = subject && ideas.find(([pattern]) => pattern.test(subject));
     if (match) return [match[1], match[2]].filter(q => q !== current);
     // Avoid suggesting the map's original subject under an unrelated draft.

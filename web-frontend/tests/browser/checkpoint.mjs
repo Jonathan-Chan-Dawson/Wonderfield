@@ -84,14 +84,14 @@ try {
       await click('Choose a spot');
       await click('Cancel');
       await button('Journal').press('Enter');
-      await page.getByText('Keep a Wonder Beacon lesson to find it here.').waitFor();
+      await page.getByText('Keep a Wonderseed lesson to find it here.').waitFor();
       await page.getByRole('searchbox').fill('nothing');
       await page.getByText('No matching discoveries.').waitFor();
       await page.keyboard.press('Escape');
       const journal = page.getByRole('dialog', { name: 'Journal' });
       if (await journal.isVisible()) await page.keyboard.press('Escape');
       await journal.waitFor({ state: 'hidden' });
-      const beacon = button('Wonder Beacon');
+      const beacon = button('Wonderseed');
       await beacon.press('Enter');
       await button('Ask a question').waitFor();
       await page.keyboard.press('Escape');

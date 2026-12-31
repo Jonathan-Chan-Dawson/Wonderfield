@@ -8,6 +8,7 @@ import InfinityBot from '../common/InfinityBot';
 import Sheet from '../study/Sheet';
 import { useWorlds } from '../hooks/useWorlds';
 import { chapter, scenes, type Story } from './story';
+import { useZero } from '../map/ui/Missions';
 
 export default function FieldGuide({
   world: w,
@@ -22,8 +23,9 @@ export default function FieldGuide({
   const [replay, read] = useState<number>();
   const { updateWorld } = useWorlds();
   const save = (data: Story) => updateWorld(w.id, (prev) => ({ ...prev, story: { ...prev.story, ...data } }));
-  const stage = chapter(w),
-    index = replay ?? stage;
+  const {intensity} = useZero(w);
+  const stage = intensity === 'Off' ? Math.min(1,chapter(w)) : chapter(w),
+    index = Math.min(replay ?? stage,stage);
   const [name, speaker, caption] = scenes[index];
   const story = w.story ?? {};
   return (
@@ -137,7 +139,7 @@ export default function FieldGuide({
                 </details>
               </>
             )}
-            <button className="underline" onClick={() => toggle(false)}>
+            <button className="underline" onClick={() => { toggle(false); onDismiss?.(); }}>
               Back to map
             </button>
           </div>

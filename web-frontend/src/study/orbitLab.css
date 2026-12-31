@@ -1,0 +1,35 @@
+.orbit-lab, .line-lab, .term-practice {
+  color: inherit;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+:is(.orbit-lab,.line-lab,.term-practice) summary {
+  cursor: pointer;
+  padding-block: .7rem;
+  font-weight: 650;
+  min-height: 44px;
+}
+:is(.orbit-lab,.line-lab,.term-practice) :is(select,button) {
+  font: inherit;
+  color: #143c38;
+  background: #fffdf5;
+  border: 1px solid #708780;
+  border-radius: .65rem;
+  padding: .45rem .65rem;
+  margin: .25rem .25rem .25rem 0;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.orbit-lab select { display: block; width: 100%; }
+.orbit-lab button:first-of-type:not(:disabled) { background: #16453e; color: white; }
+.orbit-lab button:disabled { opacity: .6; }
+:is(.orbit-lab,.line-lab,.term-practice) label { display: block; margin-top: .6rem; }
+:is(.line-lab,.term-practice) input { width: 100%; min-height: 44px; }
+.orbit-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; }
+.orbit-pair figure { margin: 0; }
+.orbit-pair svg, .line-lab svg { width: 100%; max-height: 15rem; background: #142f37; border-radius: .75rem; }
+.orbit-pair figcaption { font-size: .9em; text-align: center; }
+.orbit-lab details, .term-practice { border-top: 1px solid #81958c66; margin-top: .6rem; }
+.term-practice pre { overflow-x: auto; }

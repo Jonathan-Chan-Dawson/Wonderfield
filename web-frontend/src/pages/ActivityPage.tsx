@@ -4,7 +4,9 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, Flame, History, Trophy, Zap } from 'lucide-react';
 import { useWorlds } from '../hooks/useWorlds';
 import { ACHIEVEMENTS, DAILY_GOAL_XP, computeStats } from '../utils/stats';
-import { nextModule } from '../utils/world';
+import { progressOf } from '../utils/world';
+import { recentWorlds } from '../dashboard/library';
+import { resumePoint, shelf } from '../dashboard/shelf';
 import EmptyState from '../common/EmptyState';
 import ActivityList from '../world/ActivityList';
 import AchievementBadge from '../common/AchievementBadge';
@@ -20,9 +22,12 @@ export default function ActivityPage() {
       .filter((m) => m.completed && m.mastery && Date.parse(m.mastery.reviewAt) <= Date.now())
       .map((m) => ({ world: w.id, stop: m })),
   );
-  const recent = [...worlds]
-    .sort((a, b) => b.lastOpenedAt.localeCompare(a.lastOpenedAt))
-    .find((w) => nextModule(w));
+  const ordered = recentWorlds(worlds);
+  const recent = ordered.find(w => !shelf(w.id).archived && resumePoint(w).next);
+  const current = recent && resumePoint(recent);
+  const review = due.filter(d=>!shelf(d.world).archived);
+  const evidence = ordered.filter(w=>w.expedition && (progressOf(w).done ||
+    w.modules.some(m=>m.studyNote || m.mastery || m.discovery || m.practiceOf)));
   const scores = worlds.flatMap((w) =>
     w.modules.flatMap((m) =>
       m.mastery?.firstScore !== undefined
@@ -40,7 +45,7 @@ export default function ActivityPage() {
       <p className="wf-muted">{label}</p>
     </div>
   );
-  if (!s.entries.length && !s.completedModules) {
+  if (!s.entries.length && !s.completedModules && !evidence.length) {
     return (
       <>
         <h1 className="wf-title">Your progress</h1>
@@ -49,9 +54,9 @@ export default function ActivityPage() {
           <p className="wf-muted my-4">
             Finish a stop to see it in your history. Your first quiz score stays here when you practice again.
           </p>
-          {recent ? (
-            <Link className="wf-primary" to={'/world/' + recent.id + '?continue=1'}>
-              Start {nextModule(recent)?.title} →
+          {current ? (
+            <Link className="wf-primary" to={current.to}>
+              Start {current.next?.title} →
             </Link>
           ) : (
             <Link className="wf-primary" to="/create">Create your first world →</Link>
@@ -66,22 +71,44 @@ export default function ActivityPage() {
       <p className="wf-muted mt-2">
         Across {s.worlds} {s.worlds === 1 ? 'world' : 'worlds'} saved in this browser
       </p>
-      {due.length ? (
+      {review.length ? (
         <Link
           className="wf-link mt-2"
-          to={'/world/' + due[0].world + '?stop=' + encodeURIComponent(due[0].stop.id)}
+          to={'/world/' + review[0].world + '?stop=' + encodeURIComponent(review[0].stop.id)}
         >
-          Review {due[0].stop.title} →
+          Review {review[0].stop.title} →
         </Link>
-      ) : recent ? (
-        <Link className="wf-link mt-2" to={'/world/' + recent.id + '?continue=1'}>
-          Resume {nextModule(recent)?.title} →
+      ) : current ? (
+        <Link className="wf-link mt-2" to={current.to}>
+          Resume {current.next?.title} →
         </Link>
       ) : (
         <Link className="wf-link mt-2" to="/create">
           {worlds.length ? 'Start another world' : 'Create your first world'} →
         </Link>
       )}
+      {!!evidence.length && <section className="wf-section">
+        <h2 className="wf-heading">Your routes</h2>
+        <ul className="wf-evidence">{evidence.map(world=>{
+          const {done,total} = progressOf(world);
+          const branches = world.modules.filter(m=>m.discovery || m.practiceOf);
+          const stops = world.modules.filter(m=>m.studyNote || m.mastery || m.completed || m.discovery || m.practiceOf);
+          return <li key={world.id}>
+            <h3 className="text-lg font-semibold">{world.title}</h3>
+            <p>{done} of {total} required stops complete{branches.length > 0 && ' · ' + branches.filter(m=>m.completed).length + ' of ' + branches.length + ' optional stops complete'}</p>
+            <details>
+              <summary>Activities and notes</summary>
+              <ul>{stops.map(stop=><li key={stop.id}>
+                <Link to={'/world/'+encodeURIComponent(world.id)+'?study=1&stop='+encodeURIComponent(stop.id)+(stop.studyNote?'&note=1':'')}>{stop.title}</Link>
+                {stop.studyNote && ' · Saved note'}
+                {stop.completed && ' · Complete'}
+                {stop.mastery?.firstScore !== undefined && ' · First attempt '+stop.mastery.firstScore+'%'}
+                {stop.mastery && Date.parse(stop.mastery.reviewAt) <= Date.now() && ' · Ready for review'}
+              </li>)}</ul>
+            </details>
+          </li>;
+        })}</ul>
+      </section>}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stat(Zap, s.xp, 'Total XP', 'bg-brand-soft')}
         {stat(Flame, s.streak, 'Day streak', 'bg-coral-soft')}
@@ -130,7 +157,7 @@ export default function ActivityPage() {
       </div>
       {scores.length > 0 && (
         <section className="wf-section">
-          <h2 className="wf-heading mb-2">First quiz attempts</h2>
+          <h2 className="wf-heading mb-2">First attempts</h2>
           <p className="wf-muted mb-4">Reviewing missed questions keeps your original score.</p>
           <ul className="wf-panel divide-y divide-forest/10 px-5">
             {scores.map((s) => (

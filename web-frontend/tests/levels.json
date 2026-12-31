@@ -1,0 +1,6 @@
+[
+  { "level": "beginner", "goal": "understand" },
+  { "level": "intermediate", "goal": "practice" },
+  { "level": "advanced", "goal": "investigate" },
+  { "level": "advanced", "goal": "remember" }
+]

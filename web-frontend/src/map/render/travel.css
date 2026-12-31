@@ -153,12 +153,10 @@
   :is(.react-flow__node, .ghost-landmark, .unwritten, .field-ring) {
   display: none;
 }
-.painted-trail:has(.map-scale[data-scale='near']) .great-ring {
-  display: none;
-}
 .painted-trail .trail-marker > svg:first-child {
   transform-origin: bottom center;
-  scale: 0.72;
+  scale: 0.91;
+  filter: drop-shadow(3px 4px 2px #17273952);
 }
 .painted-trail .react-flow__node:is(:hover, :focus-visible) {
   z-index: 10 !important;
@@ -218,6 +216,27 @@
   transform-origin: top center;
   display: none;
   pointer-events: auto;
+}
+.painted-trail .map-stop-name .wf-map-label {
+  max-width: min(12rem, 52vw);
+  border-radius: 10px;
+  padding: 4px 9px;
+  min-height: 29px;
+  font-size: .8125rem;
+  line-height: 1.22;
+}
+.painted-trail .map-stop-name .wf-map-label span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (min-width: 820px) {
+  .painted-trail[data-inspect='false'] .trail-stop.at-travel-scale .map-stop-name {
+    display: block;
+  }
 }
 .painted-trail[data-inspect='false'] .route-start:not(.overview-only) .map-stop-name,
 .painted-trail[data-inspect='false'] .located:not(.overview-only) .map-stop-name,
@@ -377,7 +396,7 @@
 .wf-field.wf-atlas .map-locations button{font-size:14px}
 .wf-kit .text-ink-700{color:#d0e6d9}
 .wf-kit button.bg-white{color:#143c38}
-.painted-trail:has(.map-scale[data-scale='far']) {background:radial-gradient(ellipse at 35% 35%,#101c30,transparent 53%),#020710}
+.painted-trail:has(.map-scale[data-scale='far']) {background: #020710 url('../art/expanse/nebula.webp') center / cover no-repeat}
 .painted-trail:has(.map-scale[data-scale='far']) .react-flow__pane {background:radial-gradient(circle at 23% 24%,#97cee68f 0.7px,transparent 1px) 0 0/123px 97px,radial-gradient(circle at 42% 57%,#edffd570 0.6px,transparent 1px) 0 0/181px 147px;}
 
 .map-places .atlas-choose {border-radius:10px;padding:9px 12px;width:100%;min-height:44px;text-align:center;}

@@ -13,7 +13,7 @@ export function resumeWorld(recent: World[]): World | undefined {
 export function searchWorlds(recent: World[], query: string, sort: string) {
   const term = query.trim().toLowerCase();
   const matches = recent.filter((w) =>
-    [w.title, w.prompt, w.chart?.rift?.question??'',w.chart?.rift?'Volcanic Rift':'', ...w.modules.flatMap((m) => [m.title, typeof m.discovery === 'string' ? m.discovery : ''])].some((s) => s.toLowerCase().includes(term)),
+    [w.title, w.prompt, w.chart?.rift?.question??'',w.chart?.rift?'Volcanic Rift':'', ...w.modules.flatMap((m) => [m.title, m.region ?? '', typeof m.discovery === 'string' ? m.discovery : ''])].some((s) => s.toLowerCase().includes(term)),
   );
   if (sort === 'title') matches.sort((a, b) => a.title.localeCompare(b.title));
   if (sort === 'progress') matches.sort((a, b) => progressOf(b).pct - progressOf(a).pct);
