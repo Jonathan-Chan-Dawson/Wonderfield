@@ -1,6 +1,6 @@
 import { useTeachingSupport } from '../hooks/useTeachingSupport';
 import { useState } from 'react';
-import { AudioLines, Settings2, Sparkles, SlidersHorizontal, Map, List } from 'lucide-react';
+import { AudioLines, Settings as SettingsIcon, Sparkles, SlidersHorizontal, Map, List } from 'lucide-react';
 import { useProfileName } from '../hooks/useProfile';
 import { usePreferences, setPreferences, type MapTheme } from '../hooks/usePreferences';
 import { preferences, defaults, saveGuide } from '../services/guide';
@@ -108,7 +108,7 @@ function Preferences() {
       </div>
       <div className="wf-customize">
         <label className="wf-setting-row">
-          Map colors
+          Theme
           <select value={p.mapTheme}
             onChange={event => report(setPreferences({ mapTheme: event.currentTarget.value as MapTheme }))}>
             <option value="forest">Forest</option>
@@ -117,7 +117,7 @@ function Preferences() {
           </select>
         </label>
         <div data-map-theme={p.mapTheme} className="wf-theme-sample" aria-hidden="true">
-          <Map size={17} /> Places <span>Wonder Beacon</span>
+          <Map size={17} /> Navigation <span>Wonder Beacon</span>
         </div>
       </div>
       <MapShadowSetting value={p.shadow} change={(shadow) => report(setPreferences({ shadow }))} />
@@ -175,7 +175,7 @@ export default function Settings({
             aria-haspopup="dialog"
             onClick={() => show(true)}
           >
-            <Settings2 size={21} />
+            <SettingsIcon size={21} aria-hidden />
           </button>
         </div>
       )}
